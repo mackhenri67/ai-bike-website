@@ -64,7 +64,7 @@ function textMatchScore(value: string, terms: string[]): number {
   return terms.reduce((score, term) => score + (searchable.includes(term) ? 1 : 0), 0);
 }
 function productText(product: BuilderProduct): string {
-  return [product.name, product.description ?? "", ...(product.specs ?? [])].join(" ");
+  return [product.name, product.description ?? "", ...(product.specs ?? [])].join("\n");
 }
 function parseRiderHeightCm(prompt: string): number | null {
   const text = prompt.toLowerCase();
@@ -267,8 +267,8 @@ function seatpostDiameter(candidate: Candidate): number | null {
   return parseDiameterMm(option ?? labeled);
 }
 function barClampDiameter(candidate: Candidate): number | null {
-  const option = optionValue(candidate, /handlebar.*clamp|bar.*clamp|clamp diameter/i);
-  const labeled = labeledValue(selectedText(candidate), "(?:handlebar|bar)\\s*clamp(?:\\s*(?:diameter|size))?|clamp\\s*diameter");
+  const option = optionValue(candidate, /handlebar.*clamp|bar.*clamp|(?<!steerer\\s)clamp diameter/i);
+  const labeled = labeledValue(selectedText(candidate), "(?:handlebar|bar)\\s*clamp(?:\\s*(?:diameter|size))?|(?<!steerer\\s)clamp\\s*diameter");
   return parseDiameterMm(option ?? labeled);
 }
 function steererDiameter(candidate: Candidate): number | null {
@@ -308,6 +308,45 @@ function maximumTireClearanceMm(candidate: Candidate): number | null {
     optionValue(candidate, /max(?:imum)? tire|tire clearance|tyre clearance/i) ??
     labeledValue(selectedText(candidate), "max(?:imum)?\\s*(?:tire|tyre)\\s*(?:width|clearance)|(?:tire|tyre)\\s*clearance");
   return parseDiameterMm(value);
+}
+function axleStandards(candidate: Candidate): Set<string> {
+  const source = selectedText(candidate).toLowerCase();
+  const result = new Set<string>();
+  const patterns = [
+    /(?:12\\s*x\\s*148|148\\s*x\\s*12)/g,
+    /(?:12\\s*x\\s*142|142\\s*x\\s*12)/g,
+    /(?:15\\s*x\\s*110|110\\s*x\\s*15)/g,
+    /(?:15\\s*x\\s*100|100\\s*x\\s*15)/g,
+    /(?:12\\s*x\\s*100|100\\s*x\\s*12)/g,
+    /(?:9\\s*x\\s*100|100\\s*x\\s*9)/g,
+  ];
+  const names = ["12x148", "12x142", "15x110", "15x100", "12x100", "9x100"];
+  patterns.forEach((pattern, index) => {
+    if (pattern.test(source)) result.add(names[index]);
+  });
+  if (/\\bboost\\s*148\\b/.test(source)) result.add("12x148");
+  return result;
+}
+function compareRequiredStandards(
+  area: string,
+  frame: Set<string>,
+  wheelset: Set<string>,
+): BikeCompatibilityCheck {
+  if (!frame.size || !wheelset.size) {
+    return {
+      area,
+      status: "unknown",
+      detail: "Frame dropout and wheel hub axle standards are not both listed.",
+    };
+  }
+  const compatible = [...wheelset].every((standard) => frame.has(standard));
+  return {
+    area,
+    status: compatible ? "match" : "mismatch",
+    detail: compatible
+      ? "The wheelset axle standards are supported by the frameset."
+      : "The frameset and wheelset list different axle standards (" + [...frame].join("/") + " vs " + [...wheelset].join("/") + ").",
+  };
 }
 function freehubStandards(candidate: Candidate): Set<string> {
   const source = [
@@ -439,6 +478,7 @@ function comparePair(a: Candidate, b: Candidate): BikeCompatibilityCheck[] {
       break;
     case "1-7":
       checks.push(compareSet("Frame and wheel size", wheelSizes(first), wheelSizes(second), "Frameset", "Wheelset"));
+      checks.push(compareRequiredStandards("Frame and wheel axle standards", axleStandards(first), axleStandards(second)));
       break;
     case "1-8": {
       const maxWidth = maximumTireClearanceMm(first);
