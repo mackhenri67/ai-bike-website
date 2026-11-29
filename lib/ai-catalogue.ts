@@ -8,6 +8,7 @@ export function compactAiCatalogue(steps: BuilderStep[], prompt: string, maxByte
     name: p.name.slice(0, 100),
     price: p.price,
     specs: JSON.stringify(p.specs ?? {}).slice(0, 240),
+    variants: (p.variants ?? []).filter(v => v.available && v.stock > 0).slice(0, 24).map(v => ({ options: v.options ?? {}, price: v.price, stock: v.stock })),
   });
   const rank = (p: BuilderProduct) => {
     const text = `${p.name} ${JSON.stringify(p.specs ?? {})} ${p.description ?? ""}`.toLowerCase();
