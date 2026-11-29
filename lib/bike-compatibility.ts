@@ -545,17 +545,25 @@ function comparePair(a: Candidate, b: Candidate): BikeCompatibilityCheck[] {
     case "2-3": {
       const bars = handlebarKind(first);
       const accessories = tapeOrGripKind(second);
-      if (bars === "drop" && accessories === "grips") {
+      if (
+        (bars === "drop" && accessories === "grips") ||
+        (bars === "flat" && accessories === "tape")
+      ) {
         checks.push({
           area: "Handlebar tape / grips",
           status: "mismatch",
-          detail: "The selected grips are listed for flat bars, but the selected handlebar is a drop bar.",
+          detail: bars === "drop"
+            ? "The selected grips are listed for flat bars, but the selected handlebar is a drop bar."
+            : "The selected bar tape is intended for drop bars, but the selected handlebar is a flat or riser bar.",
         });
-      } else if (bars && accessories) {
+      } else if (
+        (bars === "drop" && accessories === "tape") ||
+        (bars === "flat" && accessories === "grips")
+      ) {
         checks.push({
           area: "Handlebar tape / grips",
           status: "match",
-          detail: "The handlebar and selected finishing accessory are a suitable style pairing.",
+          detail: "The handlebar shape matches the selected tape or grip type.",
         });
       } else {
         checks.push({
