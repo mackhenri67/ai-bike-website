@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { HEADER_LOGO_SRC } from "./data";
 import { useCart } from "./CartContext";
 import AccountMenu from "./AccountMenu";
+import CustomerNotifications from "./CustomerNotifications";
 import {
   CartIcon,
   CloseIcon,
@@ -87,6 +88,7 @@ export default function CustomerHeader() {
         </form>
 
         <div className={styles.actions}>
+          <CustomerNotifications />
           <Link href="/cart" className={styles.action} aria-label="Cart">
             <CartIcon size={20} />
             {badgeCount > 0 ? <span className={styles.badge}>{badgeCount}</span> : null}
