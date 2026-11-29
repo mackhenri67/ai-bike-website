@@ -27,5 +27,12 @@ export function POST(request:Request){return returnHttp(async()=>{
   return {ok:true};
  }
  if(typeof b.status!=="string"||!["approved","rejected","received","refunded"].includes(b.status)||b.note!=null&&typeof b.note!=="string")throw new ReturnError("Invalid return review.");
- return returnRpc("lnr_review_return",{p_user:user.id,p_request:returnUuid(b.id),p_status:b.status,p_note:b.note??null});
+ const requestId=returnUuid(b.id);
+ if(b.status==="refunded"){
+  const {data:record,error}=await returnClient().from("return_requests").select("status,refund_receipt_path").eq("id",requestId).maybeSingle();
+  if(error||!record)throw new ReturnError("Return request not found.",404);
+  if(record.status!=="received")throw new ReturnError("The returned item must be marked received before recording a refund.");
+  if(!record.refund_receipt_path)throw new ReturnError("Attach a screenshot of the refund receipt before completing the refund.");
+ }
+ return returnRpc("lnr_review_return",{p_user:user.id,p_request:requestId,p_status:b.status,p_note:b.note??null});
 });}
