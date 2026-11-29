@@ -194,3 +194,20 @@
     display: none;
   }
 }
+
+
+.menuLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.unreadDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #dc2626;
+  box-shadow: 0 0 0 2px #fff1f1;
+}
