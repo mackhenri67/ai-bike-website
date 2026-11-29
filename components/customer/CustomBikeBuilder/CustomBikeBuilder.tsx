@@ -276,8 +276,7 @@ export default function CustomBikeBuilder({
           (item) => item.stepNumber === choice.stepNumber,
         );
         if (
-          !step ||
-          !step.products.some((product) => product.id === choice.productId)
+          !step
         ) {
           throw new Error(
             "The catalogue has changed. Refresh the page and request a new build.",
