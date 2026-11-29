@@ -101,13 +101,13 @@ function completeSteps(frameSpecs, stemSpecs) {
       stepNumber: 5,
       name: "Seatpost",
       axes: [],
-      products: [product("seatpost", "Seatpost", ["Seatpost diameter: 30.9mm"])],
+      products: [product("seatpost", "Seatpost", ["Seatpost diameter: 30.9mm", "Seatpost clamp rail: 7x7"])],
     },
     {
       stepNumber: 6,
       name: "Saddle",
       axes: [],
-      products: [product("saddle", "Comfort saddle")],
+      products: [product("saddle", "Comfort saddle", ["Saddle rail: 7x7"])],
     },
     {
       stepNumber: 7,
