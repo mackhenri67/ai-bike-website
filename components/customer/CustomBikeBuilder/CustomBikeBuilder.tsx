@@ -36,6 +36,19 @@ import styles from "./CustomBikeBuilder.module.css";
  */
 
 type View = "landing" | "builder" | "review";
+type AiCompatibilityCheck = {
+  area: string;
+  status: "match" | "mismatch" | "unknown";
+  detail: string;
+};
+function isAiCompatibilityCheck(value: unknown): value is AiCompatibilityCheck {
+  return (
+    isRecord(value) &&
+    typeof value.area === "string" &&
+    (value.status === "match" || value.status === "mismatch" || value.status === "unknown") &&
+    typeof value.detail === "string"
+  );
+}
 
 /** A completed choice for one step. */
 type Selection = {
@@ -116,6 +129,7 @@ export default function CustomBikeBuilder({
   const [loginRequired, setLoginRequired] = useState(false);
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiNotice, setAiNotice] = useState("");
+  const [aiCompatibilityChecks, setAiCompatibilityChecks] = useState<AiCompatibilityCheck[]>([]);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -161,6 +175,7 @@ export default function CustomBikeBuilder({
     setLoginRequired(false);
     setAiExplanation("");
     setAiNotice("");
+    setAiCompatibilityChecks([]);
     setSelections(initial);
     setCurrentStep(0);
     setAdded(false);
@@ -300,6 +315,11 @@ export default function CustomBikeBuilder({
         typeof data.compatibilityNotice === "string"
           ? data.compatibilityNotice.slice(0, 1_000)
           : "Have the shop confirm mechanical compatibility, sizes, and final fit before assembly.",
+      );
+      setAiCompatibilityChecks(
+        Array.isArray(data.compatibilityChecks)
+          ? data.compatibilityChecks.filter(isAiCompatibilityCheck)
+          : [],
       );
       setAiGenerated(true);
       setCurrentStep(0);
@@ -823,6 +843,29 @@ export default function CustomBikeBuilder({
             <p className={styles.aiDesc}>
               AI has preselected available sizes and variations from your prompt. Review them below and change anything you want before buying or adding your build to the cart.
             </p>
+            {aiCompatibilityChecks.length > 0 ? (
+              <div className={styles.compatibilityChecks} aria-label="Component compatibility results">
+                <h3 className={styles.compatibilityHeading}>Compatibility checks</h3>
+                {aiCompatibilityChecks.map((check, index) => (
+                  <div className={styles.compatibilityCheck} key={check.area + "-" + index}>
+                    <span
+                      className={styles.compatibilityBadge}
+                      data-status={check.status}
+                    >
+                      {check.status === "match"
+                        ? "Compatible"
+                        : check.status === "mismatch"
+                          ? "Conflict"
+                          : "Unverified"}
+                    </span>
+                    <div className={styles.compatibilityCopy}>
+                      <strong>{check.area}</strong>
+                      <p>{check.detail}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </section>
         ) : null}
 
