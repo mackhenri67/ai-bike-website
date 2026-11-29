@@ -233,7 +233,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
                   stepNumber: { type: "integer" },
                   productId: { type: "string" },
                   reason: { type: "string" },
-                  variantOptions: { type: "object", additionalProperties: { type: "string" } },
+                  variantOptions: { type: "array", items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"], additionalProperties: false } },
                 },
                 required: ["stepNumber", "productId", "reason", "variantOptions"],
                 additionalProperties: false,
@@ -310,8 +310,8 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         !Number.isInteger(choice.stepNumber) ||
         typeof choice.productId !== "string" ||
         typeof choice.reason !== "string" ||
-        !isRecord(choice.variantOptions) ||
-        Object.values(choice.variantOptions).some(value => typeof value !== "string") ||
+        !Array.isArray(choice.variantOptions) ||
+        choice.variantOptions.some(item => !isRecord(item) || typeof item.label !== "string" || typeof item.value !== "string") ||
         seenSteps.has(choice.stepNumber)
       ) {
         return reply({ error: "Groq returned an invalid or duplicate selection." }, 502);
@@ -325,7 +325,8 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       }
       seenSteps.add(choice.stepNumber);
       const availableVariants = (product.variants ?? []).filter(v => v.available && v.stock > 0);
-      let selectedVariant = availableVariants.find(v => optionKey(legacyOptions(v)) === optionKey(choice.variantOptions as Record<string,string>));
+      const requestedOptions = Object.fromEntries((choice.variantOptions as {label:string;value:string}[]).map(item => [item.label, item.value]));
+      let selectedVariant = availableVariants.find(v => optionKey(legacyOptions(v)) === optionKey(requestedOptions));
       let axisValues = selectedVariant ? legacyOptions(selectedVariant) : {};
       // If a rider height is stated, prefer a matching frame-size option from
       // the live catalogue. Height bands are a preliminary recommendation only.
@@ -347,7 +348,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       // Keep every variation selected automatically. If the model did not
       // return a valid variant, safely fall back to an available catalogue row.
       if (!selectedVariant && availableVariants.length) {
-        selectedVariant = availableVariants.find(v => optionKey(legacyOptions(v)) === optionKey(choice.variantOptions as Record<string,string>)) ?? availableVariants[0];
+        selectedVariant = availableVariants.find(v => optionKey(legacyOptions(v)) === optionKey(requestedOptions)) ?? availableVariants[0];
         axisValues = legacyOptions(selectedVariant);
       }
       const selectedProduct = selectedVariant ? {
