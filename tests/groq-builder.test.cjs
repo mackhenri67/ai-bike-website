@@ -57,7 +57,7 @@ test('Groq request uses strict schema and database prices', async () => {
     assert.equal(params.reasoning_effort, 'low');
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(JSON.parse(params.messages[1].content).catalogue[0].products[0].id, 'frame');
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request' }] }) } }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
   } }).POST(request());
   assert.equal(result.status, 200); assert.equal(result.body.total, 500);
 });
@@ -92,7 +92,7 @@ test('oversized upstream request returns a useful size error', async () => {
 });
 test('large catalogue stays bounded with every step and cheapest options retained', () => {
   const { compactAiCatalogue } = compile('lib/ai-catalogue.ts');
-  const steps = Array.from({ length: 18 }, (_, i) => ({ stepNumber: i + 1, name: `Category ${i}`, products: Array.from({ length: 100 }, (_, j) => ({ id: `product-${i}-${j}`, name: `Road part ${j}`, price: j + 10, stock: 1, specs: { material: 'alloy '.repeat(400) }, description: 'text '.repeat(1000) })) }));
+  const steps = Array.from({ length: 18 }, (_, i) => ({ stepNumber: i + 1, name: `Category ${i}`, products: Array.from({ length: 100 }, (_, j) => ({ id: `product-${i}-${j}`, name: `Road part ${j}`, price: j + 10, stock: 1, specs: { material: 'alloy '.repeat(400) }, description: 'text '.repeat(1000), variants: Array.from({ length: 30 }, (_, k) => ({ available: true, stock: 1, price: j + 10, options: { Size: 'Medium', Color: 'Black', Finish: 'Matte' } })) })) }));
   const before = JSON.stringify(steps);
   const catalogue = compactAiCatalogue(steps, 'Road riding');
   assert.equal(catalogue.length, 18);
