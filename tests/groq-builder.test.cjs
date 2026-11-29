@@ -16,15 +16,22 @@ function compile(path, imports = {}, fetchMock) {
   return module.exports;
 }
 const deadline = compile('lib/ai-request-deadline.ts');
+const productOptions = compile('lib/product-options.ts');
+const builderOptions = compile('lib/builder-options.ts', {
+  '@/lib/product-options': productOptions
+});
+const bikeCompatibility = compile('lib/bike-compatibility.ts', {
+  '@/lib/product-options': productOptions,
+  '@/lib/builder-options': builderOptions
+});
 function route({ user = async () => ({ id: 'test' }), catalogue, generate } = {}) {
   let calls = 0;
   const steps = [{ stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'frame', name: 'Frame', stock: 1, price: 500, variants: [] }] }];
   return compile('app/api/bike-recommendation/route.ts', {
     '@/lib/ai-catalogue': compile('lib/ai-catalogue.ts'),
-    '@/lib/product-options': compile('lib/product-options.ts'),
-    '@/lib/builder-options': compile('lib/builder-options.ts', {
-      '@/lib/product-options': compile('lib/product-options.ts')
-    }),
+    '@/lib/product-options': productOptions,
+    '@/lib/builder-options': builderOptions,
+    '@/lib/bike-compatibility': bikeCompatibility,
     '@/lib/ai-request-deadline': { ...deadline,
       withAiDeadline: work => deadline.withAiDeadline(work, 100) },
     'next/server': { NextResponse: { json: (body, options) => ({ body, ...options }) } },
