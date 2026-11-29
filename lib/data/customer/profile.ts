@@ -13,6 +13,7 @@ const ORDER_SELECT = `
   payment_method, payment_status, status, payment_reference, notes,
   created_at, updated_at,
   gcash_payments(screenshot_url,sender_name,reference_number,status),
+  delivery_proof:order_delivery_proofs(note,photo_paths),
   order_items(id, product_id, product_variant_id, product_name, size, color,
               unit_price, quantity, line_total, product:products(product_images(url,is_primary,sort_order)))
 `;
@@ -65,6 +66,13 @@ export async function listCustomerOrders(
       build_review: reviewsByOrder.get(order.id) ?? null,
       gcash_payments: undefined,
       payment_receipt: payment ? { url: url || null, sender: payment.sender_name, reference: payment.reference_number, status: payment.status } : null,
+      delivery_proof: await (async () => {
+        const raw = (order as OrderRow & { delivery_proof?: { note: string | null; photo_paths: string[] }[] | { note: string | null; photo_paths: string[] } | null }).delivery_proof;
+        const proof = Array.isArray(raw) ? raw[0] : raw;
+        if (!proof) return null;
+        const photos = await Promise.all((proof.photo_paths ?? []).map((path) => paymentProofUrl(path)));
+        return { note: proof.note, photo_paths: photos.filter(Boolean) };
+      })(),
     };
   }));
 }
