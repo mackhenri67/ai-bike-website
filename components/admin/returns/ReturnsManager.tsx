@@ -16,11 +16,12 @@ function Review({request:initial,onClose,onChanged}:{request:ReturnRecord;onClos
   if(!decision||busy)return;setBusy(true);setError(null);
   try{
    if(decision==="refunded"){
-    if(!receiptFile)throw new Error("Attach a screenshot of the refund receipt before completing the refund.");
-    const form=new FormData();form.append("file",receiptFile);
-    const upload=await fetch("/api/admin/returns/"+encodeURIComponent(request.id)+"/refund-receipt",{method:"POST",body:form,credentials:"same-origin",cache:"no-store"});
-    const uploadResult=await upload.json().catch(()=>null);
-    if(!upload.ok||!uploadResult)throw new Error(uploadResult?.error??"The refund receipt could not be uploaded.");
+    if(receiptFile){
+     const form=new FormData();form.append("file",receiptFile);
+     const upload=await fetch("/api/admin/returns/"+encodeURIComponent(request.id)+"/refund-receipt",{method:"POST",body:form,credentials:"same-origin",cache:"no-store"});
+     const uploadResult=await upload.json().catch(()=>null);
+     if(!upload.ok||!uploadResult)throw new Error(uploadResult?.error??"The refund receipt could not be uploaded.");
+    }
    }
    const changed=await returnFetch<ReturnRecord>("/api/admin/returns",{id:request.id,status:decision,note});setRequest(old=>({...old,...changed}));setDecision(null);setNote("");setConfirmed(false);setReceiptFile(null);await onChanged();
   }
@@ -38,8 +39,8 @@ function Review({request:initial,onClose,onChanged}:{request:ReturnRecord;onClos
  {decision?<form className={common.form} onSubmit={e=>{e.preventDefault();void save();}}><h3>{label[decision]}</h3>
  <p className={common.muted}>{decision==="approved"?"Approval lets the customer choose pickup or store drop-off. It does not send money or add stock.":decision==="received"?request.return_scope==='build'?"Confirm the complete custom bike and all listed components have arrived. Inspect the build before changing stock through Products. Receiving does not automatically restock components.":"Confirm the physical item has arrived. Inspect it before changing stock through Products. Receiving does not automatically restock it.":decision==="refunded"?"Record this only after the actual refund has been completed outside this website. This action does not transfer funds.":"Explain the rejection. The customer will see this reason."}</p>
  <label>{decision==="refunded"?"Actual refund reference and details":decision==="rejected"?"Reason for rejection":"Note for the customer (optional)"}<textarea value={note} onChange={e=>setNote(e.target.value)} minLength={["rejected","refunded"].includes(decision)?10:undefined} maxLength={2000} required={["rejected","refunded"].includes(decision)} rows={3} disabled={busy}/></label>
- {decision==="refunded"?<><label>Refund receipt screenshot (required)<input type="file" accept="image/jpeg,image/png,image/webp" required disabled={busy} onChange={e=>setReceiptFile(e.target.files?.[0]??null)}/><small>Attach a JPG, PNG or WebP screenshot, up to 10 MB. {receiptFile?`Selected: ${receiptFile.name}`:"No screenshot selected."}</small></label><label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} required disabled={busy}/>I confirm the shop has actually completed the refund.</label></>:null}
- <div className={styles.actions}><button type="button" className={common.secondary} onClick={()=>{setDecision(null);setNote("");}} disabled={busy}>Back</button><button className={decision==="rejected"?styles.reject:common.primary} disabled={busy||decision==="refunded"&&(!confirmed||!receiptFile)}>{busy?"Saving…":"Confirm"}</button></div>
+ {decision==="refunded"?<><label>Refund receipt screenshot (optional)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>setReceiptFile(e.target.files?.[0]??null)}/><small>Attach a JPG, PNG or WebP screenshot, up to 10 MB. {receiptFile?`Selected: ${receiptFile.name}`:"No screenshot selected."}</small></label><label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} required disabled={busy}/>I confirm the shop has actually completed the refund.</label></>:null}
+ <div className={styles.actions}><button type="button" className={common.secondary} onClick={()=>{setDecision(null);setNote("");}} disabled={busy}>Back</button><button className={decision==="rejected"?styles.reject:common.primary} disabled={busy||decision==="refunded"&&!confirmed}>{busy?"Saving…":"Confirm"}</button></div>
  </form>:null}
  {request.status==="approved"?<p className={common.notice}>Awaiting the customer’s return-method selection in My Orders.</p>:null}
  {error?<p className={common.error} role="alert">{error}</p>:null}</div></dialog>;
