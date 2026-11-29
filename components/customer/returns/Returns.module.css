@@ -3,3 +3,16 @@
 @media(max-width:500px){.header,.body{padding:18px}.itemButton{gap:14px}.productImage{width:72px;height:72px}.mediaGrid{grid-template-columns:1fr}.details{padding:14px}}
 
 .itemSummary{cursor:default;text-align:left}.itemSummary:hover{background:transparent}
+
+/* Light-theme return progress tracker retained independently of the reverted card styling. */
+.statusHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.statusHeading .muted{margin:0}
+.progress{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:13px 0 2px;margin:8px 0 16px;border-bottom:1px solid #e8ebdf}
+.progress li{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:10px;color:#858d7b;padding-bottom:12px;position:relative}
+.progress li:after{content:"";position:absolute;top:12px;left:calc(50% + 17px);width:calc(100% - 26px);height:2px;background:#e3e7dc}
+.progress li:last-child:after{display:none}
+.progressDot{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#f0f2ec;color:#77806e;font-size:11px;font-weight:800;z-index:1;border:2px solid #dfe4d8}
+.progress li[data-done=true]{color:#34402e;font-weight:700}
+.progress li[data-done=true] .progressDot{background:#edcd58;color:#2a3022;border-color:#dfbe45}
+.progress li[data-done=true]:after{background:#dfc45b}
+@media(max-width:500px){.progress{gap:2px}.progress li{font-size:9px}.progress li:after{left:calc(50% + 14px);width:calc(100% - 20px)}}
