@@ -155,7 +155,7 @@ function makeCandidates(
   for (const product of selectedProducts) {
     const isPreferredProduct = product.id === preferred?.productId;
     const basePreference =
-      (isPreferredProduct ? 400 : textMatchScore(productText(product), terms) * 25) -
+      (isPreferredProduct ? 10_000 : textMatchScore(productText(product), terms) * 25) -
       Math.min(10, product.price / 100_000);
     const availableVariants = (product.variants ?? []).filter(
       (variant) => variant.available && variant.stock > 0,
@@ -286,7 +286,7 @@ function seatpostDiameter(candidate: Candidate): number | null {
   return parseDiameterMm(option ?? labeled);
 }
 function barClampDiameter(candidate: Candidate): number | null {
-  const option = optionValue(candidate, /handlebar.*clamp|bar.*clamp|(?<!steerer\s)clamp diameter/i);
+  const option = optionValue(candidate, /handlebar.*clamp|bar.*clamp|(?<!steerer\s)clamp diameter|^diameter$/i);
   const labeled = labeledValue(selectedText(candidate), "(?:handlebar|bar)\\s*clamp(?:\\s*(?:diameter|size))?|(?<!steerer\\s)clamp\\s*diameter");
   return parseDiameterMm(option ?? labeled);
 }
