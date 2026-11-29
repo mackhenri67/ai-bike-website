@@ -18,9 +18,13 @@ function compile(path, imports = {}, fetchMock) {
 const deadline = compile('lib/ai-request-deadline.ts');
 function route({ user = async () => ({ id: 'test' }), catalogue, generate } = {}) {
   let calls = 0;
-  const steps = [{ stepNumber: 1, name: 'Frame', products: [{ id: 'frame', name: 'Frame', stock: 1, price: 500 }] }];
+  const steps = [{ stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'frame', name: 'Frame', stock: 1, price: 500, variants: [] }] }];
   return compile('app/api/bike-recommendation/route.ts', {
     '@/lib/ai-catalogue': compile('lib/ai-catalogue.ts'),
+    '@/lib/product-options': compile('lib/product-options.ts'),
+    '@/lib/builder-options': compile('lib/builder-options.ts', {
+      '@/lib/product-options': compile('lib/product-options.ts')
+    }),
     '@/lib/ai-request-deadline': { ...deadline,
       withAiDeadline: work => deadline.withAiDeadline(work, 100) },
     'next/server': { NextResponse: { json: (body, options) => ({ body, ...options }) } },
@@ -30,7 +34,7 @@ function route({ user = async () => ({ id: 'test' }), catalogue, generate } = {}
     assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
     assert.equal(options.headers.Authorization, 'Bearer test-only');
     if (generate) return generate(JSON.parse(options.body), options);
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request' }] }) } }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
   });
 }
 function request() { return new Request('https://example.test/api/bike-recommendation', { method: 'POST', body: JSON.stringify({ prompt: 'Road bicycle', budget: 1000 }) }); }
@@ -78,7 +82,7 @@ test('authentication is still required', async () => {
   assert.equal((await route({ user: async () => null }).POST(request())).status, 401);
 });
 test('stock disappearing during generation is rejected', async () => {
-  const result = await route({ catalogue: count => [{ stepNumber: 1, name: 'Frame', products: [{ id: 'frame', name: 'Frame', stock: count === 1 ? 1 : 0, price: 500 }] }] }).POST(request());
+  const result = await route({ catalogue: count => [{ stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'frame', name: 'Frame', stock: count === 1 ? 1 : 0, price: 500, variants: [] }] }] }).POST(request());
   assert.equal(result.status, 502);
 });
 
@@ -101,5 +105,5 @@ test('large catalogue stays bounded with every step and cheapest options retaine
 });
 test('impossibly small payload budget declines instead of omitting steps', () => {
   const { compactAiCatalogue } = compile('lib/ai-catalogue.ts');
-  assert.equal(compactAiCatalogue([{ stepNumber: 1, name: 'Frame', products: [{ id: 'x', name: 'Frame', price: 10 }] }], 'road', 1), null);
+  assert.equal(compactAiCatalogue([{ stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'x', name: 'Frame', price: 10, variants: [] }] }], 'road', 1), null);
 });
