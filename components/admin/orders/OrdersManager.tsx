@@ -131,6 +131,10 @@ export default function OrdersManager({
   const [rejecting, setRejecting] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [enlarged, setEnlarged] = useState(false);
+  const [completingOrder, setCompletingOrder] = useState<DisplayOrder | null>(null);
+  const [deliveryNote, setDeliveryNote] = useState("");
+  const [deliveryPhotos, setDeliveryPhotos] = useState<File[]>([]);
+  const [savingDelivery, setSavingDelivery] = useState(false);
 
   const visibleOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -186,6 +190,24 @@ export default function OrdersManager({
 
   const closeLocation = () => {
     setViewingLocation(null);
+  };
+
+  const openDeliveryConfirmation = (order: DisplayOrder) => {
+    setActionError(null); setDeliveryNote(""); setDeliveryPhotos([]); setCompletingOrder(order);
+  };
+  const confirmDelivery = async () => {
+    if (!completingOrder || savingDelivery) return;
+    setSavingDelivery(true); setActionError(null);
+    try {
+      const form = new FormData(); form.set("note", deliveryNote);
+      for (const photo of deliveryPhotos) form.append("photos", photo);
+      const response = await fetch(`/api/admin/orders/${completingOrder.dbId}/delivery-proof`, { method: "POST", body: form });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Delivery confirmation could not be saved.");
+      setOrders((current) => current.map((candidate) => candidate.dbId === completingOrder.dbId ? { ...candidate, status: "completed" } : candidate));
+      setCompletingOrder(null); setDeliveryNote(""); setDeliveryPhotos([]);
+    } catch (error) { setActionError(error instanceof Error ? error.message : "Delivery confirmation could not be saved."); }
+    finally { setSavingDelivery(false); }
   };
 
   const handleApprove = (order: DisplayOrder) => {
@@ -356,7 +378,7 @@ export default function OrdersManager({
                           <button
                             type="button"
                             className={styles.completeButton}
-                            onClick={() => void updateStatus(order.dbId, "completed")}
+                            onClick={() => openDeliveryConfirmation(order)}
                           >
                             Complete
                           </button>
@@ -383,6 +405,22 @@ export default function OrdersManager({
           </tbody>
         </table>
       </div>
+
+      {completingOrder ? (
+        <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget && !savingDelivery) setCompletingOrder(null); }}>
+          <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="delivery-proof-title">
+            <div className={styles.modalHeader}><h2 id="delivery-proof-title" className={styles.modalTitle}>Confirm order delivery</h2><button type="button" className={styles.closeButton} onClick={() => setCompletingOrder(null)} disabled={savingDelivery} aria-label="Close">×</button></div>
+            <p className={styles.deliveryIntro}>Order {completingOrder.id} · {completingOrder.customer}</p>
+            <label className={styles.deliveryLabel} htmlFor="delivery-note">Delivery note <span>(optional)</span></label>
+            <textarea id="delivery-note" className={styles.deliveryTextarea} rows={3} maxLength={1000} placeholder="Add a short note for the customer, such as who received the order." value={deliveryNote} onChange={(event) => setDeliveryNote(event.target.value)} />
+            <label className={styles.deliveryLabel} htmlFor="delivery-photos">Proof of delivery photos <span>(optional, up to 5 photos)</span></label>
+            <input id="delivery-photos" className={styles.deliveryFileInput} type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => setDeliveryPhotos(Array.from(event.target.files ?? []).slice(0, 5))} />
+            <p className={styles.deliveryHint}>{deliveryPhotos.length ? deliveryPhotos.length + " photo" + (deliveryPhotos.length === 1 ? "" : "s") + " selected" : "PNG, JPG or WebP · max 10 MB each"}</p>
+            {actionError ? <div className={styles.errorBanner} role="alert">{actionError}</div> : null}
+            <div className={styles.modalActions}><button type="button" className={styles.modalCancelButton} onClick={() => setCompletingOrder(null)} disabled={savingDelivery}>Back</button><button type="button" className={styles.confirmButton} onClick={() => void confirmDelivery()} disabled={savingDelivery}>{savingDelivery ? "Saving…" : "Confirm delivery"}</button></div>
+          </div>
+        </div>
+      ) : null}
 
       {/* --- GCash payment verification modal --- */}
       {verifying ? (
