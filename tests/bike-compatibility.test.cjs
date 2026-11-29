@@ -1,0 +1,246 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const ts = require("typescript");
+
+function moduleFrom(file, dependencies = {}) {
+  const exports = {};
+  const js = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  vm.runInNewContext(js, {
+    exports,
+    require: (id) => {
+      if (id in dependencies) return dependencies[id];
+      throw new Error("Unexpected dependency: " + id);
+    },
+    Map,
+    Set,
+    Object,
+    JSON,
+    Math,
+    RegExp,
+    Number,
+    String,
+  }, { filename: file });
+  return exports;
+}
+
+const productOptions = moduleFrom("lib/product-options.ts");
+const builderOptions = moduleFrom("lib/builder-options.ts", {
+  "@/lib/product-options": productOptions,
+});
+const compatibility = moduleFrom("lib/bike-compatibility.ts", {
+  "@/lib/product-options": productOptions,
+  "@/lib/builder-options": builderOptions,
+});
+
+function product(id, name, specs = [], extra = {}) {
+  return {
+    id,
+    name,
+    slug: id,
+    description: null,
+    specs,
+    price: 1000,
+    compareAtPrice: null,
+    stock: 5,
+    catalogueStock: 5,
+    image: null,
+    variants: [],
+    ...extra,
+  };
+}
+
+function completeSteps(frameSpecs, stemSpecs) {
+  return [
+    {
+      stepNumber: 1,
+      name: "Frameset",
+      axes: [],
+      products: [
+        product("frame-ai-choice", "Trail Frameset", [
+          "Seatpost diameter: 27.2mm",
+          "Steerer tube diameter: 1-1/8 inch",
+          "Wheel size: 29 inch",
+          "Front axle: 15x110mm",
+          "Rear axle: 12x148mm",
+          "Max tire clearance: 2.4 in",
+          "Bottom bracket: BSA",
+          "Brake mount: Post Mount",
+        ]),
+        product("frame-compatible", "Trail Frameset compatible", frameSpecs),
+      ],
+    },
+    {
+      stepNumber: 2,
+      name: "Handlebar",
+      axes: [],
+      products: [product("bar", "Drop bar handlebar", ["Handlebar type: Drop bar", "Clamp diameter: 31.8mm"])],
+    },
+    {
+      stepNumber: 3,
+      name: "Bar Tape / Grips",
+      axes: [],
+      products: [product("tape", "Road bar tape", ["Accessory type: Bar tape"])],
+    },
+    {
+      stepNumber: 4,
+      name: "Stem",
+      axes: [],
+      products: [
+        product("stem-ai-choice", "Trail stem", [
+          "Handlebar clamp diameter: 35mm",
+          "Steerer tube size: 1-1/8 inch",
+        ]),
+        product("stem-compatible", "Trail stem compatible", stemSpecs),
+      ],
+    },
+    {
+      stepNumber: 5,
+      name: "Seatpost",
+      axes: [],
+      products: [product("seatpost", "Seatpost", ["Seatpost diameter: 30.9mm"])],
+    },
+    {
+      stepNumber: 6,
+      name: "Saddle",
+      axes: [],
+      products: [product("saddle", "Comfort saddle")],
+    },
+    {
+      stepNumber: 7,
+      name: "Wheelset",
+      axes: [],
+      products: [product("wheelset", "29 inch wheelset", [
+        "Wheel size: 29 inch",
+        "Front axle: 15x110mm",
+        "Rear axle: 12x148mm",
+        "Freehub body: Shimano HG",
+      ])],
+    },
+    {
+      stepNumber: 8,
+      name: "Tires",
+      axes: [],
+      products: [product("tires", "29 x 2.25 tires", ["Tire size: 29x2.25"])],
+    },
+    {
+      stepNumber: 9,
+      name: "Groupset",
+      axes: [],
+      products: [product("groupset", "Complete groupset", [
+        "Freehub compatibility: Shimano HG",
+        "Bottom bracket: BSA",
+        "Brake mount: Post Mount",
+        "Pedal thread: 9/16",
+      ])],
+    },
+    {
+      stepNumber: 10,
+      name: "Pedals",
+      axes: [],
+      products: [product("pedals", "Platform pedals", ["Pedal thread: 9/16"])],
+    },
+  ];
+}
+
+const matchingFrameSpecs = [
+  "Seatpost diameter: 30.9mm",
+  "Steerer tube diameter: 1-1/8 inch",
+  "Wheel size: 29 inch",
+  "Front axle: 15x110mm",
+  "Rear axle: 12x148mm",
+  "Max tire clearance: 2.4 in",
+  "Bottom bracket: BSA",
+  "Brake mount: Post Mount",
+];
+const matchingStemSpecs = [
+  "Handlebar clamp diameter: 31.8mm",
+  "Steerer tube size: 1-1/8 inch",
+];
+
+function preferredSelections() {
+  const preferred = new Map();
+  preferred.set(1, { productId: "frame-ai-choice", variantOptions: {}, reason: "AI frame choice." });
+  preferred.set(2, { productId: "bar", variantOptions: {}, reason: "AI handlebar choice." });
+  preferred.set(3, { productId: "tape", variantOptions: {}, reason: "AI tape choice." });
+  preferred.set(4, { productId: "stem-ai-choice", variantOptions: {}, reason: "AI stem choice." });
+  preferred.set(5, { productId: "seatpost", variantOptions: {}, reason: "AI seatpost choice." });
+  preferred.set(6, { productId: "saddle", variantOptions: {}, reason: "AI saddle choice." });
+  preferred.set(7, { productId: "wheelset", variantOptions: {}, reason: "AI wheel choice." });
+  preferred.set(8, { productId: "tires", variantOptions: {}, reason: "AI tire choice." });
+  preferred.set(9, { productId: "groupset", variantOptions: {}, reason: "AI groupset choice." });
+  preferred.set(10, { productId: "pedals", variantOptions: {}, reason: "AI pedal choice." });
+  return preferred;
+}
+
+test("compatibility resolver swaps conflicting AI picks for matching in-stock alternatives", () => {
+  const result = compatibility.resolveCompatibleBikeBuild(
+    completeSteps(matchingFrameSpecs, matchingStemSpecs),
+    preferredSelections(),
+    "Comfortable trail bike for weekend rides",
+    null,
+  );
+  assert.ok(result);
+  assert.equal(result.selections.find((item) => item.stepNumber === 1).product.id, "frame-compatible");
+  assert.equal(result.selections.find((item) => item.stepNumber === 4).product.id, "stem-compatible");
+  assert.equal(result.compatibility.status, "compatible");
+  assert.equal(result.compatibility.conflicts, 0);
+  assert.ok(result.compatibility.matches >= 8);
+});
+
+test("when no fully compatible alternative exists, resolver returns the closest complete build and reports conflicts", () => {
+  const steps = completeSteps(matchingFrameSpecs, matchingStemSpecs);
+  steps[0].products = [steps[0].products[0]];
+  steps[3].products = [steps[3].products[0]];
+  const result = compatibility.resolveCompatibleBikeBuild(
+    steps,
+    preferredSelections(),
+    "Comfortable trail bike for weekend rides",
+    null,
+  );
+  assert.ok(result);
+  assert.equal(result.selections.length, 10);
+  assert.equal(result.compatibility.status, "best_match");
+  assert.ok(result.compatibility.conflicts > 0);
+  assert.match(result.compatibility.notice, /closest complete build/i);
+});
+
+test("missing technical specification is reported as unverified, not declared compatible", () => {
+  const steps = completeSteps([], []);
+  steps[0].products = [product("frame-only-name", "Trail Frameset")];
+  steps[3].products = [product("stem-only-name", "Stem")];
+  const result = compatibility.resolveCompatibleBikeBuild(
+    steps,
+    preferredSelections(),
+    "Comfortable trail bike",
+    null,
+  );
+  assert.ok(result);
+  assert.equal(result.compatibility.status, "unverified");
+  assert.ok(result.compatibility.unknowns > 0);
+  assert.match(result.compatibility.notice, /could not be verified/i);
+});
+
+test("height-based frame sizing keeps only available variants", () => {
+  const steps = completeSteps(matchingFrameSpecs, matchingStemSpecs);
+  const frame = steps[0].products[1];
+  frame.variants = [
+    { id: "frame-small", size: "Small", color: null, options: { Size: "Small" }, price: 1000, stock: 0, available: true },
+    { id: "frame-xs", size: "XS", color: null, options: { Size: "XS" }, price: 1000, stock: 2, available: true },
+    { id: "frame-medium", size: "Medium", color: null, options: { Size: "Medium" }, price: 1000, stock: 2, available: true },
+  ];
+  frame.stock = 4;
+  const preferred = preferredSelections();
+  preferred.set(1, { productId: "frame-compatible", variantOptions: {}, reason: "AI frame choice." });
+  const result = compatibility.resolveCompatibleBikeBuild(
+    steps,
+    preferred,
+    "I am 4'11 and want a comfortable trail bike",
+    null,
+  );
+  assert.ok(result);
+  assert.equal(result.selections.find((item) => item.stepNumber === 1).axisValues.Size, "XS");
+});
