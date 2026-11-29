@@ -189,7 +189,7 @@ function makeCandidates(
       // Keep representative variants for each technical standard, not only
       // the cheapest few. Compatibility may depend on a less common clamp,
       // seatpost, axle, freehub, tire, or thread size.
-      const compatibilityLabels = /diameter|clamp|steerer|freehub|driver|axle|wheel|rim|tire|tyre|bottom|\\bbb\\b|brake|mount|thread/i;
+      const compatibilityLabels = /diameter|clamp|steerer|freehub|driver|axle|wheel|rim|tire|tyre|bottom|bb|brake|mount|thread/i;
       const pickedVariants: typeof rankedVariants = [];
       const signatures = new Set<string>();
       for (const variant of rankedVariants) {
