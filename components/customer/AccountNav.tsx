@@ -12,13 +12,27 @@ const sections = [
 ] as const;
 
 export default function AccountNav({ active }: { active: "profile" | "orders" | "events" }) {
-  const { unreadOrderCount, unreadEventCount, markSectionNotificationsRead } = useCustomerAccount();
+  const {
+    authenticated,
+    unreadOrderCount,
+    unreadEventCount,
+    markSectionNotificationsRead,
+  } = useCustomerAccount();
 
   useEffect(() => {
-    if (active === "orders" || active === "events") {
-      void markSectionNotificationsRead(active);
+    if (!authenticated) return;
+    if (active === "orders" && unreadOrderCount > 0) {
+      void markSectionNotificationsRead("orders");
+    } else if (active === "events" && unreadEventCount > 0) {
+      void markSectionNotificationsRead("events");
     }
-  }, [active, markSectionNotificationsRead]);
+  }, [
+    active,
+    authenticated,
+    unreadOrderCount,
+    unreadEventCount,
+    markSectionNotificationsRead,
+  ]);
 
   return (
     <nav className={styles.nav} aria-label="Account sections">
