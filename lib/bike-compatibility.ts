@@ -413,7 +413,7 @@ function saddleRailStandards(candidate: Candidate): Set<string> {
     productText(candidate.product),
   ].join(" ").toLowerCase();
   const result = new Set<string>();
-  const matches = source.matchAll(/\\b7\\s*[x×]\\s*(7|9|10)\\b/g);
+  const matches = source.matchAll(/\b7\s*[x×]\s*(7|9|10)\b/g);
   for (const match of matches) result.add("7x" + match[1]);
   return result;
 }
