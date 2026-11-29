@@ -134,8 +134,8 @@ function primaryImage(images: ImageRow[] | ImageRow | null): string | null {
 
 function mapProduct(raw: BuilderProductRow): BuilderProduct {
   const variants = (raw.product_variants ?? []).filter((v) => !v.retired).map((v) => ({
-    options: legacyOptions(v),
     ...v,
+    options: legacyOptions(v),
     price: Number(v.price),
     stock: Number(v.stock),
   }));
