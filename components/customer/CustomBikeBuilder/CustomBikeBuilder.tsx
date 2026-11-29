@@ -262,6 +262,8 @@ export default function CustomBikeBuilder({
           !Number.isInteger(choice.stepNumber) ||
           typeof choice.productId !== "string" ||
           typeof choice.reason !== "string" ||
+          !isRecord(choice.axisValues) ||
+          Object.values(choice.axisValues).some(value => typeof value !== "string") ||
           !isAvailableProduct(choice.product) ||
           choice.product.id !== choice.productId ||
           suggested[choice.stepNumber]
@@ -283,8 +285,8 @@ export default function CustomBikeBuilder({
         }
         suggested[choice.stepNumber] = {
           product: choice.product,
-          // Product suggestions do not establish the customer's size or fit.
-          axisValues: {},
+          // The server resolves these against currently available catalogue variants.
+          axisValues: choice.axisValues as Record<string, string>,
           reason: choice.reason.trim().slice(0, 500),
         };
       }
@@ -390,8 +392,8 @@ export default function CustomBikeBuilder({
 
             <p className={styles.aiDesc}>
               Describe your terrain, weather, height, and riding needs. AI will
-              suggest available parts for you to review. You can set your sizes
-              and colours before adding the build to your cart.
+              choose available product variations, including sizing where supported,
+              then show you the complete build to review and edit before checkout.
             </p>
 
             <div className={styles.textarea}>
@@ -820,7 +822,7 @@ export default function CustomBikeBuilder({
             ) : null}
             <p className={styles.aiDesc}>{aiNotice}</p>
             <p className={styles.aiDesc}>
-              Confirm the options below before buying or adding your build to the cart.
+              AI has preselected available sizes and variations from your prompt. Review them below and change anything you want before buying or adding your build to the cart.
             </p>
           </section>
         ) : null}
