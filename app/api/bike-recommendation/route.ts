@@ -1,5 +1,6 @@
 import { compactAiCatalogue } from "@/lib/ai-catalogue";
 import { legacyOptions, optionKey } from "@/lib/product-options";
+import { builderAxes } from "@/lib/builder-options";
 import { withAiDeadline, AiDeadlineError } from "@/lib/ai-request-deadline";
 import { NextResponse } from "next/server";
 import {
@@ -354,6 +355,11 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         price: selectedVariant.price,
         stock: Math.min(product.catalogueStock ?? product.stock, selectedVariant.stock),
       } : product;
+      if (!selectedVariant) {
+        for (const axis of builderAxes(step, selectedProduct)) {
+          if (axis.options.length && !axisValues[axis.label]) axisValues[axis.label] = axis.options[0];
+        }
+      }
       totalCents += Math.round(selectedProduct.price * 100);
       selections.push({
         stepNumber: choice.stepNumber,
