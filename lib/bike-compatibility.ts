@@ -9,6 +9,7 @@ export type PreferredBikeSelection = {
 };
 export type ResolvedBikeSelection = {
   stepNumber: number;
+  productId: string;
   product: BuilderProduct;
   axisValues: Record<string, string>;
   reason: string;
@@ -653,6 +654,7 @@ export function resolveCompatibleBikeBuild(
   const compatibility = reportCompatibility(compareBuild(best.items));
   const selections = best.items.map((candidate) => ({
     stepNumber: candidate.stepNumber,
+    productId: candidate.product.id,
     product: candidate.product,
     axisValues: candidate.axisValues,
     reason: !candidate.preferredProduct
