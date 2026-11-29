@@ -853,7 +853,7 @@ export default function ProductFormModal({
                 rows={5}
               />
               <p className={styles.formHint}>
-                For more reliable AI build checks, include exact standards when known: seatpost diameter, handlebar / stem clamp diameter, steerer size, wheel size and axle standards, tire size and maximum clearance, freehub, bottom bracket, brake mount, and pedal thread.
+                For more reliable AI build checks, include exact standards when known: seatpost diameter, handlebar / stem clamp diameter, steerer size, wheel size and axle standards, tire size and maximum clearance, freehub, bottom bracket, brake mount, saddle rail profile, and pedal thread.
               </p>
             </div>
           </div>
