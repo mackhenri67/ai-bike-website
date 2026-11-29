@@ -19,3 +19,8 @@
 
 
 .deliveryProof{margin-top:12px;padding:12px;border:1px solid #e8e9e5;border-radius:10px;background:#fafbf9}.deliveryProof h3{margin:0 0 6px;font-size:13px;font-weight:700;color:#273025}.deliveryProof p{margin:0;color:#596254;font-size:13px;line-height:1.5;white-space:pre-wrap}.deliveryPhotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}.deliveryPhotos a{display:block;overflow:hidden;border:1px solid #e3e6df;border-radius:8px;background:#fff}.deliveryPhotos img{display:block;width:100%;height:104px;object-fit:cover}
+
+
+/* Give the order detail rows a little breathing room. */
+.orderDetails > p { margin: 8px 0; line-height: 1.8; }
+.orderDetails > summary { margin-bottom: 10px; }
