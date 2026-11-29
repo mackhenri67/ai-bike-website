@@ -80,9 +80,12 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   if ("response" in context) return context.response;
 
   const payload = await request.json().catch(() => null) as
-    | { action?: unknown; id?: unknown }
+    | { action?: unknown; id?: unknown; section?: unknown }
     | null;
-  if (!payload || (payload.action !== "read" && payload.action !== "read_all")) {
+  if (
+    !payload ||
+    !["read", "read_all", "read_section"].includes(String(payload.action))
+  ) {
     return NextResponse.json(
       { error: "Invalid notification update." },
       { status: 400, headers: NO_STORE },
@@ -95,6 +98,28 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     .update({ read_at: new Date().toISOString() })
     .eq("customer_id", customer.id)
     .is("read_at", null);
+
+  if (payload.action === "read_section") {
+    if (payload.section !== "orders" && payload.section !== "events") {
+      return NextResponse.json(
+        { error: "Invalid notification section." },
+        { status: 400, headers: NO_STORE },
+      );
+    }
+    const { error } = await admin
+      .from("customer_notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("customer_id", customer.id)
+      .eq("section", payload.section)
+      .is("read_at", null);
+    if (error) {
+      return NextResponse.json(
+        { error: "Section notifications could not be marked as read." },
+        { status: 500, headers: NO_STORE },
+      );
+    }
+    return NextResponse.json({ saved: true }, { headers: NO_STORE });
+  }
 
   if (payload.action === "read_all") {
     const { error } = await update;
