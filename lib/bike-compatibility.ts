@@ -186,7 +186,26 @@ function makeCandidates(
         }
         return bFit - aFit || a.price - b.price;
       });
-      const variants = rankedVariants.slice(0, 4);
+      // Keep representative variants for each technical standard, not only
+      // the cheapest few. Compatibility may depend on a less common clamp,
+      // seatpost, axle, freehub, tire, or thread size.
+      const compatibilityLabels = /diameter|clamp|steerer|freehub|driver|axle|wheel|rim|tire|tyre|bottom|\\bbb\\b|brake|mount|thread/i;
+      const pickedVariants: typeof rankedVariants = [];
+      const signatures = new Set<string>();
+      for (const variant of rankedVariants) {
+        const options = legacyOptions(variant);
+        const technical = Object.entries(options)
+          .filter(([label]) => compatibilityLabels.test(label) || (step.stepNumber === 5 && /diameter/i.test(label)))
+          .sort(([a], [b]) => a.localeCompare(b));
+        const signature = technical.length
+          ? JSON.stringify(technical)
+          : "general:" + JSON.stringify(Object.entries(options).sort(([a], [b]) => a.localeCompare(b)));
+        if (signatures.has(signature)) continue;
+        signatures.add(signature);
+        pickedVariants.push(variant);
+        if (pickedVariants.length >= 8) break;
+      }
+      const variants = pickedVariants.slice(0, 8);
       if (preferredVariant && !variants.some((variant) => variant.id === preferredVariant.id)) {
         variants[variants.length - 1] = preferredVariant;
       }
@@ -227,7 +246,7 @@ function makeCandidates(
       });
     }
   }
-  return candidates.sort((a, b) => b.preference - a.preference).slice(0, 32);
+  return candidates.sort((a, b) => b.preference - a.preference).slice(0, 48);
 }
 function selectedText(candidate: Candidate): string {
   const optionText = Object.entries(candidate.axisValues)
@@ -267,7 +286,7 @@ function seatpostDiameter(candidate: Candidate): number | null {
   return parseDiameterMm(option ?? labeled);
 }
 function barClampDiameter(candidate: Candidate): number | null {
-  const option = optionValue(candidate, /handlebar.*clamp|bar.*clamp|(?<!steerer\\s)clamp diameter/i);
+  const option = optionValue(candidate, /handlebar.*clamp|bar.*clamp|(?<!steerer\s)clamp diameter/i);
   const labeled = labeledValue(selectedText(candidate), "(?:handlebar|bar)\\s*clamp(?:\\s*(?:diameter|size))?|(?<!steerer\\s)clamp\\s*diameter");
   return parseDiameterMm(option ?? labeled);
 }
@@ -283,10 +302,10 @@ function wheelSizes(candidate: Candidate): Set<string> {
     productText(candidate.product),
   ].join(" ");
   const result = new Set<string>();
-  if (/\b(?:29(?:er)?|622|700c|700\s*[x×])\b/i.test(source)) result.add("622");
-  if (/\b(?:27\.5|650b|584)\b/i.test(source)) result.add("584");
-  if (/\b(?:26(?:er)?|559)\b/i.test(source)) result.add("559");
-  if (/\b(?:24(?:er)?|507)\b/i.test(source)) result.add("507");
+  if (/\b(?:29(?:er)?|622|700c)\b|29\s*[x×]|700\s*[x×]/i.test(source)) result.add("622");
+  if (/\b(?:27\.5|650b|584)\b|27\.5\s*[x×]|650b\s*[x×]/i.test(source)) result.add("584");
+  if (/\b(?:26(?:er)?|559)\b|26\s*[x×]/i.test(source)) result.add("559");
+  if (/\b(?:24(?:er)?|507)\b|24\s*[x×]/i.test(source)) result.add("507");
   return result;
 }
 function tireDimensions(candidate: Candidate): { sizes: Set<string>; widthMm: number | null } {
@@ -313,18 +332,18 @@ function axleStandards(candidate: Candidate): Set<string> {
   const source = selectedText(candidate).toLowerCase();
   const result = new Set<string>();
   const patterns = [
-    /(?:12\\s*x\\s*148|148\\s*x\\s*12)/g,
-    /(?:12\\s*x\\s*142|142\\s*x\\s*12)/g,
-    /(?:15\\s*x\\s*110|110\\s*x\\s*15)/g,
-    /(?:15\\s*x\\s*100|100\\s*x\\s*15)/g,
-    /(?:12\\s*x\\s*100|100\\s*x\\s*12)/g,
-    /(?:9\\s*x\\s*100|100\\s*x\\s*9)/g,
+    /(?:12\s*x\s*148|148\s*x\s*12)/g,
+    /(?:12\s*x\s*142|142\s*x\s*12)/g,
+    /(?:15\s*x\s*110|110\s*x\s*15)/g,
+    /(?:15\s*x\s*100|100\s*x\s*15)/g,
+    /(?:12\s*x\s*100|100\s*x\s*12)/g,
+    /(?:9\s*x\s*100|100\s*x\s*9)/g,
   ];
   const names = ["12x148", "12x142", "15x110", "15x100", "12x100", "9x100"];
   patterns.forEach((pattern, index) => {
     if (pattern.test(source)) result.add(names[index]);
   });
-  if (/\\bboost\\s*148\\b/.test(source)) result.add("12x148");
+  if (/\bboost\s*148\b/.test(source)) result.add("12x148");
   return result;
 }
 function compareRequiredStandards(
