@@ -283,8 +283,7 @@ export function CustomerAccountProvider({ children }: { children: ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "read_section", section }),
       });
-      if (response.ok) await refreshNotifications();
-      else await refreshNotifications();
+      await refreshNotifications();
     } catch {
       await refreshNotifications();
     }
