@@ -981,3 +981,13 @@
   outline: 2px solid #b99a36;
   outline-offset: 2px;
 }
+
+
+/* Delivery confirmation */
+.deliveryIntro{margin:12px 0 20px;color:#667085;font-size:13px;}
+.deliveryLabel{display:block;margin:14px 0 6px;color:#344054;font-size:12px;font-weight:600;}
+.deliveryLabel span{color:#8a9286;font-weight:400;}
+.deliveryTextarea{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #dfe4dc;border-radius:8px;background:#fff;color:#273025;font:inherit;font-size:13px;line-height:1.5;resize:vertical;}
+.deliveryTextarea:focus,.deliveryFileInput:focus-visible{outline:2px solid #d9c77c;outline-offset:2px;}
+.deliveryFileInput{display:block;width:100%;padding:10px;border:1px dashed #cbd2c7;border-radius:8px;background:#fafbf9;color:#475467;font:inherit;font-size:12px;}
+.deliveryHint{margin:6px 0 0;color:#8a9286;font-size:11px;}
