@@ -1,6 +1,5 @@
 import { compactAiCatalogue } from "@/lib/ai-catalogue";
-import { legacyOptions, optionKey } from "@/lib/product-options";
-import { builderAxes } from "@/lib/builder-options";
+import { resolveCompatibleBikeBuild, type PreferredBikeSelection } from "@/lib/bike-compatibility";
 import { withAiDeadline, AiDeadlineError } from "@/lib/ai-request-deadline";
 import { NextResponse } from "next/server";
 import {
@@ -28,32 +27,6 @@ function reply(body: unknown, status = 200, headers?: Record<string, string>) {
   });
 }
 
-
-function parseRiderHeightCm(prompt: string): number | null {
-  const text = prompt.toLowerCase();
-  const feet = text.match(/\b(\d)\s*(?:'|ft|feet)\s*(?:(\d{1,2})\s*(?:\"|in|inches)?)?/);
-  if (feet) {
-    const inches = Number(feet[1]) * 12 + Number(feet[2] ?? 0);
-    if (inches >= 48 && inches <= 84) return inches * 2.54;
-  }
-  const cm = text.match(/\b(\d{3})\s*cm\b/);
-  if (cm && Number(cm[1]) >= 120 && Number(cm[1]) <= 220) return Number(cm[1]);
-  const metres = text.match(/\b(1\.[2-9]\d?)\s*m\b/);
-  if (metres) return Number(metres[1]) * 100;
-  return null;
-}
-function frameSizeRank(value: string | undefined): number | null {
-  if (!value) return null;
-  const v = value.toLowerCase().replace(/[-_]/g, " ").trim();
-  if (/^(xxs|2xs|2x small|extra extra small)$/.test(v)) return -1;
-  if (/^(xs|x small|extra small)$/.test(v)) return 0;
-  if (/^(s|small)$/.test(v)) return 1;
-  if (/^(m|medium)$/.test(v)) return 2;
-  if (/^(l|large)$/.test(v)) return 3;
-  if (/^(xl|x large|extra large)$/.test(v)) return 4;
-  if (/^(xxl|2xl|2x large|extra extra large)$/.test(v)) return 5;
-  return null;
-}
 
 function availableSteps(steps: BuilderStep[]): BuilderStep[] {
   return steps.map((step) => ({
@@ -296,13 +269,16 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     if (latest.error || !latest.data?.length) {
       return reply({ error: "The catalogue could not be checked. Please try again." }, 503);
     }
-    const latestSteps = new Map(
-      availableSteps(latest.data).map((step) => [step.stepNumber, step])
+    const latestSteps = availableSteps(latest.data);
+    const latestByStep = new Map(
+      latestSteps.map((step) => [step.stepNumber, step]),
     );
     const seenSteps = new Set<number>();
-    const selections = [];
-    let totalCents = 0;
+    const preferred = new Map<number, PreferredBikeSelection>();
 
+    // Validate the AI's primary suggestions against the fresh catalogue.
+    // The compatibility resolver may replace them only with real in-stock
+    // alternatives from the same builder category.
     for (const choice of recommendation.selections) {
       if (
         !isRecord(choice) ||
@@ -311,82 +287,72 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         typeof choice.productId !== "string" ||
         typeof choice.reason !== "string" ||
         !Array.isArray(choice.variantOptions) ||
-        choice.variantOptions.some(item => !isRecord(item) || typeof item.label !== "string" || typeof item.value !== "string") ||
+        choice.variantOptions.some(
+          (item) =>
+            !isRecord(item) ||
+            typeof item.label !== "string" ||
+            typeof item.value !== "string",
+        ) ||
         seenSteps.has(choice.stepNumber)
       ) {
         return reply({ error: "Groq returned an invalid or duplicate selection." }, 502);
       }
-      const step = latestSteps.get(choice.stepNumber);
+
+      const step = latestByStep.get(choice.stepNumber);
       const product = step?.products.find((item) => item.id === choice.productId);
-      if (!step || !product || !offeredIds.get(choice.stepNumber)?.has(choice.productId)) {
+      if (
+        !step ||
+        !product ||
+        !offeredIds.get(choice.stepNumber)?.has(choice.productId)
+      ) {
         return reply({
           error: "A suggested product is invalid, unavailable, or in the wrong category. Please try again.",
         }, 502);
       }
+
       seenSteps.add(choice.stepNumber);
-      const availableVariants = (product.variants ?? []).filter(v => v.available && v.stock > 0);
-      const requestedOptions = Object.fromEntries((choice.variantOptions as {label:string;value:string}[]).map(item => [item.label, item.value]));
-      let selectedVariant = availableVariants.find(v => optionKey(legacyOptions(v)) === optionKey(requestedOptions));
-      let axisValues = selectedVariant ? legacyOptions(selectedVariant) : {};
-      // If a rider height is stated, prefer a matching frame-size option from
-      // the live catalogue. Height bands are a preliminary recommendation only.
-      if (choice.stepNumber === 1 && availableVariants.length) {
-        const heightCm = parseRiderHeightCm(prompt);
-        if (heightCm !== null) {
-          const sizeKey = Object.keys(legacyOptions(availableVariants[0])).find(k => /size|frame/i.test(k));
-          if (sizeKey) {
-            const target = heightCm < 150 ? 0 : heightCm < 160 ? 1 : heightCm < 170 ? 2 : heightCm < 180 ? 3 : heightCm < 190 ? 4 : 5;
-            const ranked = availableVariants.map(v => ({v, rank: frameSizeRank(legacyOptions(v)[sizeKey])})).filter(x => x.rank !== null) as {v: typeof availableVariants[number];rank:number}[];
-            if (ranked.length) {
-              ranked.sort((a,b) => Math.abs(a.rank-target)-Math.abs(b.rank-target) || a.v.price-b.v.price);
-              selectedVariant = ranked[0].v;
-              axisValues = legacyOptions(selectedVariant);
-            }
-          }
-        }
-      }
-      // Keep every variation selected automatically. If the model did not
-      // return a valid variant, safely fall back to an available catalogue row.
-      if (!selectedVariant && availableVariants.length) {
-        selectedVariant = availableVariants.find(v => optionKey(legacyOptions(v)) === optionKey(requestedOptions)) ?? availableVariants[0];
-        axisValues = legacyOptions(selectedVariant);
-      }
-      const selectedProduct = selectedVariant ? {
-        ...product,
-        price: selectedVariant.price,
-        stock: Math.min(product.catalogueStock ?? product.stock, selectedVariant.stock),
-      } : product;
-      if (!selectedVariant) {
-        for (const axis of builderAxes(step, selectedProduct)) {
-          if (axis.options.length && !axisValues[axis.label]) axisValues[axis.label] = axis.options[0];
-        }
-      }
-      totalCents += Math.round(selectedProduct.price * 100);
-      selections.push({
-        stepNumber: choice.stepNumber,
+      const variantOptions = Object.fromEntries(
+        (choice.variantOptions as { label: string; value: string }[]).map(
+          (item) => [item.label, item.value],
+        ),
+      );
+      preferred.set(choice.stepNumber, {
         productId: product.id,
+        variantOptions,
         reason: choice.reason.trim().slice(0, 500),
-        axisValues,
-        product: selectedProduct,
       });
     }
+
     if (
-      seenSteps.size !== latestSteps.size ||
+      seenSteps.size !== latestByStep.size ||
       !steps.every((step) => seenSteps.has(step.stepNumber))
     ) {
       return reply({ error: "The builder steps changed. Please request a new recommendation." }, 409);
     }
-    if (budgetCents !== null && totalCents > budgetCents) {
-      return reply({ error: "The recommended parts exceed your budget. Please adjust the request." }, 422);
+
+    const resolved = resolveCompatibleBikeBuild(
+      latestSteps,
+      preferred,
+      prompt,
+      budgetCents,
+    );
+    if (!resolved) {
+      return reply({
+        error: budgetCents !== null
+          ? "No complete in-stock build could be assembled within your parts budget. Increase the budget or try a different request."
+          : "No complete in-stock build could be assembled from the current catalogue. Please review the available parts.",
+      }, 422);
     }
 
     return reply({
-      selections: selections.sort((a, b) => a.stepNumber - b.stepNumber),
+      selections: resolved.selections,
       explanation: recommendation.explanation.trim().slice(0, 1_000),
-      total: totalCents / 100,
+      total: resolved.totalCents / 100,
       currency: "PHP",
       budget,
-      compatibilityNotice: "Have the shop confirm mechanical compatibility, sizes, and final fit before assembly.",
+      compatibilityStatus: resolved.compatibility.status,
+      compatibilityNotice: resolved.compatibility.notice,
+      compatibilityChecks: resolved.compatibility.checks,
     });
   } catch (error) {
     const name = isRecord(error) && typeof error.name === "string" ? error.name : "";
