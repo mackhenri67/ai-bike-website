@@ -277,29 +277,18 @@ export function CustomerAccountProvider({ children }: { children: ReactNode }) {
   }, [refreshNotifications]);
 
   const markSectionNotificationsRead = useCallback(async (section: "orders" | "events") => {
-    const readAt = new Date().toISOString();
-    setNotifications((current) =>
-      current.map((item) =>
-        item.section === section && !item.read_at ? { ...item, read_at: readAt } : item,
-      ),
-    );
-    if (section === "orders") setUnreadOrderCount(0);
-    else setUnreadEventCount(0);
-    setUnreadNotificationCount((count) =>
-      Math.max(0, count - notifications.filter((item) => item.section === section && !item.read_at).length),
-    );
-
     try {
       const response = await fetch("/api/customer/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "read_section", section }),
       });
-      if (!response.ok) await refreshNotifications();
+      if (response.ok) await refreshNotifications();
+      else await refreshNotifications();
     } catch {
       await refreshNotifications();
     }
-  }, [notifications, refreshNotifications]);
+  }, [refreshNotifications]);
 
   useEffect(() => {
     if (!authenticated) {
