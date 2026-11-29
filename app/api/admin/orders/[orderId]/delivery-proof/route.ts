@@ -29,14 +29,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
   const { data: order, error: orderError } = await admin.from("orders").select("id,customer_id,status").eq("id", orderId).maybeSingle();
   if (orderError || !order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
   if (order.status !== "shipping") return NextResponse.json({ error: "Only shipping orders can be marked as delivered." }, { status: 409 });
-  if (!order.customer_id) return NextResponse.json({ error: "This order is not linked to a customer account." }, { status: 400 });
-  const { data: customer, error: customerError } = await admin.from("customers").select("auth_user_id").eq("id", order.customer_id).maybeSingle();
-  if (customerError || !customer?.auth_user_id) return NextResponse.json({ error: "This order is not linked to a customer account." }, { status: 400 });
+  const { data: customer, error: customerError } = order.customer_id
+    ? await admin.from("customers").select("auth_user_id").eq("id", order.customer_id).maybeSingle()
+    : { data: null, error: null };
+  const customerAuthUserId = customer?.auth_user_id ?? null;
+  if (customerError) return NextResponse.json({ error: "Customer details could not be checked." }, { status: 500 });
+  if (!customerAuthUserId && (note || photos.length)) return NextResponse.json({ error: "This order is not linked to a customer account, so customer-visible delivery proof cannot be attached. You can still complete the order without a note or photos." }, { status: 400 });
 
   const paths: string[] = [];
   for (const file of photos) {
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-    const path = customer.auth_user_id + "/orders/" + orderId + "/delivery/" + crypto.randomUUID() + "." + ext;
+    const path = customerAuthUserId + "/orders/" + orderId + "/delivery/" + crypto.randomUUID() + "." + ext;
     const { error } = await admin.storage.from("payment-proofs").upload(path, file, { contentType: file.type, upsert: false, cacheControl: "0" });
     if (error) {
       if (paths.length) await admin.storage.from("payment-proofs").remove(paths);
