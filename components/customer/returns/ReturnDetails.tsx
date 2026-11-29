@@ -3,8 +3,7 @@ import {RETURN_LABELS,returnEvidenceUrl,type ReturnRecord} from "@/lib/returns/t
 import styles from "./Returns.module.css";
 export const returnDate=(s:string)=>new Date(s).toLocaleString("en-PH",{timeZone:"Asia/Manila",dateStyle:"medium",timeStyle:"short"});
 export default function ReturnDetails({request:r,admin=false}:{request:ReturnRecord;admin?:boolean}){
- return <div className={styles.details}><div className={styles.statusHeading}><span className={styles.badge} data-status={r.status}>{RETURN_LABELS[r.status]}</span><span className={styles.muted}>Submitted {returnDate(r.created_at)}</span></div>
- <ol className={styles.progress} aria-label="Return request progress">{[{label:"Submitted",done:true},{label:"Shop review",done:["approved","rejected","return_selected","received","refunded"].includes(r.status)},{label:"Return item",done:["return_selected","received","refunded"].includes(r.status)},{label:"Refund",done:r.status==="refunded"}].map((step,i)=><li key={step.label} data-done={step.done}><span className={styles.progressDot}>{step.done?"✓":i+1}</span><span>{step.label}</span></li>)}</ol>
+ return <div className={styles.details}><span className={styles.badge} data-status={r.status}>{RETURN_LABELS[r.status]}</span><p className={styles.muted}>Submitted {returnDate(r.created_at)}</p>
  {r.return_scope==='build'?<><h3>Whole custom bike build</h3><p className={styles.muted}>All components in this order are included in this return/refund request.</p>{r.order?.order_items?<ul>{r.order.order_items.map((part,index)=><li key={index}>{part.product_name} × {part.quantity}</li>)}</ul>:null}</>:null}
  <h3>Reason for request</h3><p className={styles.pre}>{r.reason}</p>
  {r.review_note?<><h3>Admin response</h3><p className={styles.pre}>{r.review_note}</p></>:null}
