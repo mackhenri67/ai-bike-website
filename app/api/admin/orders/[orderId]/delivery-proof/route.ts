@@ -22,6 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
   const note = String(form.get("note") ?? "").trim();
   const photos = form.getAll("photos").filter((value): value is File => value instanceof File && value.size > 0);
   if (note.length > 1000) return NextResponse.json({ error: "Delivery note must be 1,000 characters or fewer." }, { status: 400 });
+  if (photos.length === 0) return NextResponse.json({ error: "Upload at least one proof of delivery photo before completing this order." }, { status: 400 });
   if (photos.length > MAX_PHOTOS) return NextResponse.json({ error: "Upload no more than five delivery photos." }, { status: 400 });
   if (photos.some((file) => !ALLOWED.has(file.type) || file.size > MAX_SIZE))
     return NextResponse.json({ error: "Each photo must be PNG, JPG or WebP and no larger than 10 MB." }, { status: 400 });
@@ -34,7 +35,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
     : { data: null, error: null };
   const customerAuthUserId = customer?.auth_user_id ?? null;
   if (customerError) return NextResponse.json({ error: "Customer details could not be checked." }, { status: 500 });
-  if (!customerAuthUserId && (note || photos.length)) return NextResponse.json({ error: "This order is not linked to a customer account, so customer-visible delivery proof cannot be attached. You can still complete the order without a note or photos." }, { status: 400 });
+  if (!customerAuthUserId) return NextResponse.json({ error: "This order is not linked to a customer account, so customer-visible delivery proof cannot be attached." }, { status: 400 });
 
   const paths: string[] = [];
   for (const file of photos) {
