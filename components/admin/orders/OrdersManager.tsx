@@ -197,6 +197,7 @@ export default function OrdersManager({
   };
   const confirmDelivery = async () => {
     if (!completingOrder || savingDelivery) return;
+    if (deliveryPhotos.length === 0) { setActionError("Upload at least one proof of delivery photo before completing this order."); return; }
     setSavingDelivery(true); setActionError(null);
     try {
       const form = new FormData(); form.set("note", deliveryNote);
@@ -413,11 +414,11 @@ export default function OrdersManager({
             <p className={styles.deliveryIntro}>Order {completingOrder.id} · {completingOrder.customer}</p>
             <label className={styles.deliveryLabel} htmlFor="delivery-note">Delivery note <span>(optional)</span></label>
             <textarea id="delivery-note" className={styles.deliveryTextarea} rows={3} maxLength={1000} placeholder="Add a short note for the customer, such as who received the order." value={deliveryNote} onChange={(event) => setDeliveryNote(event.target.value)} />
-            <label className={styles.deliveryLabel} htmlFor="delivery-photos">Proof of delivery photos <span>(optional, up to 5 photos)</span></label>
-            <input id="delivery-photos" className={styles.deliveryFileInput} type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => setDeliveryPhotos(Array.from(event.target.files ?? []).slice(0, 5))} />
-            <p className={styles.deliveryHint}>{deliveryPhotos.length ? deliveryPhotos.length + " photo" + (deliveryPhotos.length === 1 ? "" : "s") + " selected" : "PNG, JPG or WebP · max 10 MB each"}</p>
+            <label className={styles.deliveryLabel} htmlFor="delivery-photos">Proof of delivery photos <span>(required · upload 1 to 5 photos)</span></label>
+            <input id="delivery-photos" className={styles.deliveryFileInput} type="file" required accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => setDeliveryPhotos(Array.from(event.target.files ?? []).slice(0, 5))} />
+            <p className={styles.deliveryHint}>{deliveryPhotos.length ? deliveryPhotos.length + " photo" + (deliveryPhotos.length === 1 ? "" : "s") + " selected" : "Required · PNG, JPG or WebP · max 10 MB each"}</p>
             {actionError ? <div className={styles.errorBanner} role="alert">{actionError}</div> : null}
-            <div className={styles.modalActions}><button type="button" className={styles.modalCancelButton} onClick={() => setCompletingOrder(null)} disabled={savingDelivery}>Back</button><button type="button" className={styles.confirmButton} onClick={() => void confirmDelivery()} disabled={savingDelivery}>{savingDelivery ? "Saving…" : "Confirm delivery"}</button></div>
+            <div className={styles.modalActions}><button type="button" className={styles.modalCancelButton} onClick={() => setCompletingOrder(null)} disabled={savingDelivery}>Back</button><button type="button" className={styles.confirmButton} onClick={() => void confirmDelivery()} disabled={savingDelivery || deliveryPhotos.length === 0}>{savingDelivery ? "Saving…" : "Confirm delivery"}</button></div>
           </div>
         </div>
       ) : null}
