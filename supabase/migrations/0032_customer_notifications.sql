@@ -53,6 +53,7 @@ create policy "customer_notifications_update_own"
 
 grant select on public.customer_notifications to authenticated;
 grant update (read_at) on public.customer_notifications to authenticated;
+grant all on public.customer_notifications to service_role;
 
 create or replace function public.notify_customer_order_update()
 returns trigger
