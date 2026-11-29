@@ -958,3 +958,71 @@
 .cartSquare:hover:not(:disabled) { background: #f8e89f; }.cartSquare:disabled { opacity: .6; cursor: default; }
 .changePart { display: inline-flex; border: 0; background: none; padding: 0; margin-bottom: 8px; color: #805d00; font-size: 12px; text-decoration: underline; cursor: pointer; }
 @media(max-width: 600px) { .purchaseActions { width: 100%; }.purchaseActions .addToCart { flex: 1; width: auto; } }
+
+
+.compatibilityChecks {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+.compatibilityHeading {
+  margin: 0;
+  color: #172033;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.compatibilityCheck {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.compatibilityBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #f3f4f6;
+  color: #4b5563;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
+}
+.compatibilityBadge[data-status="match"] {
+  background: #ecfdf3;
+  color: #027a48;
+}
+.compatibilityBadge[data-status="mismatch"] {
+  background: #fef3f2;
+  color: #b42318;
+}
+.compatibilityCopy {
+  min-width: 0;
+  color: #344054;
+  font-size: 12px;
+  line-height: 18px;
+}
+.compatibilityCopy strong {
+  display: block;
+  font-weight: 700;
+}
+.compatibilityCopy p {
+  margin: 3px 0 0;
+  color: #667085;
+}
+@media (max-width: 560px) {
+  .compatibilityCheck {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
