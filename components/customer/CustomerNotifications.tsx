@@ -126,7 +126,7 @@ export default function CustomerNotifications() {
                 </svg>
               </span>
               <strong>No notifications yet</strong>
-              <span>Order and event updates will appear here.</span>
+              <span>Order, return, refund, and event updates will appear here.</span>
             </div>
           )}
         </section>
