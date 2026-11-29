@@ -9,22 +9,54 @@ const NO_STORE = {
   "Cache-Control": "private, no-store, max-age=0",
 };
 
-async function customerNotificationsContext() {
+type CustomerNotificationsContext =
+  | { ok: false; response: NextResponse }
+  | {
+      ok: true;
+      customer: NonNullable<Awaited<ReturnType<typeof getCustomerByAuthUserId>>>;
+      admin: NonNullable<ReturnType<typeof getAdminClient>>;
+    };
+
+async function customerNotificationsContext(): Promise<CustomerNotificationsContext> {
   const user = await getUser();
-  if (!user) return { response: NextResponse.json({ error: "Sign in to view notifications." }, { status: 401, headers: NO_STORE }) };
+  if (!user) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Sign in to view notifications." },
+        { status: 401, headers: NO_STORE },
+      ),
+    };
+  }
 
   const customer = await getCustomerByAuthUserId(user.id);
-  if (!customer) return { response: NextResponse.json({ error: "Customer account could not be found." }, { status: 404, headers: NO_STORE }) };
+  if (!customer) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Customer account could not be found." },
+        { status: 404, headers: NO_STORE },
+      ),
+    };
+  }
 
   const admin = getAdminClient();
-  if (!admin) return { response: NextResponse.json({ error: "Notifications are temporarily unavailable." }, { status: 503, headers: NO_STORE }) };
+  if (!admin) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Notifications are temporarily unavailable." },
+        { status: 503, headers: NO_STORE },
+      ),
+    };
+  }
 
-  return { customer, admin };
+  return { ok: true, customer, admin };
 }
 
 export async function GET(): Promise<NextResponse> {
   const context = await customerNotificationsContext();
-  if ("response" in context) return context.response;
+  if (!context.ok) return context.response;
 
   const { customer, admin } = context;
   const [feed, orderCount, eventCount] = await Promise.all([
@@ -77,7 +109,7 @@ export async function GET(): Promise<NextResponse> {
 
 export async function PATCH(request: NextRequest): Promise<NextResponse> {
   const context = await customerNotificationsContext();
-  if ("response" in context) return context.response;
+  if (!context.ok) return context.response;
 
   const payload = await request.json().catch(() => null) as
     | { action?: unknown; id?: unknown; section?: unknown }
