@@ -406,6 +406,17 @@ function brakeMountStandards(candidate: Candidate): Set<string> {
   if (/\bis\s*mount\b|international\s*standard/.test(source)) result.add("is mount");
   return result;
 }
+function saddleRailStandards(candidate: Candidate): Set<string> {
+  const source = [
+    optionValue(candidate, /rail|saddle clamp|saddle rail/i) ?? "",
+    labeledValue(selectedText(candidate), "saddle\\s*rail(?:\\s*(?:size|standard|profile))?|rail\\s*(?:size|standard|profile)") ?? "",
+    productText(candidate.product),
+  ].join(" ").toLowerCase();
+  const result = new Set<string>();
+  const matches = source.matchAll(/\\b7\\s*[x×]\\s*(7|9|10)\\b/g);
+  for (const match of matches) result.add("7x" + match[1]);
+  return result;
+}
 function pedalThread(candidate: Candidate): string | null {
   const value =
     optionValue(candidate, /pedal.*thread|thread size/i) ??
@@ -499,6 +510,9 @@ function comparePair(a: Candidate, b: Candidate): BikeCompatibilityCheck[] {
     case "1-7":
       checks.push(compareSet("Frame and wheel size", wheelSizes(first), wheelSizes(second), "Frameset", "Wheelset"));
       checks.push(compareRequiredStandards("Frame and wheel axle standards", axleStandards(first), axleStandards(second)));
+      break;
+    case "5-6":
+      checks.push(compareSet("Saddle rail and seatpost clamp", saddleRailStandards(first), saddleRailStandards(second), "Seatpost clamp", "Saddle rails"));
       break;
     case "1-8": {
       const maxWidth = maximumTireClearanceMm(first);
