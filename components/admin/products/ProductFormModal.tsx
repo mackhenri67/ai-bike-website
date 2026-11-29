@@ -843,15 +843,18 @@ export default function ProductFormModal({
               />
             </div>
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-specs">Specifications (one per line)</label>
+              <label className={styles.label} htmlFor="product-specs">Specifications & compatibility details (one per line)</label>
               <textarea
                 id="product-specs"
                 className={styles.textarea}
                 value={form.specs}
                 onChange={(e) => updateField("specs", e.target.value)}
-                placeholder={'e.g.\nFrame: MET BLUEGRASS\nWheels: 29"'}
-                rows={4}
+                placeholder={'e.g.\nFrame: MET BLUEGRASS\nWheel size: 29"\nSeatpost diameter: 30.9mm\nSteerer tube diameter: 1-1/8"\nMax tire clearance: 2.4 in'}
+                rows={5}
               />
+              <p className={styles.formHint}>
+                For more reliable AI build checks, include exact standards when known: seatpost diameter, handlebar / stem clamp diameter, steerer size, wheel size and axle standards, tire size and maximum clearance, freehub, bottom bracket, brake mount, and pedal thread.
+              </p>
             </div>
           </div>
 
