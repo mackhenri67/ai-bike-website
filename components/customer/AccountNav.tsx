@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useCustomerAccount } from "./CustomerAccountContext";
 import styles from "./AccountNav.module.css";
@@ -11,7 +12,13 @@ const sections = [
 ] as const;
 
 export default function AccountNav({ active }: { active: "profile" | "orders" | "events" }) {
-  const { unreadOrderCount, unreadEventCount } = useCustomerAccount();
+  const { unreadOrderCount, unreadEventCount, markSectionNotificationsRead } = useCustomerAccount();
+
+  useEffect(() => {
+    if (active === "orders" || active === "events") {
+      void markSectionNotificationsRead(active);
+    }
+  }, [active, markSectionNotificationsRead]);
 
   return (
     <nav className={styles.nav} aria-label="Account sections">
