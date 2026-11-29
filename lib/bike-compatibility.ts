@@ -146,10 +146,15 @@ function makeCandidates(
     const bScore = textMatchScore(productText(b), terms);
     return bScore - aScore || a.price - b.price || a.id.localeCompare(b.id);
   });
-  const selectedProducts = rankedProducts.slice(0, 20);
+  const selectedProducts = rankedProducts.slice(0, 18);
   const preferredProduct = products.find((product) => product.id === preferred?.productId);
-  if (preferredProduct && !selectedProducts.some((product) => product.id === preferredProduct.id)) {
-    selectedProducts.push(preferredProduct);
+  const cheapestProduct = [...products].sort(
+    (a, b) => a.price - b.price || a.id.localeCompare(b.id),
+  )[0];
+  for (const requiredProduct of [preferredProduct, cheapestProduct]) {
+    if (requiredProduct && !selectedProducts.some((product) => product.id === requiredProduct.id)) {
+      selectedProducts.push(requiredProduct);
+    }
   }
 
   const candidates: Candidate[] = [];
