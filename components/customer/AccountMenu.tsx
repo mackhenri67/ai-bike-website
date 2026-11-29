@@ -20,7 +20,7 @@ import styles from "./AccountMenu.module.css";
 export default function AccountMenu() {
   const router = useRouter();
   const { items } = useCart();
-  const { account, authenticated, ready } = useCustomerAccount();
+  const { account, authenticated, ready, unreadOrderCount, unreadEventCount } = useCustomerAccount();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -133,13 +133,15 @@ export default function AccountMenu() {
           <li className={styles.menuItem}>
             <Link href="/profile?tab=orders" className={styles.menuLink} role="menuitem" onClick={closeDropdown}>
               <OrdersIcon size={15} className={styles.menuIcon} />
-              <span>My Orders</span>
+              <span className={styles.menuLabel}>My Orders</span>
+              {unreadOrderCount > 0 ? <span className={styles.unreadDot} role="img" aria-label={`${unreadOrderCount} unread order updates`} /> : null}
             </Link>
           </li>
           <li className={styles.menuItem}>
             <Link href="/my-events" className={styles.menuLink} role="menuitem" onClick={closeDropdown}>
               <EventsIcon size={15} className={styles.menuIcon} />
-              <span>My Events</span>
+              <span className={styles.menuLabel}>My Events</span>
+              {unreadEventCount > 0 ? <span className={styles.unreadDot} role="img" aria-label={`${unreadEventCount} unread ticket updates`} /> : null}
             </Link>
           </li>
         </ul>
