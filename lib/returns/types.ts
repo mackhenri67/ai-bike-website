@@ -7,7 +7,7 @@ export type ReturnRecord={
  return_scope?:"item"|"build";
  id:string;order_id:string;order_item_id:string;customer_id:string;reason:string;status:ReturnStatus;
  return_method:"rider_pickup"|"store_dropoff"|null;pickup_details:string|null;review_note:string|null;
- reviewed_at:string|null;refund_reference:string|null;created_at:string;updated_at:string;
+ reviewed_at:string|null;refund_reference:string|null;refund_receipt_path?:string|null;created_at:string;updated_at:string;
  evidence:ReturnEvidence[];events?:{status:string;note:string|null;created_at:string;actor_role:string}[];
  order?:{order_number:string;customer_name:string;customer_phone:string|null;shipping_address:string|null;completed_at:string|null;custom_build_id?:string|null;subtotal?:number;discount?:number;order_items?:{product_name:string;quantity:number}[]};
  item?:{product_name:string;quantity:number;line_total:number;size:string|null;color:string|null};
