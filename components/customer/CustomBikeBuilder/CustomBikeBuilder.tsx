@@ -373,7 +373,7 @@ export default function CustomBikeBuilder({
                 />
               </svg>
               <span className={styles.aiTitle}>Let AI build it for you</span>
-              <span className={styles.optional}>Optional</span>
+              
             </div>
 
             <p className={styles.aiDesc}>
