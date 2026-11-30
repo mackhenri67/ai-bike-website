@@ -50,7 +50,7 @@ const STOP_WORDS = new Set([
   "the", "and", "for", "with", "from", "that", "this", "want", "need",
   "bike", "bicycle", "build", "make", "please", "have", "has", "use",
   "using", "riding", "ride", "your", "about", "around", "under", "over",
-  "height", "tall", "cm", "inch", "inches",
+  "height", "tall", "cm", "inch", "inches", "cheapest", "affordable", "lowest", "priced", "price", "minimum", "least", "expensive", "priciest", "highest", "maximum",
 ]);
 
 function promptTerms(prompt: string): string[] {
@@ -136,11 +136,12 @@ function makeCandidates(
 ): Candidate[] {
   const terms = promptTerms(prompt);
   const height = parseRiderHeightCm(prompt);
+  const hasRidingIntent = terms.length > 0 || height !== null;
   const products = step.products.filter(
     (product) => product.stock > 0 && Number.isFinite(product.price) && product.price >= 0,
   );
   const rankedProducts = [...products].sort((a, b) => {
-    if (pricePriority) return pricePriority === "cheapest" ? a.price - b.price || a.id.localeCompare(b.id) : b.price - a.price || a.id.localeCompare(b.id);
+    if (pricePriority && !hasRidingIntent) return pricePriority === "cheapest" ? a.price - b.price || a.id.localeCompare(b.id) : b.price - a.price || a.id.localeCompare(b.id);
     const aPreferred = a.id === preferred?.productId ? 1 : 0;
     const bPreferred = b.id === preferred?.productId ? 1 : 0;
     if (aPreferred !== bPreferred) return bPreferred - aPreferred;
@@ -164,7 +165,7 @@ function makeCandidates(
     const isPreferredProduct = product.id === preferred?.productId;
     const basePreference =
       (isPreferredProduct ? 10_000 : textMatchScore(productText(product), terms) * 25) -
-      Math.min(10, product.price / 100_000);
+      (pricePriority && hasRidingIntent ? 0 : Math.min(10, product.price / 100_000));
     const availableVariants = (product.variants ?? []).filter(
       (variant) => variant.available && variant.stock > 0,
     );
@@ -175,7 +176,7 @@ function makeCandidates(
         (variant) => optionKey(legacyOptions(variant)) === optionKey(preferredOptions),
       );
       const rankedVariants = [...availableVariants].sort((a, b) => {
-        if (pricePriority) return pricePriority === "cheapest" ? a.price - b.price || a.id.localeCompare(b.id) : b.price - a.price || a.id.localeCompare(b.id);
+        if (pricePriority && !hasRidingIntent) return pricePriority === "cheapest" ? a.price - b.price || a.id.localeCompare(b.id) : b.price - a.price || a.id.localeCompare(b.id);
         const aOptions = legacyOptions(a);
         const bOptions = legacyOptions(b);
         const aPreferred = optionKey(aOptions) === optionKey(preferredOptions) && isPreferredProduct ? 1 : 0;
@@ -259,11 +260,9 @@ function makeCandidates(
       });
     }
   }
-  return candidates.sort((a, b) => pricePriority === "cheapest"
-    ? a.product.price - b.product.price || b.preference - a.preference
-    : pricePriority === "most_expensive"
-      ? b.product.price - a.product.price || b.preference - a.preference
-      : b.preference - a.preference
+  return candidates.sort((a, b) => pricePriority && !hasRidingIntent
+    ? (pricePriority === "cheapest" ? a.product.price - b.product.price : b.product.price - a.product.price) || b.preference - a.preference
+    : b.preference - a.preference || (pricePriority === "most_expensive" ? b.product.price - a.product.price : a.product.price - b.product.price)
   ).slice(0, 48);
 }
 function selectedText(candidate: Candidate): string {
@@ -685,7 +684,9 @@ export function resolveCompatibleBikeBuild(
       a.conflicts - b.conflicts ||
       a.unknowns - b.unknowns ||
       b.matches - a.matches ||
-      (pricePriority === "cheapest" ? a.totalCents - b.totalCents : pricePriority === "most_expensive" ? b.totalCents - a.totalCents : b.preference - a.preference) ||
+      (pricePriority && promptTerms(prompt).length === 0 && parseRiderHeightCm(prompt) === null
+        ? (pricePriority === "cheapest" ? a.totalCents - b.totalCents : b.totalCents - a.totalCents)
+        : b.preference - a.preference || (pricePriority === "most_expensive" ? b.totalCents - a.totalCents : a.totalCents - b.totalCents)) ||
       (pricePriority ? b.preference - a.preference : 0),
     );
     beam = expanded.slice(0, 96);
