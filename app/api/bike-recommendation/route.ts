@@ -28,6 +28,17 @@ function reply(body: unknown, status = 200, headers?: Record<string, string>) {
 }
 
 
+function detectPricePriority(prompt: string): "cheapest" | "most_expensive" | null {
+  const text = prompt.toLowerCase();
+  if (/\b(?:most expensive|highest[- ]priced|highest price|maximum[- ]price|priciest)\b/.test(text)) {
+    return "most_expensive";
+  }
+  if (/\b(?:cheapest|most affordable|lowest[- ]priced|lowest price|minimum[- ]price|least expensive|as cheap as possible)\b/.test(text)) {
+    return "cheapest";
+  }
+  return null;
+}
+
 function availableSteps(steps: BuilderStep[]): BuilderStep[] {
   return steps.map((step) => ({
     ...step,
@@ -75,6 +86,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     }
 
     const prompt = body.prompt.trim();
+    const pricePriority = detectPricePriority(prompt);
     if (prompt.length < 3 || prompt.length > 2_000) {
       return reply({ error: "Your prompt must contain 3 to 2,000 characters." }, 400);
     }
@@ -183,6 +195,8 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         "For status ok, select exactly one existing product ID for every step, with a reason under 20 words. Also choose variantOptions from that product’s listed in-stock variants. Return label/value pairs that exactly match one listed variant; never invent an option. Keep the explanation under 80 words.",
         "Consider riding needs and specifications. Never invent products, prices, or specifications. Use the rider height, if provided, to recommend the closest suitable frame size among the listed variants. For other parts, select the most suitable listed variant options. If no variants are listed, return an empty array for variantOptions.",
         "Respect budgetPHP when supplied; it covers parts only.",
+        ...(pricePriority === "cheapest" ? ["The customer explicitly requested the cheapest build. Prefer the lowest total price while respecting the riding request and never knowingly choose incompatible parts."] : []),
+        ...(pricePriority === "most_expensive" ? ["The customer explicitly requested the most expensive build. Prefer the highest total price while respecting the riding request and never knowingly choose incompatible parts."] : []),
         "The server has already confirmed that every required category has in-stock parts. Always return status ok with one closest available product for every step, even when the fit to the request is approximate. Briefly note important compromises in the explanation.",
         "These are recommendations for shop review. Do not claim verified mechanical compatibility or a confirmed bike fit.",
       ].join("\n") },
@@ -335,6 +349,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       preferred,
       prompt,
       budgetCents,
+      pricePriority,
     );
     if (!resolved) {
       return reply({
