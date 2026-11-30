@@ -800,33 +800,7 @@ export default function CustomBikeBuilder({
         </p>
 
 
-            <p className={styles.aiDesc}>{aiNotice}</p>
-            <p className={styles.aiDesc}>
-              AI has preselected available sizes and variations from your prompt. Review them below and change anything you want before buying or adding your build to the cart.
-            </p>
-            {aiCompatibilityChecks.length > 0 ? (
-              <div className={styles.compatibilityChecks} aria-label="Component compatibility results">
-                <h3 className={styles.compatibilityHeading}>Compatibility checks</h3>
-                {aiCompatibilityChecks.map((check, index) => (
-                  <div className={styles.compatibilityCheck} key={check.area + "-" + index}>
-                    <span
-                      className={styles.compatibilityBadge}
-                      data-status={check.status}
-                    >
-                      {check.status === "match"
-                        ? "Compatible"
-                        : check.status === "mismatch"
-                          ? "Conflict"
-                          : "Unverified"}
-                    </span>
-                    <div className={styles.compatibilityCopy}>
-                      <strong>{check.area}</strong>
-                      <p>{check.detail}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+
           </section>
         ) : null}
 
