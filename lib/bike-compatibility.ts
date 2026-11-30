@@ -50,7 +50,7 @@ const STOP_WORDS = new Set([
   "the", "and", "for", "with", "from", "that", "this", "want", "need",
   "bike", "bicycle", "build", "make", "please", "have", "has", "use",
   "using", "riding", "ride", "your", "about", "around", "under", "over",
-  "height", "tall", "cm", "inch", "inches", "cheapest", "affordable", "lowest", "priced", "price", "minimum", "least", "expensive", "priciest", "highest", "maximum",
+  "height", "tall", "cm", "inch", "inches", "cheapest", "affordable", "lowest", "priced", "price", "minimum", "least", "expensive", "priciest", "highest", "maximum", "option", "possible", "complete", "setup",
 ]);
 
 function promptTerms(prompt: string): string[] {
