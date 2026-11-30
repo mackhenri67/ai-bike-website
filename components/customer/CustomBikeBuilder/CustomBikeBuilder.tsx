@@ -288,6 +288,7 @@ export default function CustomBikeBuilder({
 
       setSelections(suggested);
       setAiExplanation(typeof data.explanation === "string" ? data.explanation.slice(0, 1_000) : "");
+      setAiGenerated(true);
 
       setCurrentStep(0);
       setAdded(false);
