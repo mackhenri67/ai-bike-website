@@ -801,8 +801,6 @@ export default function CustomBikeBuilder({
 
 
 
-          </section>
-        ) : null}
 
         <button
           type="button"
