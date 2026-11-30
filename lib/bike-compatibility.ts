@@ -132,6 +132,7 @@ function makeCandidates(
   step: BuilderStep,
   preferred: PreferredBikeSelection | undefined,
   prompt: string,
+  pricePriority: "cheapest" | "most_expensive" | null,
 ): Candidate[] {
   const terms = promptTerms(prompt);
   const height = parseRiderHeightCm(prompt);
@@ -139,6 +140,7 @@ function makeCandidates(
     (product) => product.stock > 0 && Number.isFinite(product.price) && product.price >= 0,
   );
   const rankedProducts = [...products].sort((a, b) => {
+    if (pricePriority) return pricePriority === "cheapest" ? a.price - b.price || a.id.localeCompare(b.id) : b.price - a.price || a.id.localeCompare(b.id);
     const aPreferred = a.id === preferred?.productId ? 1 : 0;
     const bPreferred = b.id === preferred?.productId ? 1 : 0;
     if (aPreferred !== bPreferred) return bPreferred - aPreferred;
@@ -148,10 +150,10 @@ function makeCandidates(
   });
   const selectedProducts = rankedProducts.slice(0, 18);
   const preferredProduct = products.find((product) => product.id === preferred?.productId);
-  const cheapestProduct = [...products].sort(
-    (a, b) => a.price - b.price || a.id.localeCompare(b.id),
+  const priceExtremeProduct = [...products].sort(
+    (a, b) => pricePriority === "most_expensive" ? b.price - a.price || a.id.localeCompare(b.id) : a.price - b.price || a.id.localeCompare(b.id),
   )[0];
-  for (const requiredProduct of [preferredProduct, cheapestProduct]) {
+  for (const requiredProduct of [pricePriority ? priceExtremeProduct : preferredProduct, pricePriority ? preferredProduct : priceExtremeProduct]) {
     if (requiredProduct && !selectedProducts.some((product) => product.id === requiredProduct.id)) {
       selectedProducts.push(requiredProduct);
     }
@@ -173,6 +175,7 @@ function makeCandidates(
         (variant) => optionKey(legacyOptions(variant)) === optionKey(preferredOptions),
       );
       const rankedVariants = [...availableVariants].sort((a, b) => {
+        if (pricePriority) return pricePriority === "cheapest" ? a.price - b.price || a.id.localeCompare(b.id) : b.price - a.price || a.id.localeCompare(b.id);
         const aOptions = legacyOptions(a);
         const bOptions = legacyOptions(b);
         const aPreferred = optionKey(aOptions) === optionKey(preferredOptions) && isPreferredProduct ? 1 : 0;
@@ -212,8 +215,12 @@ function makeCandidates(
         if (pickedVariants.length >= 8) break;
       }
       const variants = pickedVariants.slice(0, 8);
-      if (preferredVariant && !variants.some((variant) => variant.id === preferredVariant.id)) {
-        variants[variants.length - 1] = preferredVariant;
+      const priceExtremeVariant = [...availableVariants].sort((a, b) => pricePriority === "most_expensive" ? b.price - a.price || a.id.localeCompare(b.id) : a.price - b.price || a.id.localeCompare(b.id))[0];
+      for (const requiredVariant of [pricePriority ? priceExtremeVariant : preferredVariant, pricePriority ? preferredVariant : priceExtremeVariant]) {
+        if (requiredVariant && !variants.some((variant) => variant.id === requiredVariant.id)) {
+          if (variants.length < 8) variants.push(requiredVariant);
+          else variants[variants.length - 1] = requiredVariant;
+        }
       }
       for (const variant of variants) {
         const axisValues = legacyOptions(variant);
@@ -252,7 +259,12 @@ function makeCandidates(
       });
     }
   }
-  return candidates.sort((a, b) => b.preference - a.preference).slice(0, 48);
+  return candidates.sort((a, b) => pricePriority === "cheapest"
+    ? a.product.price - b.product.price || b.preference - a.preference
+    : pricePriority === "most_expensive"
+      ? b.product.price - a.product.price || b.preference - a.preference
+      : b.preference - a.preference
+  ).slice(0, 48);
 }
 function selectedText(candidate: Candidate): string {
   const optionText = Object.entries(candidate.axisValues)
@@ -638,6 +650,7 @@ export function resolveCompatibleBikeBuild(
   preferred: Map<number, PreferredBikeSelection>,
   prompt: string,
   budgetCents: number | null,
+  pricePriority: "cheapest" | "most_expensive" | null = null,
 ): {
   selections: ResolvedBikeSelection[];
   totalCents: number;
@@ -649,7 +662,7 @@ export function resolveCompatibleBikeBuild(
   }];
 
   for (const step of orderedSteps) {
-    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt);
+    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt, pricePriority);
     if (!candidates.length) return null;
     const expanded: PartialBuild[] = [];
     for (const partial of beam) {
@@ -672,7 +685,8 @@ export function resolveCompatibleBikeBuild(
       a.conflicts - b.conflicts ||
       a.unknowns - b.unknowns ||
       b.matches - a.matches ||
-      b.preference - a.preference,
+      (pricePriority === "cheapest" ? a.totalCents - b.totalCents : pricePriority === "most_expensive" ? b.totalCents - a.totalCents : b.preference - a.preference) ||
+      (pricePriority ? b.preference - a.preference : 0),
     );
     beam = expanded.slice(0, 96);
   }
