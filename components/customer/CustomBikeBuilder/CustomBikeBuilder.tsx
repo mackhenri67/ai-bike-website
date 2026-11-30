@@ -36,21 +36,7 @@ import styles from "./CustomBikeBuilder.module.css";
  */
 
 type View = "landing" | "builder" | "review";
-type AiCompatibilityCheck = {
-  area: string;
-  status: "match" | "mismatch" | "unknown";
-  detail: string;
-};
-function isAiCompatibilityCheck(value: unknown): value is AiCompatibilityCheck {
-  return (
-    isRecord(value) &&
-    typeof value.area === "string" &&
-    (value.status === "match" || value.status === "mismatch" || value.status === "unknown") &&
-    typeof value.detail === "string"
-  );
-}
 
-/** A completed choice for one step. */
 type Selection = {
   /** Chosen product for this step. */
   product: BuilderProduct;
@@ -127,9 +113,6 @@ export default function CustomBikeBuilder({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [loginRequired, setLoginRequired] = useState(false);
-  const [aiExplanation, setAiExplanation] = useState("");
-  const [aiNotice, setAiNotice] = useState("");
-  const [aiCompatibilityChecks, setAiCompatibilityChecks] = useState<AiCompatibilityCheck[]>([]);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -173,9 +156,6 @@ export default function CustomBikeBuilder({
     setAiGenerated(false);
     setAiError(null);
     setLoginRequired(false);
-    setAiExplanation("");
-    setAiNotice("");
-    setAiCompatibilityChecks([]);
     setSelections(initial);
     setCurrentStep(0);
     setAdded(false);
@@ -185,8 +165,6 @@ export default function CustomBikeBuilder({
   const changeAxis = (stepNumber: number, label: string, value: string) => {
     setAdded(false);
     if (aiGenerated) {
-      setAiCompatibilityChecks([]);
-      setAiNotice("Compatibility results were cleared because you changed a component. Have the shop verify the updated combination before assembly.");
     }
     setSelections((previous) => {
       const selection = previous[stepNumber];
@@ -310,22 +288,7 @@ export default function CustomBikeBuilder({
       }
 
       setSelections(suggested);
-      setAiExplanation(
-        typeof data.explanation === "string"
-          ? data.explanation.slice(0, 1_000)
-          : "",
-      );
-      setAiNotice(
-        typeof data.compatibilityNotice === "string"
-          ? data.compatibilityNotice.slice(0, 1_000)
-          : "Have the shop confirm mechanical compatibility, sizes, and final fit before assembly.",
-      );
-      setAiCompatibilityChecks(
-        Array.isArray(data.compatibilityChecks)
-          ? data.compatibilityChecks.filter(isAiCompatibilityCheck)
-          : [],
-      );
-      setAiGenerated(true);
+
       setCurrentStep(0);
       setAdded(false);
       setView("review");
@@ -836,17 +799,7 @@ export default function CustomBikeBuilder({
           before buying or adding your build to the cart.
         </p>
 
-        {aiGenerated ? (
-          <section
-            className={styles.optionsCard}
-            aria-label="AI recommendation"
-          >
-            <h2 className={styles.optionsTitle}>
-              Suggested parts for your request
-            </h2>
-            {aiExplanation ? (
-              <p className={styles.aiDesc}>{aiExplanation}</p>
-            ) : null}
+
             <p className={styles.aiDesc}>{aiNotice}</p>
             <p className={styles.aiDesc}>
               AI has preselected available sizes and variations from your prompt. Review them below and change anything you want before buying or adding your build to the cart.
