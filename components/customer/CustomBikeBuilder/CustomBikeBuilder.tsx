@@ -113,6 +113,7 @@ export default function CustomBikeBuilder({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [loginRequired, setLoginRequired] = useState(false);
+  const [aiExplanation, setAiExplanation] = useState("");
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -288,6 +289,7 @@ export default function CustomBikeBuilder({
       }
 
       setSelections(suggested);
+      setAiExplanation(typeof data.explanation === "string" ? data.explanation.slice(0, 1_000) : "");
 
       setCurrentStep(0);
       setAdded(false);
@@ -799,8 +801,15 @@ export default function CustomBikeBuilder({
           before buying or adding your build to the cart.
         </p>
 
-
-
+        {aiGenerated ? (
+          <section className={styles.optionsCard} aria-label="AI recommendation">
+            <h2 className={styles.optionsTitle}>Suggested parts for your request</h2>
+            {aiExplanation ? <p className={styles.aiDesc}>{aiExplanation}</p> : null}
+            <p className={styles.aiDesc}>
+              AI has preselected available sizes and variations from your prompt. Review them below and change anything you want before buying or adding your build to the cart.
+            </p>
+          </section>
+        ) : null}
 
         <button
           type="button"
