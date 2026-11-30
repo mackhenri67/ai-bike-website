@@ -825,6 +825,17 @@ export default function CustomBikeBuilder({
               .join(" · ");
             return (
               <li className={styles.reviewItem} key={step.stepNumber}>
+                {aiGenerated ? (
+                  <div className={styles.reviewThumb}>
+                    <Image
+                      src={selection!.product.image ?? PRODUCT_PLACEHOLDER_SRC}
+                      alt={selection!.product.name}
+                      fill
+                      sizes="72px"
+                      className={styles.reviewThumbImg}
+                    />
+                  </div>
+                ) : null}
                 <span className={styles.reviewBadge} aria-hidden="true">
                   {step.stepNumber}
                 </span>
