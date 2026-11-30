@@ -165,8 +165,6 @@ export default function CustomBikeBuilder({
 
   const changeAxis = (stepNumber: number, label: string, value: string) => {
     setAdded(false);
-    if (aiGenerated) {
-    }
     setSelections((previous) => {
       const selection = previous[stepNumber];
       if (!selection) return previous;
@@ -532,10 +530,6 @@ export default function CustomBikeBuilder({
 
     const chooseProduct = (product: BuilderProduct) => {
       setAdded(false);
-      if (aiGenerated) {
-        setAiCompatibilityChecks([]);
-        setAiNotice("Compatibility results were cleared because you changed a component. Have the shop verify the updated combination before assembly.");
-      }
       const first = product.variants?.find((row) => row.available && row.stock > 0);
       if (first) product = { ...product, price: first.price, stock: Math.min(product.catalogueStock ?? product.stock, first.stock) };
       setAiExplanation("");
