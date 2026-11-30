@@ -216,8 +216,17 @@ function makeCandidates(
         if (pickedVariants.length >= 8) break;
       }
       const variants = pickedVariants.slice(0, 8);
-      const priceExtremeVariant = [...availableVariants].sort((a, b) => pricePriority === "most_expensive" ? b.price - a.price || a.id.localeCompare(b.id) : a.price - b.price || a.id.localeCompare(b.id))[0];
-      for (const requiredVariant of [pricePriority ? priceExtremeVariant : preferredVariant, pricePriority ? preferredVariant : priceExtremeVariant]) {
+      // In ordinary recommendation mode, preserve the AI-selected variant.
+      // Only add the price extreme when the customer explicitly requested price optimization.
+      const priceExtremeVariant = pricePriority
+        ? [...availableVariants].sort((a, b) => pricePriority === "most_expensive"
+            ? b.price - a.price || a.id.localeCompare(b.id)
+            : a.price - b.price || a.id.localeCompare(b.id))[0]
+        : undefined;
+      const requiredVariants = pricePriority
+        ? [priceExtremeVariant, preferredVariant]
+        : [preferredVariant];
+      for (const requiredVariant of requiredVariants) {
         if (requiredVariant && !variants.some((variant) => variant.id === requiredVariant.id)) {
           if (variants.length < 8) variants.push(requiredVariant);
           else variants[variants.length - 1] = requiredVariant;
@@ -260,10 +269,17 @@ function makeCandidates(
       });
     }
   }
-  return candidates.sort((a, b) => pricePriority && !hasRidingIntent
-    ? (pricePriority === "cheapest" ? a.product.price - b.product.price : b.product.price - a.product.price) || b.preference - a.preference
-    : b.preference - a.preference || (pricePriority === "most_expensive" ? b.product.price - a.product.price : a.product.price - b.product.price)
-  ).slice(0, 48);
+  return candidates.sort((a, b) => {
+    if (pricePriority && !hasRidingIntent) {
+      return (pricePriority === "cheapest" ? a.product.price - b.product.price : b.product.price - a.product.price)
+        || b.preference - a.preference;
+    }
+    if (pricePriority && hasRidingIntent) {
+      return b.preference - a.preference
+        || (pricePriority === "cheapest" ? a.product.price - b.product.price : b.product.price - a.product.price);
+    }
+    return b.preference - a.preference;
+  }).slice(0, 48);
 }
 function selectedText(candidate: Candidate): string {
   const optionText = Object.entries(candidate.axisValues)
@@ -680,15 +696,24 @@ export function resolveCompatibleBikeBuild(
       }
     }
     if (!expanded.length) return null;
-    expanded.sort((a, b) =>
-      a.conflicts - b.conflicts ||
-      a.unknowns - b.unknowns ||
-      b.matches - a.matches ||
-      (pricePriority && promptTerms(prompt).length === 0 && parseRiderHeightCm(prompt) === null
-        ? (pricePriority === "cheapest" ? a.totalCents - b.totalCents : b.totalCents - a.totalCents)
-        : b.preference - a.preference || (pricePriority === "most_expensive" ? b.totalCents - a.totalCents : a.totalCents - b.totalCents)) ||
-      (pricePriority ? b.preference - a.preference : 0),
-    );
+    const hasRidingIntent = promptTerms(prompt).length > 0 || parseRiderHeightCm(prompt) !== null;
+    expanded.sort((a, b) => {
+      const compatibilityOrder =
+        a.conflicts - b.conflicts ||
+        a.unknowns - b.unknowns ||
+        b.matches - a.matches;
+      if (compatibilityOrder !== 0) return compatibilityOrder;
+
+      if (pricePriority && !hasRidingIntent) {
+        return (pricePriority === "cheapest" ? a.totalCents - b.totalCents : b.totalCents - a.totalCents)
+          || b.preference - a.preference;
+      }
+      if (pricePriority && hasRidingIntent) {
+        return b.preference - a.preference
+          || (pricePriority === "cheapest" ? a.totalCents - b.totalCents : b.totalCents - a.totalCents);
+      }
+      return b.preference - a.preference;
+    });
     beam = expanded.slice(0, 96);
   }
 
