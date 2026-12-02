@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import RevenueAnalytics from "@/components/admin/dashboard/RevenueAnalytics";
 import NewOrdersStatCard from "@/components/admin/dashboard/NewOrdersStatCard";
-import BannersManager from "@/components/admin/banners/BannersManager";
 import BusinessInsights from "@/components/admin/dashboard/BusinessInsights";
 import {
   getDashboardStats,
@@ -189,7 +188,6 @@ export default async function AdminDashboardPage() {
         </section>
       </div>
 
-      <BannersManager />
     </section> 
   );
 }
