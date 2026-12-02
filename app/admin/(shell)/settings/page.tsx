@@ -4,6 +4,7 @@ import { getShippingFee } from "@/lib/data/shipping";
 import SecurityShippingForms from "./security-shipping-forms";
 import SettingsForm from "./settings-form";
 import AdminDisplayNameForm from "./admin-display-name-form";
+import BannersManager from "@/components/admin/banners/BannersManager";
 import { requireAdmin } from "@/lib/auth/guards";
 import styles from "./page.module.css";
 
@@ -37,7 +38,7 @@ export default async function AdminSettingsPage() {
     <section className={styles.page}>
       <h1 className={styles.title}>Settings</h1>
       <p className={styles.subtitle}>
-        Manage your admin header name, merchant GCash details, shipping fees, and administrator password.
+        Manage homepage banners, your admin header name, merchant GCash details, shipping fees, and administrator password.
       </p>
 
       <AdminDisplayNameForm initialDisplayName={initialDisplayName} />
@@ -48,6 +49,7 @@ export default async function AdminSettingsPage() {
         error={result.error ?? undefined}
       />
       <SecurityShippingForms shippingFee={shipping.data} shippingError={shipping.error} />
+      <BannersManager />
     </section>
   );
 }
