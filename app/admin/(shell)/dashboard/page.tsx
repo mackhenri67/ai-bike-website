@@ -3,10 +3,12 @@ import Link from "next/link";
 import RevenueAnalytics from "@/components/admin/dashboard/RevenueAnalytics";
 import NewOrdersStatCard from "@/components/admin/dashboard/NewOrdersStatCard";
 import BannersManager from "@/components/admin/banners/BannersManager";
+import BusinessInsights from "@/components/admin/dashboard/BusinessInsights";
 import {
   getDashboardStats,
   getRevenueSeries,
 } from "@/lib/data/admin/dashboard";
+import { getBusinessInsights } from "@/lib/data/admin/business-insights";
 import { formatPeso } from "@/components/customer/data";
 import styles from "./page.module.css";
 
@@ -38,19 +40,20 @@ function formatEventTime(value: string): string {
  * The Admin shell (sidebar, header, layout) comes from the (shell) layout.
  */
 export default async function AdminDashboardPage() {
-  const [statsResult, dailyRevenue, weeklyRevenue, monthlyRevenue] =
+  const [statsResult, dailyRevenue, weeklyRevenue, monthlyRevenue, businessInsights] =
     await Promise.all([
       getDashboardStats(),
       getRevenueSeries("daily"),
       getRevenueSeries("weekly"),
       getRevenueSeries("monthly"),
+      getBusinessInsights(),
     ]);
 
   const stats = statsResult.data;
   const statsCards = stats
     ? [
         { label: "Processing Orders", value: String(stats.processingOrders) },
-        { label: "Total Products", value: String(stats.totalProducts) },
+        { label: "Low-Stock Products", value: String(stats.lowStockCount) },
         { label: "Today's Sales", value: formatPeso(stats.todaySales) },
       ]
     : [];
@@ -100,6 +103,8 @@ export default async function AdminDashboardPage() {
           undefined
         }
       />
+
+      <BusinessInsights data={businessInsights} />
 
       <div className={styles.panels}>
         {/* Next event progress */}
