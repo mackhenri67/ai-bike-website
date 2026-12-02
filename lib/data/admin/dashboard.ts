@@ -200,7 +200,7 @@ function startOfUtcMonth(date: Date): Date {
  * Revenue by period and sales type. Product sales, custom-bike sales, and
  * labor revenue come from non-cancelled orders. Ticket sales come only from
  * paid, active event registrations. Total Sales includes Product Sales +
- * Custom Build Sales + Labor Revenue; Ticket Sales remain separate.
+ * Custom Build Sales + Labor Revenue + Ticket Sales.
  */
 export async function getRevenueSeries(
   range: RevenueRange,
