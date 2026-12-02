@@ -83,6 +83,7 @@ export default async function AdminDashboardPage() {
   const todayLabel = new Date().toLocaleDateString("en-PH", {
     weekday: "long",
     month: "long",
+    timeZone: "Asia/Manila",
     day: "numeric",
     year: "numeric",
   });
