@@ -7,7 +7,7 @@ import { getAdminBrowserClient } from "@/lib/supabase/client";
 import {
   saveHomepageBanner,
   removeHomepageBanner,
-} from "@/app/admin/(shell)/dashboard/banner-actions";
+} from "@/app/admin/(shell)/settings/banner-actions";
 import { ImagePlusIcon, Trash2Icon } from "@/components/admin/icons";
 import styles from "./BannersManager.module.css";
 export default function BannersManager() {
