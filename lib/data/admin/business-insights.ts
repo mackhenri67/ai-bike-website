@@ -23,7 +23,7 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     const now = new Date().toISOString();
     const [productsResult, itemsResult, registrationsResult, upcomingResult] = await Promise.all([
       admin.from("products").select("id,name,stock,status,product_variants(stock,available)").neq("status", "archived"),
-      admin.from("order_items").select("product_id,product_name,quantity,line_total,orders!inner(created_at,status)").gte("orders.created_at", since.toISOString()).neq("orders.status", "cancelled"),
+      admin.from("orders").select("id,subtotal,discount,custom_build_id,order_items(product_id,product_name,quantity,line_total)").gte("created_at", since.toISOString()).neq("status", "cancelled"),
       admin.from("event_registrations").select("event_id,category,amount_paid,event:events(title)").gte("created_at", since.toISOString()).eq("payment_status", "paid").eq("status", "registered"),
       admin.from("events").select("id,title,capacity,slots_booked,event_date").eq("status", "published").gte("event_date", now).order("event_date", { ascending: true }).limit(6),
     ]);
@@ -33,17 +33,25 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
 
     type ProductRow = { id: string; name: string; stock: number; status: string; product_variants?: { stock: number; available: boolean }[] | null };
     type ItemRow = { product_id: string | null; product_name: string; quantity: number; line_total: number };
+    type OrderRow = { subtotal: number; discount: number; custom_build_id: string | null; order_items: ItemRow[] | null };
     type RegistrationRow = { event_id: string; category: string | null; amount_paid: number; event: { title: string } | { title: string }[] | null };
     const productRows = (productsResult.data ?? []) as ProductRow[];
-    const itemRows = (itemsResult.data ?? []) as ItemRow[];
+    const orderRows = (itemsResult.data ?? []) as OrderRow[];
     const registrationRows = (registrationsResult.data ?? []) as RegistrationRow[];
     const productSales = new Map<string, { quantitySold: number; revenue: number }>();
-    for (const item of itemRows) {
-      if (!item.product_id) continue;
-      const current = productSales.get(item.product_id) ?? { quantitySold: 0, revenue: 0 };
-      current.quantitySold += Number(item.quantity ?? 0);
-      current.revenue += Number(item.line_total ?? 0);
-      productSales.set(item.product_id, current);
+    for (const order of orderRows) {
+      if (order.custom_build_id) continue;
+      const items = order.order_items ?? [];
+      const grossItemsTotal = items.reduce((sum, item) => sum + Number(item.line_total ?? 0), 0);
+      const netItemsTotal = Math.max(0, Number(order.subtotal ?? 0) - Number(order.discount ?? 0));
+      for (const item of items) {
+        if (!item.product_id) continue;
+        const current = productSales.get(item.product_id) ?? { quantitySold: 0, revenue: 0 };
+        current.quantitySold += Number(item.quantity ?? 0);
+        const gross = Number(item.line_total ?? 0);
+        current.revenue += grossItemsTotal > 0 ? gross * (netItemsTotal / grossItemsTotal) : 0;
+        productSales.set(item.product_id, current);
+      }
     }
 
     const products = productRows.map((product) => {
