@@ -42,18 +42,17 @@ export type RevenuePoint = {
 };
 
 function formatPeso(value: number): string {
-  return `₱${value.toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+  return "₱" + value.toLocaleString("en-PH", { maximumFractionDigits: 2 });
 }
 
-/** Compact axis label, e.g. ₱5k, ₱1.25M. */
 function formatCompactPeso(value: number): string {
   if (value >= 1_000_000) {
-    return `₱${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+    return "₱" + (value / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
   }
   if (value >= 1_000) {
-    return `₱${(value / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
+    return "₱" + (value / 1_000).toFixed(1).replace(/\.0$/, "") + "k";
   }
-  return `₱${value}`;
+  return "₱" + value;
 }
 
 type RevenueAnalyticsProps = {
@@ -89,14 +88,17 @@ export default function RevenueAnalytics({
     label: point.label,
     value: point[metric.id],
   }));
-
-  // Chart scale is derived from the selected real-data series.
   const rawMax = data.reduce((max, point) => Math.max(max, point.value), 0);
   const yMax = Math.max(1000, Math.ceil(rawMax / 1000) * 1000);
-  const ySteps = Array.from({ length: 10 }, (_, index) => (10 - index) / 10);
-  const barWidth = (100 / Math.max(data.length, 1)) * 0.8;
+  const ySteps = Array.from({ length: 6 }, (_, index) => (5 - index) / 5);
+  const rangeTotal = data.reduce((sum, point) => sum + point.value, 0);
+  const peakPoint = data.reduce<{ label: string; value: number } | null>(
+    (best, point) => (!best || point.value > best.value ? point : best),
+    null,
+  );
+  const hasRevenue = data.some((point) => point.value > 0);
+  const barWidth = (100 / Math.max(data.length, 1)) * 0.66;
 
-  // Close either dropdown on outside click or Escape.
   useEffect(() => {
     if (!openDropdown) return;
 
@@ -139,7 +141,7 @@ export default function RevenueAnalytics({
     setExportError(null);
     try {
       const response = await fetch(
-        `/api/admin/dashboard/revenue-export?period=${period.id}`,
+        "/api/admin/dashboard/revenue-export?period=" + period.id,
         { method: "GET", cache: "no-store" },
       );
       if (!response.ok) {
@@ -148,8 +150,9 @@ export default function RevenueAnalytics({
       }
       const blob = await response.blob();
       const disposition = response.headers.get("content-disposition") ?? "";
-      const filename = disposition.match(/filename="([^"]+)"/)?.[1]
-        ?? `detailed-sales-${period.id}.csv`;
+      const filename =
+        disposition.match(/filename="([^"]+)"/)?.[1] ??
+        "detailed-sales-" + period.id + ".csv";
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -159,34 +162,34 @@ export default function RevenueAnalytics({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (error) {
-      setExportError(error instanceof Error ? error.message : "The detailed sales export failed.");
+      setExportError(
+        error instanceof Error
+          ? error.message
+          : "The detailed sales export failed.",
+      );
     } finally {
       setIsExporting(false);
     }
   };
 
-  const error = initialError ?? null;
+  const error = exportError ?? initialError ?? null;
 
   return (
     <section className={styles.analytics} aria-label="Revenue analytics">
       <header className={styles.header}>
-        <h2 className={styles.title}>Revenue Analytics</h2>
+        <div className={styles.headerIntro}>
+          <p className={styles.eyebrow}>SALES PERFORMANCE</p>
+          <h2 className={styles.title}>Revenue analytics</h2>
+          <p className={styles.subtitle}>
+            Track sales activity and compare revenue across time periods.
+          </p>
+        </div>
 
         <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.printButton}
-            onClick={() => window.print()}
-            aria-label="Print report"
-            title="Print report"
-          >
-            <PrintIcon size={18} />
-          </button>
-
           <div className={styles.dropdown} ref={metricDropdownRef}>
             <button
               type="button"
-              className={`${styles.dropdownTrigger} ${styles.metricTrigger}`}
+              className={styles.dropdownTrigger}
               onClick={() =>
                 setOpenDropdown((current) =>
                   current === "metric" ? null : "metric",
@@ -198,8 +201,8 @@ export default function RevenueAnalytics({
             >
               <span>{metric.label}</span>
               <ChevronDownIcon
-                size={16}
-                className={`${styles.chevron} ${openDropdown === "metric" ? styles.chevronOpen : ""}`}
+                size={15}
+                className={openDropdown === "metric" ? styles.chevronOpen : ""}
               />
             </button>
             {openDropdown === "metric" ? (
@@ -210,7 +213,7 @@ export default function RevenueAnalytics({
                     type="button"
                     role="menuitemradio"
                     aria-checked={option.id === metric.id}
-                    className={`${styles.option} ${option.id === metric.id ? styles.optionActive : ""}`}
+                    className={styles.option + (option.id === metric.id ? " " + styles.optionActive : "")}
                     onClick={() => selectMetric(option)}
                   >
                     {option.label}
@@ -235,8 +238,8 @@ export default function RevenueAnalytics({
             >
               <span>{period.label}</span>
               <ChevronDownIcon
-                size={16}
-                className={`${styles.chevron} ${openDropdown === "period" ? styles.chevronOpen : ""}`}
+                size={15}
+                className={openDropdown === "period" ? styles.chevronOpen : ""}
               />
             </button>
             {openDropdown === "period" ? (
@@ -247,7 +250,7 @@ export default function RevenueAnalytics({
                     type="button"
                     role="menuitemradio"
                     aria-checked={option.id === period.id}
-                    className={`${styles.option} ${option.id === period.id ? styles.optionActive : ""}`}
+                    className={styles.option + (option.id === period.id ? " " + styles.optionActive : "")}
                     onClick={() => selectPeriod(option)}
                   >
                     {option.label}
@@ -256,78 +259,119 @@ export default function RevenueAnalytics({
               </div>
             ) : null}
           </div>
+
+          <button
+            type="button"
+            className={styles.printButton}
+            onClick={() => window.print()}
+            aria-label="Print report"
+            title="Print report"
+          >
+            <PrintIcon size={17} />
+          </button>
         </div>
       </header>
 
-      <div className={styles.chart}>
-        <div className={styles.chartBody}>
-          <div className={styles.yAxis}>
-            {ySteps.map((fraction, index) => (
-              <span
-                key={fraction}
-                className={styles.yLabel}
-                style={{ top: `${index * 10}%` }}
-              >
-                {formatCompactPeso(yMax * fraction)}
-              </span>
-            ))}
-          </div>
+      <div className={styles.chartSummary}>
+        <div className={styles.summaryPrimary}>
+          <span>{metric.label} · {period.label}</span>
+          <strong>{formatPeso(rangeTotal)}</strong>
+          <small>Total across the displayed periods</small>
+        </div>
+        <div className={styles.summarySecondary}>
+          <span>Highest period</span>
+          <strong>{peakPoint ? peakPoint.label : "—"}</strong>
+          <small>{peakPoint ? formatPeso(peakPoint.value) : "No recorded activity"}</small>
+        </div>
+        <span className={styles.chartLegend}>
+          <span className={styles.legendDot} />
+          {metric.label}
+        </span>
+      </div>
 
-          <div className={styles.chartMain}>
-            <div className={styles.plot}>
+      <div className={styles.chart}>
+        {data.length && hasRevenue ? (
+          <div className={styles.chartBody}>
+            <div className={styles.yAxis}>
               {ySteps.map((fraction, index) => (
                 <span
                   key={fraction}
-                  className={styles.hGrid}
-                  style={{ top: `${index * 10}%` }}
-                />
-              ))}
-
-              <div className={styles.bars}>
-                {data.map((point, index) => (
-                  <div
-                    key={`${point.label}-${index}`}
-                    className={styles.barGroup}
-                    style={{ width: `${barWidth}%` }}
-                  >
-                    <span className={styles.vGrid} aria-hidden="true" />
-                    <div
-                      className={styles.bar}
-                      style={{
-                        height: `${Math.min(100, (point.value / yMax) * 100)}%`,
-                      }}
-                    >
-                      {showValues ? (
-                        <span className={styles.barValue}>
-                          {formatPeso(point.value)}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className={styles.xAxis}>
-              {data.map((point, index) => (
-                <span
-                  key={`${point.label}-${index}`}
-                  className={styles.xLabel}
-                  style={{ width: `${barWidth}%` }}
+                  className={styles.yLabel}
+                  style={{ top: (index * 100) / 5 + "%" }}
                 >
-                  {point.label}
+                  {formatCompactPeso(yMax * fraction)}
                 </span>
               ))}
             </div>
+
+            <div className={styles.chartMain}>
+              <div className={styles.plot}>
+                {ySteps.map((fraction, index) => (
+                  <span
+                    key={fraction}
+                    className={styles.hGrid}
+                    style={{ top: (index * 100) / 5 + "%" }}
+                  />
+                ))}
+
+                <div className={styles.bars}>
+                  {data.map((point, index) => {
+                    const peak = point.value === rawMax && rawMax > 0;
+                    return (
+                      <div
+                        key={point.label + "-" + index}
+                        className={styles.barGroup}
+                        style={{ width: barWidth + "%" }}
+                        title={point.label + ": " + formatPeso(point.value)}
+                      >
+                        <div
+                          className={styles.bar + (peak ? " " + styles.barPeak : "")}
+                          style={{
+                            height: Math.max(0, (point.value / yMax) * 100) + "%",
+                          }}
+                          aria-label={point.label + ": " + formatPeso(point.value)}
+                        >
+                          {showValues ? (
+                            <span className={styles.barValue}>
+                              {formatCompactPeso(point.value)}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className={styles.xAxis}>
+                {data.map((point, index) => (
+                  <span
+                    key={point.label + "-" + index}
+                    className={styles.xLabel}
+                    style={{ width: barWidth + "%" }}
+                  >
+                    {point.label}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className={styles.emptyChart}>
+            <span className={styles.emptyChartMark}>₱</span>
+            <strong>No revenue recorded for this range</strong>
+            <span>Choose another date range or sales metric to view activity.</span>
+          </div>
+        )}
       </div>
 
-      {showDetails ? <RevenueDetailsPanel period={period.id} label={period.label} /> : null}
+      {showDetails ? (
+        <RevenueDetailsPanel period={period.id} label={period.label} />
+      ) : null}
 
       <footer className={styles.footer}>
-        <p className={styles.footerText}>
-          {exportError ?? error ?? `${metric.label} · ${period.label}`}
+        <p className={styles.footerText} role={error ? "alert" : undefined}>
+          {error ?? "Figures are based on recorded sales transactions."}
         </p>
 
         <div className={styles.actions}>
@@ -335,8 +379,9 @@ export default function RevenueAnalytics({
             type="button"
             className={styles.iconButton}
             onClick={() => setShowValues((value) => !value)}
-            aria-label={showValues ? "Hide exact numbers" : "Show exact numbers"}
-            title={showValues ? "Hide exact numbers" : "Show exact numbers"}
+            aria-label={showValues ? "Hide chart values" : "Show chart values"}
+            title={showValues ? "Hide chart values" : "Show chart values"}
+            aria-pressed={showValues}
           >
             <EyeIcon size={17} />
           </button>
@@ -346,7 +391,7 @@ export default function RevenueAnalytics({
             onClick={() => setShowDetails((value) => !value)}
             aria-expanded={showDetails}
           >
-            <span>{showDetails ? "Hide Details" : "Revenue Details"}</span>
+            <span>{showDetails ? "Hide details" : "Revenue details"}</span>
           </button>
           <button
             type="button"
@@ -355,7 +400,7 @@ export default function RevenueAnalytics({
             disabled={isExporting}
           >
             <DownloadIcon size={16} />
-            <span>{isExporting ? "Preparing CSV..." : "Export to CSV"}</span>
+            <span>{isExporting ? "Preparing CSV..." : "Export CSV"}</span>
           </button>
         </div>
       </footer>
