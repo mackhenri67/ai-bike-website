@@ -47,8 +47,8 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     }
 
     const products = productRows.map((product) => {
-      const variants = (product.product_variants ?? []).filter((variant) => variant.available);
-      const availableStock = variants.length > 0 ? variants.reduce((sum, variant) => sum + Number(variant.stock ?? 0), 0) : Number(product.stock ?? 0);
+      const variants = product.product_variants ?? [];
+      const availableStock = variants.length > 0 ? variants.reduce((sum, variant) => sum + (variant.available ? Number(variant.stock ?? 0) : 0), 0) : Number(product.stock ?? 0);
       const sales = productSales.get(product.id) ?? { quantitySold: 0, revenue: 0 };
       return { id: product.id, name: product.name, quantitySold: sales.quantitySold, revenue: sales.revenue, stock: Number(product.stock ?? 0), availableStock };
     });
