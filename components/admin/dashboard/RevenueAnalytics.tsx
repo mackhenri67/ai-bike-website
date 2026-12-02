@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import styles from "./RevenueAnalytics.module.css";
+import styles from "./RevenueAnalytics.module.css";\nimport RevenueDetailsPanel from "./RevenueDetailsPanel";
 import { ChevronDownIcon, DownloadIcon, EyeIcon, PrintIcon } from "./icons";
 
 type PeriodId = "7d" | "30d" | "6m" | "12m";
@@ -321,7 +321,7 @@ export default function RevenueAnalytics({
         </div>
       </div>
 
-      <footer className={styles.footer}>
+      <RevenueDetailsPanel period={period.id} label={period.label} />\n\n      <footer className={styles.footer}>
         <p className={styles.footerText}>
           {exportError ?? error ?? `${metric.label} · ${period.label}`}
         </p>
