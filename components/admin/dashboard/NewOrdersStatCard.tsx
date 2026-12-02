@@ -5,14 +5,9 @@ import { useNewOrders } from "../NewOrdersContext";
 import styles from "./NewOrdersStatCard.module.css";
 
 type NewOrdersStatCardProps = {
-  /** Server-rendered new-orders count, used as the first-paint fallback. */
   initialCount: number;
 };
 
-/**
- * Live "New Orders" summary card. Reads the same real-time count as the
- * Admin sidebar badge so both locations stay synchronized.
- */
 export default function NewOrdersStatCard({
   initialCount,
 }: NewOrdersStatCardProps) {
@@ -23,23 +18,16 @@ export default function NewOrdersStatCard({
   return (
     <Link
       href="/admin/orders"
-      className={`${styles.card} ${hasUnread ? styles.cardNew : ""}`}
+      className={styles.card}
       aria-label="View new orders"
     >
       <div className={styles.cardTop}>
-        <p className={styles.cardLabel}>
-          New Orders
-          {hasUnread ? (
-            <span className={styles.newBadge}>
-              {unreadCount > 99 ? "99+" : unreadCount} new
-            </span>
-          ) : null}
-        </p>
+        <p className={styles.cardLabel}>New Orders</p>
         <span className={styles.cardIcon} aria-hidden="true">
           <svg
             viewBox="0 0 24 24"
-            width="19"
-            height="19"
+            width="20"
+            height="20"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.7"
@@ -52,6 +40,16 @@ export default function NewOrdersStatCard({
         </span>
       </div>
       <p className={styles.cardValue}>{value}</p>
+      <span className={styles.cardFoot}>
+        {hasUnread ? (
+          <>
+            <span className={styles.unreadDot} />
+            {unreadCount > 99 ? "99+" : unreadCount} new since your last visit
+          </>
+        ) : (
+          "New customer orders"
+        )}
+      </span>
     </Link>
   );
 }
