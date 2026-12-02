@@ -53,7 +53,7 @@ export default async function AdminDashboardPage() {
   const statsCards = stats
     ? [
         { label: "Processing Orders", value: String(stats.processingOrders) },
-        { label: "Low-Stock Products", value: String(stats.lowStockCount) },
+        { label: "Low-Stock Products", value: businessInsights.error ? "—" : String(businessInsights.inventory.lowStock) },
         { label: "Today's Sales", value: formatPeso(stats.todaySales) },
       ]
     : [];
@@ -174,7 +174,7 @@ export default async function AdminDashboardPage() {
                 Products out of stock
               </span>
               <Link href="/admin/products" className={styles.attentionLink}>
-                {stats?.outOfStock ?? 0} items
+                {businessInsights.error ? "—" : businessInsights.inventory.outOfStock} items
               </Link>
             </li>
             <li className={styles.attentionItem}>
