@@ -11,9 +11,8 @@ export async function getDashboardStats(): Promise<QueryResult<DashboardStats>> 
     const startOfToday = new Date();
     startOfToday.setUTCHours(0, 0, 0, 0);
 
-    const [products, newOrders, processingOrders, sales, ticketSales, lowStock] =
+    const [newOrders, processingOrders, sales, ticketSales, lowStock] =
       await Promise.all([
-        admin.from("products").select("id", { count: "exact", head: true }),
         admin
           .from("orders")
           .select("id", { count: "exact", head: true })
@@ -115,7 +114,6 @@ export async function getDashboardStats(): Promise<QueryResult<DashboardStats>> 
       data: {
         newOrders: newOrders.count ?? 0,
         processingOrders: processingOrders.count ?? 0,
-        totalProducts: products.count ?? 0,
         todaySales: todayTotalSales,
         lowStockCount: lowStock.count ?? 0,
         nextEvent: nextEventData
@@ -301,7 +299,7 @@ export async function getRevenueSeries(
         (sum, row) => sum + Number(row.amount_paid ?? 0),
         0,
       );
-      const totalSales = productSales + customBuildSales + laborRevenue;
+      const totalSales = productSales + customBuildSales + laborRevenue + ticketSales;
 
       return {
         label: bucket.label,
