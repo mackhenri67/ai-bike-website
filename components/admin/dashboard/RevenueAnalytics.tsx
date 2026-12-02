@@ -323,7 +323,7 @@ export default function RevenueAnalytics({
         </div>
       </div>
 
-      <RevenueDetailsPanel period={period.id} label={period.label} />
+      {showDetails ? <RevenueDetailsPanel period={period.id} label={period.label} /> : null}
 
       <footer className={styles.footer}>
         <p className={styles.footerText}>
