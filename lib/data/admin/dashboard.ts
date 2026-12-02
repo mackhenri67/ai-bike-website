@@ -182,13 +182,6 @@ function startOfUtcDay(date: Date): Date {
   return copy;
 }
 
-/** Monday 00:00 UTC of the week containing `date`. */
-function startOfUtcWeek(date: Date): Date {
-  const copy = startOfUtcDay(date);
-  copy.setUTCDate(copy.getUTCDate() - ((copy.getUTCDay() + 6) % 7));
-  return copy;
-}
-
 /** First day 00:00 UTC of the month containing `date`. */
 function startOfUtcMonth(date: Date): Date {
   const copy = startOfUtcDay(date);
@@ -348,18 +341,6 @@ export type RevenueComparisons = Record<
   RevenuePeriodId,
   { current: RevenueComparisonTotals; previous: RevenueComparisonTotals }
 >;
-
-function subtractUtcMonths(date: Date, months: number): Date {
-  const result = new Date(date);
-  const day = result.getUTCDate();
-  result.setUTCDate(1);
-  result.setUTCMonth(result.getUTCMonth() - months);
-  const lastDay = new Date(
-    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  result.setUTCDate(Math.min(day, lastDay));
-  return result;
-}
 
 /**
  * Compares each displayed dashboard period with the immediately preceding

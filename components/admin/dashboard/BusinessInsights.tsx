@@ -27,14 +27,8 @@ export default function BusinessInsights({
     1,
     ...data.products.map((product) => product.quantitySold),
   );
-  const paidRegistrations = data.events.reduce(
-    (sum, event) => sum + event.registrations,
-    0,
-  );
-  const eventRevenue = data.events.reduce(
-    (sum, event) => sum + event.revenue,
-    0,
-  );
+  const paidRegistrations = data.eventComparison.currentRegistrations;
+  const eventRevenue = data.eventComparison.currentRevenue;
 
   return (
     <section className={styles.section} aria-label="Business insights">
