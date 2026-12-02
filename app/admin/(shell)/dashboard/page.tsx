@@ -39,8 +39,8 @@ function StatIcon({ name }: { name: StatIconName }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="19"
-      height="19"
+      width="20"
+      height="20"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"
@@ -52,6 +52,7 @@ function StatIcon({ name }: { name: StatIconName }) {
         <>
           <rect x="4" y="5" width="16" height="15" rx="2" />
           <path d="M8 3v4M16 3v4M4 10h16" />
+          <path d="m9 15 2 2 4-4" />
         </>
       ) : name === "inventory" ? (
         <>
@@ -68,11 +69,6 @@ function StatIcon({ name }: { name: StatIconName }) {
   );
 }
 
-/**
- * Dashboard content area. Summary cards, revenue analytics, and business
- * insights are computed from the live database. The shared Admin shell
- * supplies the sidebar and header.
- */
 export default async function AdminDashboardPage() {
   const [statsResult, dailyRevenue, weeklyRevenue, monthlyRevenue, businessInsights] =
     await Promise.all([
@@ -84,6 +80,13 @@ export default async function AdminDashboardPage() {
     ]);
 
   const stats = statsResult.data;
+  const todayLabel = new Date().toLocaleDateString("en-PH", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
   const statsCards = stats
     ? [
         {
@@ -114,143 +117,74 @@ export default async function AdminDashboardPage() {
       ? Math.min(100, Math.round((nextBooked / nextCapacity) * 100))
       : 0;
   const nextLeft = Math.max(0, nextCapacity - nextBooked);
+  const outOfStock = businessInsights.error
+    ? null
+    : businessInsights.inventory.outOfStock;
 
   return (
     <section className={styles.page}>
-      <h1 className={styles.title}>Dashboard</h1>
-      <p className={styles.pageDescription}>
-        A clear view of orders, inventory, sales, and upcoming activity.
-      </p>
+      <header className={styles.pageHeader}>
+        <div>
+          <p className={styles.eyebrow}>STORE OPERATIONS</p>
+          <h1 className={styles.title}>Dashboard</h1>
+          <p className={styles.pageDescription}>
+            Your store at a glance. Track sales, orders, inventory, and cycling events.
+          </p>
+        </div>
+        <div className={styles.headerMeta}>
+          <span className={styles.dateBadge}>{todayLabel}</span>
+          <span className={styles.liveBadge}>
+            <span className={styles.liveDot} />
+            Live overview
+          </span>
+        </div>
+      </header>
 
-      <section className={styles.stats} aria-label="Business overview">
-        {statsCards.length > 0 ? (
-          <>
-            <NewOrdersStatCard initialCount={stats?.newOrders ?? 0} />
-            {statsCards.map((stat) => (
-              <div key={stat.label} className={styles.card}>
-                <div className={styles.cardTop}>
-                  <p className={styles.cardLabel}>{stat.label}</p>
-                  <span className={styles.cardIcon}>
-                    <StatIcon name={stat.icon} />
-                  </span>
-                </div>
-                <p className={styles.cardValue}>{stat.value}</p>
-              </div>
-            ))}
-          </>
-        ) : (
-          <div className={styles.card}>
-            <p className={styles.cardLabel}>
-              {statsResult.error ?? "Dashboard unavailable"}
-            </p>
-          </div>
-        )}
-      </section>
-
-      <section className={styles.operationsSection} aria-label="Priority actions and upcoming events">
+      <section className={styles.overviewSection} aria-label="Business overview">
         <div className={styles.sectionHeadingRow}>
           <div>
-            <h2 className={styles.sectionHeading}>Operational overview</h2>
+            <h2 className={styles.sectionHeading}>At a glance</h2>
             <p className={styles.sectionDescription}>
-              Keep track of items that may need attention and your next scheduled event.
+              Key numbers that help you keep the shop moving.
             </p>
           </div>
+          <Link href="/admin/orders" className={styles.textLink}>
+            View all orders <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
-        <div className={styles.panels}>
-          <section className={styles.panel}>
-            <div className={styles.panelHead}>
-              <div>
-                <span className={styles.panelEyebrow}>ACTION REQUIRED</span>
-                <h3 className={styles.panelTitle}>Needs attention</h3>
-                <p className={styles.panelMeta}>
-                  Review pending activity and inventory issues.
-                </p>
-              </div>
-            </div>
-
-            <ul className={styles.attentionList}>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionLabel}>
-                  Event sign ups awaiting payment
-                </span>
-                <Link
-                  href="/admin/registrations"
-                  className={styles.attentionLink}
+        <div className={styles.stats}>
+          {statsCards.length > 0 ? (
+            <>
+              <NewOrdersStatCard initialCount={stats?.newOrders ?? 0} />
+              {statsCards.map((stat) => (
+                <article
+                  key={stat.label}
+                  className={stat.icon === "sales" ? styles.salesCard : styles.card}
                 >
-                  {stats?.pendingSignups ?? 0} riders
-                </Link>
-              </li>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionLabel}>
-                  Products out of stock
-                </span>
-                <Link href="/admin/products" className={styles.attentionLink}>
-                  {businessInsights.error
-                    ? "—"
-                    : businessInsights.inventory.outOfStock}{" "}
-                  items
-                </Link>
-              </li>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionLabel}>
-                  Draft events not yet published
-                </span>
-                <Link href="/admin/events" className={styles.attentionLink}>
-                  {stats?.draftEvents ?? 0} events
-                </Link>
-              </li>
-            </ul>
-          </section>
-
-          <section className={styles.panel}>
-            <div className={styles.panelHead}>
-              <div>
-                <span className={styles.panelEyebrow}>EVENT SCHEDULE</span>
-                <h3 className={styles.panelTitle}>
-                  {next ? next.title : "No upcoming events"}
-                </h3>
-                <p className={styles.panelMeta}>
-                  {next
-                    ? `${formatEventDateLong(next.eventDate)} · ${formatEventTime(next.eventDate)}`
-                    : "Publish an event to start taking sign ups."}
-                </p>
-              </div>
-              <Link href="/admin/events" className={styles.manageButton}>
-                Manage events
-              </Link>
-            </div>
-
-            {next ? (
-              <>
-                <div className={styles.progressRow}>
-                  <p className={styles.progressValue}>{nextBooked}</p>
-                  <p className={styles.progressMeta}>
-                    of {nextCapacity || "—"} slots ·{" "}
-                    {nextCapacity > 0 ? `${nextLeft} left` : "No capacity limit"}
-                  </p>
-                </div>
-                <div
-                  className={styles.progressTrack}
-                  role="progressbar"
-                  aria-label="Upcoming event capacity"
-                  aria-valuemin={0}
-                  aria-valuemax={nextCapacity || 100}
-                  aria-valuenow={nextCapacity > 0 ? Math.min(nextBooked, nextCapacity) : 0}
-                >
-                  <div
-                    className={styles.progressFill}
-                    style={{ width: `${nextFilled}%` }}
-                  />
-                </div>
-                <p className={styles.capacityCaption}>
-                  {nextCapacity > 0
-                    ? `${nextFilled}% of available slots booked`
-                    : "Registration capacity is not limited"}
-                </p>
-              </>
-            ) : null}
-          </section>
+                  <div className={styles.cardTop}>
+                    <p className={styles.cardLabel}>{stat.label}</p>
+                    <span className={styles.cardIcon}>
+                      <StatIcon name={stat.icon} />
+                    </span>
+                  </div>
+                  <p className={styles.cardValue}>{stat.value}</p>
+                  <span className={styles.cardFoot}>
+                    {stat.icon === "processing"
+                      ? "Orders being prepared"
+                      : stat.icon === "inventory"
+                        ? "Products below stock threshold"
+                        : "Recorded sales today"}
+                  </span>
+                </article>
+              ))}
+            </>
+          ) : (
+            <article className={styles.errorCard}>
+              <strong>Dashboard metrics unavailable</strong>
+              <span>{statsResult.error ?? "Please refresh the page."}</span>
+            </article>
+          )}
         </div>
       </section>
 
@@ -265,6 +199,122 @@ export default async function AdminDashboardPage() {
           undefined
         }
       />
+
+      <section className={styles.operationsSection} aria-label="Operational overview">
+        <div className={styles.sectionHeadingRow}>
+          <div>
+            <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
+            <h2 className={styles.sectionHeading}>Operations</h2>
+            <p className={styles.sectionDescription}>
+              A quick look at items that may need your attention.
+            </p>
+          </div>
+        </div>
+
+        <div className={styles.operationsGrid}>
+          <article className={styles.operationCard}>
+            <div className={styles.operationHeader}>
+              <div>
+                <span className={styles.panelEyebrow}>PRIORITY CHECK</span>
+                <h3 className={styles.panelTitle}>Needs attention</h3>
+                <p className={styles.panelMeta}>
+                  Follow up on pending tasks and inventory.
+                </p>
+              </div>
+              <span className={styles.headerIcon} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3 2.8 19h18.4L12 3Z" />
+                  <path d="M12 9v4m0 3h.01" />
+                </svg>
+              </span>
+            </div>
+
+            <ul className={styles.attentionList}>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}>
+                  <strong>Event payments</strong>
+                  <small>Registrations awaiting payment review</small>
+                </span>
+                <Link href="/admin/registrations" className={styles.attentionCount}>
+                  {stats?.pendingSignups ?? 0} <span>riders</span>
+                </Link>
+              </li>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}>
+                  <strong>Out-of-stock products</strong>
+                  <small>Items that are currently unavailable</small>
+                </span>
+                <Link href="/admin/products" className={styles.attentionCount}>
+                  {outOfStock === null ? "—" : outOfStock} <span>items</span>
+                </Link>
+              </li>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}>
+                  <strong>Draft events</strong>
+                  <small>Events not yet published to customers</small>
+                </span>
+                <Link href="/admin/events" className={styles.attentionCount}>
+                  {stats?.draftEvents ?? 0} <span>events</span>
+                </Link>
+              </li>
+            </ul>
+          </article>
+
+          <article className={styles.operationCard}>
+            <div className={styles.operationHeader}>
+              <div>
+                <span className={styles.panelEyebrow}>UP NEXT</span>
+                <h3 className={styles.panelTitle}>
+                  {next ? next.title : "No upcoming events"}
+                </h3>
+                <p className={styles.panelMeta}>
+                  {next
+                    ? formatEventDateLong(next.eventDate) + " · " + formatEventTime(next.eventDate)
+                    : "Publish an event to start taking sign ups."}
+                </p>
+              </div>
+              <Link href="/admin/events" className={styles.manageButton}>
+                Manage events
+              </Link>
+            </div>
+
+            {next ? (
+              <div className={styles.eventCapacity}>
+                <div className={styles.capacityNumbers}>
+                  <div>
+                    <strong>{nextBooked}</strong>
+                    <span>registered riders</span>
+                  </div>
+                  <div className={styles.capacityRemaining}>
+                    <strong>{nextCapacity > 0 ? nextLeft : "—"}</strong>
+                    <span>{nextCapacity > 0 ? "slots remaining" : "capacity not set"}</span>
+                  </div>
+                </div>
+                <div
+                  className={styles.progressTrack}
+                  role="progressbar"
+                  aria-label="Upcoming event capacity"
+                  aria-valuemin={0}
+                  aria-valuemax={nextCapacity || 100}
+                  aria-valuenow={nextCapacity > 0 ? Math.min(nextBooked, nextCapacity) : 0}
+                >
+                  <div className={styles.progressFill} style={{ width: nextCapacity > 0 ? nextFilled + "%" : "0%" }} />
+                </div>
+                <p className={styles.capacityCaption}>
+                  {nextCapacity > 0
+                    ? nextFilled + "% of available slots booked"
+                    : "Registration capacity is not limited"}
+                </p>
+              </div>
+            ) : (
+              <div className={styles.emptyEvent}>
+                <span className={styles.emptyEventIcon} aria-hidden="true">↗</span>
+                <span>Your next event will appear here once it is published.</span>
+              </div>
+            )}
+          </article>
+        </div>
+      </section>
 
       <BusinessInsights data={businessInsights} />
     </section>
