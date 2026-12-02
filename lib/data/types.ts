@@ -49,7 +49,7 @@ export type GcashPaymentRow = {
 };
 export type GcashSettingsRow = { id: boolean; qr_code_url: string | null; gcash_number: string | null; updated_at: string };
 export type DashboardStats = {
-  newOrders: number; processingOrders: number; totalProducts: number; todaySales: number; lowStockCount: number;
+  newOrders: number; processingOrders: number; todaySales: number; lowStockCount: number;
   nextEvent: { id: string; title: string; slug: string; eventDate: string; capacity: number; slotsBooked: number } | null;
   pendingSignups: number; draftEvents: number; outOfStock: number;
 };
