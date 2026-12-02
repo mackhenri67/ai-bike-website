@@ -72,6 +72,7 @@ export default function RevenueAnalytics({
   const [metric, setMetric] = useState<Metric>(METRICS[0]);
   const [openDropdown, setOpenDropdown] = useState<"period" | "metric" | null>(null);
   const [showValues, setShowValues] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const metricDropdownRef = useRef<HTMLDivElement>(null);
@@ -329,11 +330,20 @@ export default function RevenueAnalytics({
         <div className={styles.actions}>
           <button
             type="button"
-            className={styles.outlineButton}
+            className={styles.iconButton}
             onClick={() => setShowValues((value) => !value)}
+            aria-label={showValues ? "Hide exact numbers" : "Show exact numbers"}
+            title={showValues ? "Hide exact numbers" : "Show exact numbers"}
           >
-            <EyeIcon size={16} />
-            <span>{showValues ? "Hide Exact Numbers" : "View Exact Numbers"}</span>
+            <EyeIcon size={17} />
+          </button>
+          <button
+            type="button"
+            className={styles.outlineButton}
+            onClick={() => setShowDetails((value) => !value)}
+            aria-expanded={showDetails}
+          >
+            <span>{showDetails ? "Hide Details" : "Revenue Details"}</span>
           </button>
           <button
             type="button"
