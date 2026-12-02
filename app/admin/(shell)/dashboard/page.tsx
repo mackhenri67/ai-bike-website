@@ -6,6 +6,7 @@ import BusinessInsights from "@/components/admin/dashboard/BusinessInsights";
 import {
   getDashboardStats,
   getRevenueSeries,
+  getRevenueComparisons,
 } from "@/lib/data/admin/dashboard";
 import { getBusinessInsights } from "@/lib/data/admin/business-insights";
 import { formatPeso } from "@/components/customer/data";
@@ -70,14 +71,21 @@ function StatIcon({ name }: { name: StatIconName }) {
 }
 
 export default async function AdminDashboardPage() {
-  const [statsResult, dailyRevenue, weeklyRevenue, monthlyRevenue, businessInsights] =
-    await Promise.all([
-      getDashboardStats(),
-      getRevenueSeries("daily"),
-      getRevenueSeries("weekly"),
-      getRevenueSeries("monthly"),
-      getBusinessInsights(),
-    ]);
+  const [
+    statsResult,
+    dailyRevenue,
+    weeklyRevenue,
+    monthlyRevenue,
+    businessInsights,
+    revenueComparisons,
+  ] = await Promise.all([
+    getDashboardStats(),
+    getRevenueSeries("daily"),
+    getRevenueSeries("weekly"),
+    getRevenueSeries("monthly"),
+    getBusinessInsights(),
+    getRevenueComparisons(),
+  ]);
 
   const stats = statsResult.data;
   const todayLabel = new Date().toLocaleDateString("en-PH", {
@@ -199,6 +207,8 @@ export default async function AdminDashboardPage() {
           monthlyRevenue.error ??
           undefined
         }
+        comparison={revenueComparisons.data}
+        comparisonError={revenueComparisons.error}
       />
 
       <section className={styles.operationsSection} aria-label="Operational overview">

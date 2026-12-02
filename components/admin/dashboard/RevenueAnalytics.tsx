@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import styles from "./RevenueAnalytics.module.css";
 import RevenueDetailsPanel from "./RevenueDetailsPanel";
 import { ChevronDownIcon, DownloadIcon, EyeIcon, PrintIcon } from "./icons";
+import type { RevenueComparisons } from "@/lib/data/admin/dashboard";
 
 type PeriodId = "7d" | "30d" | "6m" | "12m";
 type MetricId =
@@ -60,6 +61,8 @@ type RevenueAnalyticsProps = {
   weeklyData: RevenuePoint[];
   monthlyData: RevenuePoint[];
   error?: string | null;
+  comparison?: RevenueComparisons | null;
+  comparisonError?: string | null;
 };
 
 export default function RevenueAnalytics({
@@ -67,6 +70,8 @@ export default function RevenueAnalytics({
   weeklyData,
   monthlyData,
   error: initialError,
+  comparison,
+  comparisonError,
 }: RevenueAnalyticsProps) {
   const [period, setPeriod] = useState<Period>(PERIODS[0]);
   const [metric, setMetric] = useState<Metric>(METRICS[0]);
@@ -83,7 +88,9 @@ export default function RevenueAnalytics({
       ? dailyData
       : period.id === "30d"
         ? weeklyData
-        : monthlyData;
+        : period.id === "6m"
+          ? monthlyData.slice(-6)
+          : monthlyData;
   const data = periodData.map((point) => ({
     label: point.label,
     value: point[metric.id],
@@ -98,6 +105,31 @@ export default function RevenueAnalytics({
   );
   const hasRevenue = data.some((point) => point.value > 0);
   const barWidth = (100 / Math.max(data.length, 1)) * 0.66;
+  const selectedComparison = comparison?.[period.id] ?? null;
+  const currentComparisonValue = selectedComparison?.current[metric.id] ?? 0;
+  const previousComparisonValue = selectedComparison?.previous[metric.id] ?? 0;
+  const comparisonChange =
+    previousComparisonValue > 0
+      ? ((currentComparisonValue - previousComparisonValue) / previousComparisonValue) * 100
+      : null;
+  const comparisonStatus =
+    selectedComparison === null
+      ? "unavailable"
+      : currentComparisonValue > previousComparisonValue
+        ? "positive"
+        : currentComparisonValue < previousComparisonValue
+          ? "negative"
+          : "neutral";
+  const comparisonText =
+    comparisonChange !== null
+      ? (comparisonChange > 0 ? "↑ " : comparisonChange < 0 ? "↓ " : "") +
+        Math.abs(comparisonChange).toFixed(1) +
+        "%"
+      : selectedComparison && currentComparisonValue > 0
+        ? "New activity"
+        : selectedComparison
+          ? "No activity"
+          : "Unavailable";
 
   useEffect(() => {
     if (!openDropdown) return;
@@ -277,6 +309,17 @@ export default function RevenueAnalytics({
           <span>{metric.label} · {period.label}</span>
           <strong>{formatPeso(rangeTotal)}</strong>
           <small>Total across the displayed periods</small>
+        </div>
+        <div className={styles.summarySecondary}>
+          <span>vs previous equivalent period</span>
+          <strong className={styles["comparison" + comparisonStatus[0].toUpperCase() + comparisonStatus.slice(1)]}>
+            {comparisonText}
+          </strong>
+          <small>
+            {selectedComparison
+              ? "Previous: " + formatPeso(previousComparisonValue)
+              : comparisonError ?? "Comparison data is unavailable"}
+          </small>
         </div>
         <div className={styles.summarySecondary}>
           <span>Highest period</span>

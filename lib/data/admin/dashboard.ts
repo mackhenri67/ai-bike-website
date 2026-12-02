@@ -171,7 +171,7 @@ type TicketRevenueRow = {
 
 const REVENUE_BUCKETS: Record<RevenueRange, number> = {
   daily: 7,
-  weekly: 8,
+  weekly: 5,
   monthly: 12,
 };
 
@@ -211,41 +211,52 @@ export async function getRevenueSeries(
   try {
     const count = REVENUE_BUCKETS[range];
     const now = new Date();
-    const anchor =
-      range === "daily"
-        ? startOfUtcDay(now)
-        : range === "weekly"
-          ? startOfUtcWeek(now)
-          : startOfUtcMonth(now);
-
     const buckets: { start: Date; end: Date; label: string }[] = [];
-    for (let index = count - 1; index >= 0; index -= 1) {
-      const start = new Date(anchor);
-      if (range === "daily") start.setUTCDate(start.getUTCDate() - index);
-      else if (range === "weekly") start.setUTCDate(start.getUTCDate() - index * 7);
-      else start.setUTCMonth(start.getUTCMonth() - index);
 
-      const end = new Date(start);
-      if (range === "daily") end.setUTCDate(end.getUTCDate() + 1);
-      else if (range === "weekly") end.setUTCDate(end.getUTCDate() + 7);
-      else end.setUTCMonth(end.getUTCMonth() + 1);
+    if (range === "weekly") {
+      // Five buckets cover the selected rolling 30-day period (four full
+      // weeks plus the remaining days), matching the date-range control.
+      const firstStart = new Date(now);
+      firstStart.setUTCDate(firstStart.getUTCDate() - 30);
+      for (let index = 0; index < count; index += 1) {
+        const start = new Date(firstStart);
+        start.setUTCDate(start.getUTCDate() + index * 7);
+        const end = new Date(start);
+        end.setUTCDate(end.getUTCDate() + 7);
+        if (end > now) end.setTime(now.getTime());
+        buckets.push({
+          start,
+          end,
+          label: start.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          }),
+        });
+      }
+    } else {
+      const anchor =
+        range === "daily" ? startOfUtcDay(now) : startOfUtcMonth(now);
+      for (let index = count - 1; index >= 0; index -= 1) {
+        const start = new Date(anchor);
+        if (range === "daily") start.setUTCDate(start.getUTCDate() - index);
+        else start.setUTCMonth(start.getUTCMonth() - index);
 
-      buckets.push({
-        start,
-        end,
-        label:
-          range === "daily"
-            ? start.toLocaleDateString("en-US", { weekday: "short" })
-            : range === "weekly"
-              ? start.toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })
+        const end = new Date(start);
+        if (range === "daily") end.setUTCDate(end.getUTCDate() + 1);
+        else end.setUTCMonth(end.getUTCMonth() + 1);
+
+        buckets.push({
+          start,
+          end,
+          label:
+            range === "daily"
+              ? start.toLocaleDateString("en-US", { weekday: "short" })
               : start.toLocaleDateString("en-US", {
                   month: "short",
                   year: "2-digit",
                 }),
-      });
+        });
+      }
     }
 
     const firstBucket = buckets[0];
@@ -320,6 +331,163 @@ export async function getRevenueSeries(
         error instanceof Error
           ? error.message
           : "Failed to load revenue analytics.",
+    };
+  }
+}
+
+
+export type RevenuePeriodId = "7d" | "30d" | "6m" | "12m";
+export type RevenueComparisonTotals = {
+  totalSales: number;
+  productSales: number;
+  ticketSales: number;
+  customBuildSales: number;
+  laborRevenue: number;
+};
+export type RevenueComparisons = Record<
+  RevenuePeriodId,
+  { current: RevenueComparisonTotals; previous: RevenueComparisonTotals }
+>;
+
+function subtractUtcMonths(date: Date, months: number): Date {
+  const result = new Date(date);
+  const day = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() - months);
+  const lastDay = new Date(
+    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  result.setUTCDate(Math.min(day, lastDay));
+  return result;
+}
+
+/**
+ * Compares each displayed dashboard period with the immediately preceding
+ * equivalent period. The same non-cancelled order and paid-ticket rules used
+ * by the revenue chart are applied here.
+ */
+export async function getRevenueComparisons(): Promise<
+  QueryResult<RevenueComparisons>
+> {
+  const admin = getAdminClient();
+  if (!admin) return { data: null, error: missingServiceRoleMessage() };
+
+  try {
+    const now = new Date();
+    const todayStart = startOfUtcDay(now);
+    const sevenDayStart = new Date(todayStart);
+    sevenDayStart.setUTCDate(sevenDayStart.getUTCDate() - 6);
+    const sevenDayPreviousStart = new Date(sevenDayStart);
+    sevenDayPreviousStart.setUTCDate(sevenDayPreviousStart.getUTCDate() - 7);
+
+    const thirtyDayStart = new Date(now);
+    thirtyDayStart.setUTCDate(thirtyDayStart.getUTCDate() - 30);
+    const thirtyDayPreviousStart = new Date(thirtyDayStart);
+    thirtyDayPreviousStart.setUTCDate(thirtyDayPreviousStart.getUTCDate() - 30);
+
+    const sixMonthStart = new Date(startOfUtcMonth(now));
+    sixMonthStart.setUTCMonth(sixMonthStart.getUTCMonth() - 5);
+    const sixMonthPreviousStart = new Date(sixMonthStart);
+    sixMonthPreviousStart.setUTCMonth(sixMonthPreviousStart.getUTCMonth() - 6);
+
+    const twelveMonthStart = new Date(startOfUtcMonth(now));
+    twelveMonthStart.setUTCMonth(twelveMonthStart.getUTCMonth() - 11);
+    const twelveMonthPreviousStart = new Date(twelveMonthStart);
+    twelveMonthPreviousStart.setUTCMonth(twelveMonthPreviousStart.getUTCMonth() - 12);
+
+    const windows: Record<
+      RevenuePeriodId,
+      { currentStart: Date; previousStart: Date }
+    > = {
+      "7d": { currentStart: sevenDayStart, previousStart: sevenDayPreviousStart },
+      "30d": { currentStart: thirtyDayStart, previousStart: thirtyDayPreviousStart },
+      "6m": { currentStart: sixMonthStart, previousStart: sixMonthPreviousStart },
+      "12m": { currentStart: twelveMonthStart, previousStart: twelveMonthPreviousStart },
+    };
+    const earliestStart = twelveMonthPreviousStart;
+
+    const [ordersResult, ticketsResult] = await Promise.all([
+      admin
+        .from("orders")
+        .select("created_at,subtotal,discount,custom_build_id,labor_cost")
+        .gte("created_at", earliestStart.toISOString())
+        .not("status", "eq", "cancelled"),
+      admin
+        .from("event_registrations")
+        .select("created_at,amount_paid")
+        .gte("created_at", earliestStart.toISOString())
+        .eq("payment_status", "paid")
+        .eq("status", "registered"),
+    ]);
+
+    if (ordersResult.error) {
+      return { data: null, error: toFriendlyDbError(ordersResult.error) };
+    }
+    if (ticketsResult.error) {
+      return { data: null, error: toFriendlyDbError(ticketsResult.error) };
+    }
+
+    const orderRows = (ordersResult.data ?? []) as OrderRevenueRow[];
+    const ticketRows = (ticketsResult.data ?? []) as TicketRevenueRow[];
+
+    const summarize = (start: Date, end: Date): RevenueComparisonTotals => {
+      const ordersInRange = orderRows.filter((row) => {
+        const created = new Date(row.created_at);
+        return created >= start && created < end;
+      });
+      const ticketsInRange = ticketRows.filter((row) => {
+        const created = new Date(row.created_at);
+        return created >= start && created < end;
+      });
+      const productSales = ordersInRange.reduce(
+        (sum, row) =>
+          sum +
+          (row.custom_build_id
+            ? 0
+            : Math.max(0, Number(row.subtotal ?? 0) - Number(row.discount ?? 0))),
+        0,
+      );
+      const customBuildSales = ordersInRange.reduce(
+        (sum, row) =>
+          sum +
+          (row.custom_build_id
+            ? Math.max(0, Number(row.subtotal ?? 0) - Number(row.discount ?? 0))
+            : 0),
+        0,
+      );
+      const laborRevenue = ordersInRange.reduce(
+        (sum, row) => sum + Number(row.labor_cost ?? 0),
+        0,
+      );
+      const ticketSales = ticketsInRange.reduce(
+        (sum, row) => sum + Number(row.amount_paid ?? 0),
+        0,
+      );
+      return {
+        productSales,
+        customBuildSales,
+        laborRevenue,
+        ticketSales,
+        totalSales: productSales + customBuildSales + laborRevenue + ticketSales,
+      };
+    };
+
+    const comparisons = {} as RevenueComparisons;
+    for (const period of ["7d", "30d", "6m", "12m"] as const) {
+      const window = windows[period];
+      comparisons[period] = {
+        current: summarize(window.currentStart, now),
+        previous: summarize(window.previousStart, window.currentStart),
+      };
+    }
+    return { data: comparisons, error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to load revenue comparisons.",
     };
   }
 }

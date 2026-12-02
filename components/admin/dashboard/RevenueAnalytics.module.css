@@ -525,3 +525,20 @@
     font-size: 21px;
   }
 }
+
+
+.comparisonPositive {
+  color: #54723e !important;
+}
+
+.comparisonNegative {
+  color: #a35445 !important;
+}
+
+.comparisonNeutral {
+  color: #77816f !important;
+}
+
+.comparisonUnavailable {
+  color: #899286 !important;
+}
