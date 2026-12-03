@@ -35,7 +35,9 @@ export type OrderItemRow = {
 export type OrderRow = {
   sale_channel?: "online" | "in_store"; recorded_by?: string | null;
   payment_receipt?: { url: string | null; sender: string | null; reference: string | null; status: string } | null;
-  custom_build_id?: string | null;\n  fulfillment_stage?: OrderFulfillmentStage;\n  fulfillment_history?: OrderFulfillmentHistoryRow[];
+  custom_build_id?: string | null;
+  fulfillment_stage?: OrderFulfillmentStage;
+  fulfillment_history?: OrderFulfillmentHistoryRow[];
   delivery_proof?: { note: string | null; photo_paths: string[] } | null;
   build_review?: { id: string; status: "pending" | "approved" | "rejected"; rating: number; review_text: string; image_url: string | null; admin_note: string | null } | null;
   id: string; order_number: string; customer_id: string | null; customer_name: string; customer_email: string | null;
