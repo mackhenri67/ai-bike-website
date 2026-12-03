@@ -1042,3 +1042,86 @@
     gap: 6px;
   }
 }
+
+
+/* Build review cards: product-focused layout shared by manual and AI builds. */
+.reviewItem {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+}
+
+.reviewThumb {
+  flex: 0 0 80px;
+  width: 80px;
+  height: 80px;
+}
+
+.reviewProductRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+}
+
+.reviewProductDetails {
+  flex: 1;
+  min-width: 0;
+}
+
+.reviewPrice {
+  margin: 0;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+.reviewOptions {
+  margin-top: 14px;
+}
+
+@media (max-width: 760px) {
+  .reviewItem {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px 12px;
+  }
+
+  .reviewBadge {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .reviewBody {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .reviewPrice {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    width: auto;
+    margin: 8px 0 0;
+    text-align: left;
+  }
+
+  .reviewProductRow {
+    gap: 12px;
+  }
+
+  .reviewThumb {
+    flex-basis: 68px;
+    width: 68px;
+    height: 68px;
+  }
+}
+
+@media (max-width: 560px) {
+  .reviewItem {
+    padding: 12px;
+  }
+
+  .reviewOptions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

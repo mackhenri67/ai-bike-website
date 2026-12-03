@@ -825,36 +825,47 @@ export default function CustomBikeBuilder({
               .join(" · ");
             return (
               <li className={styles.reviewItem} key={step.stepNumber}>
-                {aiGenerated ? (
-                  <div className={styles.reviewThumb}>
-                    <Image
-                      src={selection!.product.image ?? PRODUCT_PLACEHOLDER_SRC}
-                      alt={selection!.product.name}
-                      fill
-                      sizes="72px"
-                      className={styles.reviewThumbImg}
-                    />
-                  </div>
-                ) : null}
                 <span className={styles.reviewBadge} aria-hidden="true">
                   {step.stepNumber}
                 </span>
                 <div className={styles.reviewBody}>
-                  <button type="button" className={styles.changePart} onClick={() => { setCurrentStep(orderedSteps.findIndex((item) => item.stepNumber === step.stepNumber)); setAdded(false); setView("builder"); }}>Change part</button>
-                  <p className={styles.reviewName}>
-                    {step.name}
-                    <span className={styles.reviewProduct}>
-                      {selection!.product.name}
-                    </span>
-                  </p>
-                  {axisText ? (
-                    <p className={styles.reviewAxes}>{axisText}</p>
-                  ) : null}
-                  {selection!.reason ? (
-                    <p className={styles.reviewReason}>{selection!.reason}</p>
-                  ) : null}
-                  {aiGenerated &&
-                  builderAxes(step, selection?.product).some(
+                  <button
+                    type="button"
+                    className={styles.changePart}
+                    onClick={() => {
+                      setCurrentStep(orderedSteps.findIndex((item) => item.stepNumber === step.stepNumber));
+                      setAdded(false);
+                      setView("builder");
+                    }}
+                  >
+                    Change part
+                  </button>
+                  <div className={styles.reviewProductRow}>
+                    <div className={styles.reviewThumb}>
+                      <Image
+                        src={selection!.product.image ?? PRODUCT_PLACEHOLDER_SRC}
+                        alt={selection!.product.name}
+                        fill
+                        sizes="80px"
+                        className={styles.reviewThumbImg}
+                      />
+                    </div>
+                    <div className={styles.reviewProductDetails}>
+                      <p className={styles.reviewName}>
+                        {step.name}
+                        <span className={styles.reviewProduct}>
+                          {selection!.product.name}
+                        </span>
+                      </p>
+                      {axisText ? (
+                        <p className={styles.reviewAxes}>{axisText}</p>
+                      ) : null}
+                      {selection!.reason ? (
+                        <p className={styles.reviewReason}>{selection!.reason}</p>
+                      ) : null}
+                    </div>
+                  </div>
+                  {builderAxes(step, selection?.product).some(
                     (axis) => axis.options.length > 0,
                   ) ? (
                     <div className={styles.reviewOptions}>
@@ -884,7 +895,19 @@ export default function CustomBikeBuilder({
                                 Choose {axis.label.toLowerCase()}
                               </option>
                               {axis.options.map((option) => (
-                                <option key={option} value={option} disabled={Boolean(selection?.product.variants?.length) && !selection?.product.variants?.some((row) => row.available && row.stock > 0 && legacyOptions(row)[axis.label] === option && builderAxes(step, selection.product).slice(0, axisIndex).every((a) => legacyOptions(row)[a.label] === selection.axisValues[a.label]))}>
+                                <option
+                                  key={option}
+                                  value={option}
+                                  disabled={Boolean(selection?.product.variants?.length) && !selection?.product.variants?.some(
+                                    (row) =>
+                                      row.available &&
+                                      row.stock > 0 &&
+                                      legacyOptions(row)[axis.label] === option &&
+                                      builderAxes(step, selection.product)
+                                        .slice(0, axisIndex)
+                                        .every((a) => legacyOptions(row)[a.label] === selection.axisValues[a.label]),
+                                  )}
+                                >
                                   {option}
                                 </option>
                               ))}
