@@ -138,6 +138,8 @@ export default function OrdersManager({
   const [deliveryNote, setDeliveryNote] = useState("");
   const [deliveryPhotos, setDeliveryPhotos] = useState<File[]>([]);
   const [savingDelivery, setSavingDelivery] = useState(false);
+  const [confirmingStage, setConfirmingStage] = useState<DisplayOrder | null>(null);
+  const [savingStage, setSavingStage] = useState(false);
 
   const visibleOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -171,19 +173,40 @@ export default function OrdersManager({
     );
   };
 
-  const advanceFulfillment = async (order: DisplayOrder) => {
+  const advanceFulfillment = async (order: DisplayOrder): Promise<boolean> => {
     const custom = Boolean(order.source.custom_build_id);
     const next: Record<string, string> = custom
       ? { parts_preparation: "assembly", assembly: "quality_check", quality_check: "ready_for_dispatch", ready_for_dispatch: "out_for_delivery" }
       : { to_pack: "packing", packing: "ready_for_dispatch", ready_for_dispatch: "out_for_delivery" };
     const stage = next[order.fulfillmentStage];
-    if (!stage) return;
+    if (!stage) return false;
     const result = await updateFulfillmentStageAction(order.dbId, stage);
-    if (result.error) { setActionError(result.error); return; }
+    if (result.error) { setActionError(result.error); return false; }
     setActionError(null);
     setOrders((current) => current.map((candidate) =>
       candidate.dbId === order.dbId ? { ...candidate, fulfillmentStage: stage } : candidate
     ));
+    return true;
+  };
+
+  const confirmFulfillmentStage = async () => {
+    if (!confirmingStage || savingStage) return;
+    setSavingStage(true);
+    const updated = await advanceFulfillment(confirmingStage);
+    if (updated) setConfirmingStage(null);
+    setSavingStage(false);
+  };
+
+  const fulfillmentConfirmation = (order: DisplayOrder) => {
+    const messages: Record<string, { title: string; message: string }> = {
+      to_pack: { title: "Confirm packing", message: "Do you confirm that this order is now being packed?" },
+      packing: { title: "Confirm ready for dispatch", message: "Do you confirm that this order has been fully packed and is ready for dispatch?" },
+      parts_preparation: { title: "Confirm parts preparation", message: "Do you confirm that all required parts are ready and the bike can move to assembly?" },
+      assembly: { title: "Confirm assembly complete", message: "Do you confirm that the bike assembly is complete and ready for quality inspection?" },
+      quality_check: { title: "Confirm quality check", message: "Do you confirm that the bike passed quality inspection and is ready for dispatch?" },
+      ready_for_dispatch: { title: "Confirm out for delivery", message: "Do you confirm that this order has been handed over for delivery and is now out for delivery?" },
+    };
+    return messages[order.fulfillmentStage] ?? { title: "Confirm status update", message: `Do you want to update this order to ${fulfillmentButtonLabel(order)}?` };
   };
 
   const fulfillmentButtonLabel = (order: DisplayOrder) => {
@@ -403,7 +426,7 @@ export default function OrdersManager({
                       )}
                       {order.status === "shipping" && (
                         <div className={styles.actionStatusRow}>
-                          {order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => void advanceFulfillment(order)}>{fulfillmentButtonLabel(order)}</button>}
+                          {order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => { setActionError(null); setConfirmingStage(order); }}>{fulfillmentButtonLabel(order)}</button>}
                           <button
                             type="button"
                             className={styles.cancelButton}
@@ -427,6 +450,25 @@ export default function OrdersManager({
           </tbody>
         </table>
       </div>
+
+      {confirmingStage ? (
+        <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget && !savingStage) setConfirmingStage(null); }}>
+          <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="fulfillment-confirm-title">
+            <div className={styles.modalHeader}>
+              <h2 id="fulfillment-confirm-title" className={styles.modalTitle}>{fulfillmentConfirmation(confirmingStage).title}</h2>
+              <button type="button" className={styles.closeButton} onClick={() => setConfirmingStage(null)} disabled={savingStage} aria-label="Close">×</button>
+            </div>
+            <p className={styles.deliveryIntro}>Order {confirmingStage.id} · {confirmingStage.customer}</p>
+            <p className={styles.stageConfirmMessage}>{fulfillmentConfirmation(confirmingStage).message}</p>
+            <p className={styles.stageConfirmHint}>The customer’s order tracking will be updated after you confirm.</p>
+            {actionError ? <div className={styles.errorBanner} role="alert">{actionError}</div> : null}
+            <div className={styles.modalActions}>
+              <button type="button" className={styles.modalCancelButton} onClick={() => setConfirmingStage(null)} disabled={savingStage}>Cancel</button>
+              <button type="button" className={styles.confirmButton} onClick={() => void confirmFulfillmentStage()} disabled={savingStage}>{savingStage ? "Updating…" : "Confirm Update"}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {completingOrder ? (
         <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget && !savingDelivery) setCompletingOrder(null); }}>
