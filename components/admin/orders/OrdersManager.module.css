@@ -991,3 +991,62 @@
 .deliveryTextarea:focus,.deliveryFileInput:focus-visible{outline:2px solid #d9c77c;outline-offset:2px;}
 .deliveryFileInput{display:block;width:100%;padding:10px;border:1px dashed #cbd2c7;border-radius:8px;background:#fafbf9;color:#475467;font:inherit;font-size:12px;}
 .deliveryHint{margin:6px 0 0;color:#8a9286;font-size:11px;}
+
+
+/* Orders page refresh — visual-only overrides; processing logic is unchanged. */
+.card{margin-top:20px;border:1px solid #e6e9e4;border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(25,35,24,.045)}
+.workspaceTop{margin:22px 0 16px;align-items:center}
+.kindSwitch{padding:4px;gap:3px;border:1px solid #e7e9e5;border-radius:11px;background:#f5f6f3}
+.kindSwitch button{min-height:38px;padding:0 18px;border-radius:8px;font-size:13px;font-weight:550;transition:background .16s ease,color .16s ease,box-shadow .16s ease}
+.kindSwitch button[aria-pressed=true]{color:#263326;background:#fff;box-shadow:0 1px 3px rgba(20,30,20,.1)}
+.manualButton{min-height:42px;padding:0 17px;border:1px solid #283729;border-radius:9px;background:#283729;box-shadow:0 2px 4px rgba(22,35,22,.12);transition:transform .16s ease,background .16s ease}
+.manualButton:hover{background:#354a35;transform:translateY(-1px)}
+.statusFilters{gap:8px;padding:0 0 14px;border-bottom:1px solid #e9ece7}
+.statusFilters button{min-height:36px;padding:0 14px;border:1px solid #e5e8e2;border-radius:8px;background:#fff;color:#657064;font-size:12px;font-weight:550;transition:all .16s ease}
+.statusFilters button:hover{border-color:#cbd4c7;background:#fafbf9;color:#344334}
+.statusFilters button[aria-pressed=true]{border-color:#2d3d2d;background:#2d3d2d;color:#fff;box-shadow:0 2px 5px rgba(35,50,35,.12)}
+.workspaceHint{margin:13px 0 0;color:#7b8578;font-size:11px;line-height:1.65}
+.search{padding:16px 18px;border-bottom:1px solid #edf0eb;background:linear-gradient(180deg,#fff 0%,#fcfdfb 100%)}
+.searchIcon{left:31px;color:#8b9588}
+.searchInput{height:44px;border:1px solid #e2e7df;border-radius:9px;background:#fff;color:#263326;font-size:13px;transition:border-color .16s ease,box-shadow .16s ease}
+.searchInput::placeholder{color:#a0a89d}
+.searchInput:focus{border-color:#9aa98f;box-shadow:0 0 0 3px rgba(122,145,108,.12)}
+.tableWrap{overflow-x:auto;overscroll-behavior-x:contain}
+.table{min-width:1060px;width:100%;border-collapse:separate;border-spacing:0}
+.table thead{background:#f7f8f5}
+.table th{height:46px;padding:0 12px;color:#788273;font-size:10px;font-weight:700;letter-spacing:.055em;text-transform:uppercase;border-bottom:1px solid #e8ece5}
+.table td{height:70px;padding:8px 12px;color:#303b30;font-size:12px;border-bottom:1px solid #eef0ec;transition:background .14s ease}
+.table tbody tr:not(.dateSection):hover td{background:#fbfcfa}
+.table th:first-child,.table td:first-child{padding-left:18px}
+.table td:last-child{padding-left:7px;padding-right:12px;overflow:visible}
+.table .dateSection th{height:auto;padding:11px 18px;border-top:1px solid #e9ede6;border-bottom:1px solid #e9ede6;background:#f6f8f4;color:#64715f;font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
+.cellId{color:#344532;font-size:11px;font-weight:750;letter-spacing:.01em}
+.customerName{color:#263326;font-size:12px;font-weight:650}
+.customerEmail{color:#8b9488;font-size:10px}
+.itemName{color:#455143;font-size:11px}
+.itemQty{color:#8a9386;font-size:10px}
+.cellTotal{color:#263b28;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+.channelBadge{padding:5px 8px;border:1px solid #e5ebf2;border-radius:6px;background:#f2f6fb;color:#526b8b;font-size:9px;font-weight:700;letter-spacing:.025em}
+.channelBadge[data-channel=in_store]{border-color:#e1ebdf;background:#f1f7ef;color:#587650}
+.badge,.payBadge{min-height:23px;padding:4px 9px;border:1px solid transparent;border-radius:7px;font-size:10px;font-weight:700;letter-spacing:.015em}
+.badgePending,.payPending{border-color:#f0e4b8;background:#fff9e8;color:#94701c}
+.badgeShipping{border-color:#d9e6f5;background:#f0f6fd;color:#426d9f}
+.badgeCompleted,.payPaid{border-color:#d8e9d6;background:#f0f7ee;color:#4f7b48}
+.badgeCancelled,.payRejected{border-color:#f0dada;background:#fff3f2;color:#a85a52}
+.actionsCell{gap:6px;padding:2px 0}
+.actionUtilityRow,.actionStatusRow{gap:5px}
+.actionUtilityRow>button:first-child,.mapButton{width:29px;min-width:29px;height:29px;min-height:29px;flex-basis:29px;border:1px solid #e4e8e1;border-radius:7px;background:#fff;color:#687563;transition:all .15s ease}
+.actionUtilityRow>button:first-child:hover,.mapButton:hover{border-color:#cbd7c5;background:#f4f7f1;color:#354b32}
+.viewButton{width:76px;min-width:76px;flex-basis:76px;height:29px;padding:0 7px;border:1px solid #e1e6dd;border-radius:7px;background:#fff;color:#4d5d49;font-size:10px;font-weight:650}
+.viewButton:hover{border-color:#cbd7c5;background:#f5f8f2;color:#344a31}
+.approveButton,.completeButton,.cancelButton{width:57px;min-width:57px;height:28px;border-radius:7px;font-size:10px;font-weight:700;transition:filter .15s ease,transform .15s ease}
+.approveButton{background:#3f6d9d}.completeButton{background:#4f8050}.cancelButton{background:#b75b55}
+.approveButton:hover,.completeButton:hover,.cancelButton:hover{filter:brightness(.94);transform:translateY(-1px)}
+.emptyCell{height:150px!important;color:#879181;font-size:13px}
+.errorBanner{margin:14px 16px 0;border:1px solid #f0dada;border-radius:9px}
+.modal{border:1px solid #e4e9e1;border-radius:16px;box-shadow:0 24px 80px rgba(24,37,22,.2)}
+.modalTitle{color:#293729}
+.closeButton{border-radius:8px}.closeButton:hover{background:#f1f4ee;color:#344a31}
+.confirmButton,.modalCancelButton,.approvePaymentButton,.rejectPaymentButton{border-radius:8px;font-weight:650}
+@media(max-width:760px){.workspaceTop{align-items:stretch}.kindSwitch{flex:1 1 auto}.kindSwitch button{flex:1;padding:0 10px}.manualButton{flex:0 0 auto;padding:0 12px;font-size:12px}.statusFilters{overflow-x:auto;flex-wrap:nowrap;padding-bottom:12px}.statusFilters button{flex:0 0 auto}.search{padding:12px}.searchIcon{left:25px}.table{min-width:1060px}.modalActions{gap:10px}.confirmButton,.modalCancelButton{width:auto;flex:1}}
+@media(prefers-reduced-motion:reduce){.manualButton,.kindSwitch button,.statusFilters button,.searchInput,.table td,.approveButton,.completeButton,.cancelButton{transition:none}}
