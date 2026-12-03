@@ -13,7 +13,8 @@ const ORDER_SELECT = `
   payment_method, payment_status, status, fulfillment_stage, payment_reference, notes,
   created_at, updated_at,
   gcash_payments(screenshot_url,sender_name,reference_number,status),
-  delivery_proof:order_delivery_proofs(note,photo_paths),\n  fulfillment_history:order_fulfillment_history(id,order_id,stage,note,created_by,created_at),
+  delivery_proof:order_delivery_proofs(note,photo_paths),
+  fulfillment_history:order_fulfillment_history(id,order_id,stage,note,created_by,created_at),
   order_items(id, product_id, product_variant_id, product_name, size, color,
               unit_price, quantity, line_total, product:products(product_images(url,is_primary,sort_order)))
 `;
