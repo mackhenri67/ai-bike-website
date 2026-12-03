@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";\nimport { getBrowserClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
+import { getBrowserClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import type { EventRegistrationRow, OrderRow } from "@/lib/data/types";
 import { cancelAccountItem } from "@/app/profile/account-actions";
