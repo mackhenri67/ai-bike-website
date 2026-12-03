@@ -52,7 +52,16 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
   const [cancelledIds,setCancelledIds]=useState<Set<string>>(()=>new Set());
   const [notice,setNotice]=useState("");
   const [returnOrder,setReturnOrder]=useState<OrderRow|null>(null);
-  const [returnItem,setReturnItem]=useState<{order:OrderRow;item:NonNullable<OrderRow["order_items"]>[number]}|null>(null);\n  useEffect(() => {\n    if (kind !== "orders") return;\n    const supabase = getBrowserClient();\n    const channel = supabase.channel("customer-order-fulfillment")\n      .on("postgres_changes", { event: "*", schema: "public", table: "order_fulfillment_history" }, () => router.refresh())\n      .subscribe();\n    const fallback = window.setInterval(() => router.refresh(), 20000);\n    return () => { window.clearInterval(fallback); void supabase.removeChannel(channel); };\n  }, [kind, router]);
+  const [returnItem,setReturnItem]=useState<{order:OrderRow;item:NonNullable<OrderRow["order_items"]>[number]}|null>(null);
+  useEffect(() => {
+    if (kind !== "orders") return;
+    const supabase = getBrowserClient();
+    const channel = supabase.channel("customer-order-fulfillment")
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_fulfillment_history" }, () => router.refresh())
+      .subscribe();
+    const fallback = window.setInterval(() => router.refresh(), 20000);
+    return () => { window.clearInterval(fallback); void supabase.removeChannel(channel); };
+  }, [kind, router]);
   useEffect(()=>{
     if(kind!=="orders")return;
     const c=new AbortController();let sequence=0;
