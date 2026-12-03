@@ -220,6 +220,13 @@ export default function OrdersManager({
     return labels[order.fulfillmentStage] ?? "Update stage";
   };
 
+  // Show the parcel label only when an order is first entering packing.
+  // A custom bike skips the standalone packing stage, so show it after QC
+  // when the completed build is released to ready-for-dispatch.
+  const shouldShowShippingLabel = (order: DisplayOrder) =>
+    order.fulfillmentStage === "to_pack" ||
+    (Boolean(order.source.custom_build_id) && order.fulfillmentStage === "quality_check");
+
   const openReview = (order: DisplayOrder) => {
     setRejecting(false);
     setRejectReason("");
@@ -462,55 +469,62 @@ export default function OrdersManager({
             </div>
             <p className={styles.deliveryIntro}>Order {confirmingStage.id} · {confirmingStage.customer}</p>
             <p className={styles.stageConfirmMessage}>{fulfillmentConfirmation(confirmingStage).message}</p>
-            <p className={styles.stageConfirmHint}>A parcel label is ready below. Printing is optional; you can continue without printing.</p>
-
-            <div className={styles.shippingLabelPrintArea}>
-              <div className={styles.shippingLabel}>
-                <div className={styles.shippingLabelBrand}>
-                  <img src="/assets/brand/logo-lnr.png" alt="LNR Cycle Center" className={styles.shippingLabelLogo} />
-                  <span>PARCEL SHIPPING LABEL</span>
+            {shouldShowShippingLabel(confirmingStage) ? (
+              <>
+                <p className={styles.stageConfirmHint}>A parcel label is ready below. Printing is optional; you can continue without printing.</p>
+                <div className={styles.shippingLabelPrintArea}>
+                  <div className={styles.shippingLabel}>
+                    <div className={styles.shippingLabelBrand}>
+                      <img src="/assets/brand/logo-lnr.png" alt="LNR Cycle Center" className={styles.shippingLabelLogo} />
+                      <span>PARCEL SHIPPING LABEL</span>
+                    </div>
+                    <div className={styles.shippingLabelOrder}>
+                      <span>ORDER NUMBER</span>
+                      <strong>{confirmingStage.id}</strong>
+                    </div>
+                    <section className={styles.shippingLabelSection}>
+                      <h3>SHIP FROM</h3>
+                      <strong>{STORE_INFO.name}</strong>
+                      <p>{[STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")}</p>
+                      <p><b>Phone:</b> (052) 830 4409</p>
+                    </section>
+                    <section className={styles.shippingLabelSection}>
+                      <h3>SHIP TO</h3>
+                      <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
+                      <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
+                      <p>{confirmingStage.source.shipping_address || "Delivery address not provided"}</p>
+                    </section>
+                    <div className={styles.shippingLabelFooter}>
+                      <span>LNR CYCLE CENTER</span>
+                      <span>HANDLE WITH CARE</span>
+                    </div>
+                  </div>
                 </div>
-                <div className={styles.shippingLabelOrder}>
-                  <span>ORDER NUMBER</span>
-                  <strong>{confirmingStage.id}</strong>
-                </div>
-                <section className={styles.shippingLabelSection}>
-                  <h3>SHIP FROM</h3>
-                  <strong>{STORE_INFO.name}</strong>
-                  <p>{[STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")}</p>
-                  <p><b>Phone:</b> (052) 830 4409</p>
-                </section>
-                <section className={styles.shippingLabelSection}>
-                  <h3>SHIP TO</h3>
-                  <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
-                  <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
-                  <p>{confirmingStage.source.shipping_address || "Delivery address not provided"}</p>
-                </section>
-                <div className={styles.shippingLabelFooter}>
-                  <span>LNR CYCLE CENTER</span>
-                  <span>HANDLE WITH CARE</span>
-                </div>
-              </div>
-            </div>
+              </>
+            ) : (
+              <p className={styles.stageConfirmHint}>The customer’s order tracking will be updated after you confirm.</p>
+            )}
 
             {actionError ? <div className={styles.errorBanner} role="alert">{actionError}</div> : null}
             <div className={styles.modalActions}>
               <button type="button" className={styles.modalCancelButton} onClick={() => { setConfirmingStage(null); setShippingLabelPrintOpened(false); }} disabled={savingStage}>Cancel</button>
-              <button
-                type="button"
-                className={styles.labelPrintButton}
-                onClick={() => { window.print(); setShippingLabelPrintOpened(true); }}
-                disabled={savingStage}
-              >
-                {shippingLabelPrintOpened ? "Print label again" : "Print shipping label"}
-              </button>
+              {shouldShowShippingLabel(confirmingStage) ? (
+                <button
+                  type="button"
+                  className={styles.labelPrintButton}
+                  onClick={() => { window.print(); setShippingLabelPrintOpened(true); }}
+                  disabled={savingStage}
+                >
+                  {shippingLabelPrintOpened ? "Print label again" : "Print shipping label"}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={styles.confirmButton}
                 onClick={() => void confirmFulfillmentStage()}
                 disabled={savingStage}
               >
-                {savingStage ? "Updating…" : shippingLabelPrintOpened ? "Confirm Update" : "Continue without printing"}
+                {savingStage ? "Updating…" : shouldShowShippingLabel(confirmingStage) && !shippingLabelPrintOpened ? "Continue without printing" : "Confirm Update"}
               </button>
             </div>
           </div>
