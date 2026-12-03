@@ -29,7 +29,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
 
   const { data: order, error: orderError } = await admin.from("orders").select("id,customer_id,status,fulfillment_stage").eq("id", orderId).maybeSingle();
   if (orderError || !order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
-  if (order.status !== "shipping") return NextResponse.json({ error: "Only shipping orders can be marked as delivered." }, { status: 409 });\n  if (order.fulfillment_stage !== "out_for_delivery") return NextResponse.json({ error: "Move the order to Out for Delivery before completing it." }, { status: 409 });
+  if (order.status !== "shipping") return NextResponse.json({ error: "Only shipping orders can be marked as delivered." }, { status: 409 });
+  if (order.fulfillment_stage !== "out_for_delivery") return NextResponse.json({ error: "Move the order to Out for Delivery before completing it." }, { status: 409 });
   const { data: customer, error: customerError } = order.customer_id
     ? await admin.from("customers").select("auth_user_id").eq("id", order.customer_id).maybeSingle()
     : { data: null, error: null };
