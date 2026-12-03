@@ -58,3 +58,15 @@
     padding-top: 16px;
   }
 }
+
+
+.orderDetailsLink {
+  color: #655318;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.orderDetailsLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
