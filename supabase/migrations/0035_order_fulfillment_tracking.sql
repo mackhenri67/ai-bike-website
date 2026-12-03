@@ -91,7 +91,7 @@ begin
       when 'cancelled' then 'Your order was cancelled'
       else 'Your order was updated'
     end;
-    if new.customer_id is not null and new.fulfillment_stage not in ('delivered','cancelled') then
+    if new.customer_id is not null and new.fulfillment_stage not in ('delivered','cancelled','to_pack','parts_preparation') then
       insert into public.customer_notifications(customer_id,section,notification_type,title,message,href,order_id)
       values(new.customer_id,'orders','order_fulfillment_update',stage_title,
         'Tracking for order '||new.order_number||' has moved to a new stage.',
