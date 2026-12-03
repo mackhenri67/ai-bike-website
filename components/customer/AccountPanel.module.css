@@ -70,3 +70,14 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+
+.orderList .orderRow {
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.orderList .orderRow:hover {
+  border-color: #d8dfd1;
+  box-shadow: 0 4px 12px #10182810;
+}
