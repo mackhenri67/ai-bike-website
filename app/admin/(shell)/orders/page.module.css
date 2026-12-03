@@ -1,14 +1,3 @@
-/* Orders fills the shell content area (sidebar 255px + 25px padding). */
-.page {
-  max-width: none;
-}
-
-.title {
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 32px; /* same line box as the Dashboard title for alignment */
-  color: #172033;
-}
-
-/* Unified LNR admin design */
-.page{width:100%;max-width:none}.title{margin:0}.pageDescription{margin:8px 0 28px;color:#7a827c;font-size:13px;line-height:1.65}
+.page{width:100%;max-width:none}
+.title{margin:0;color:#263326;font-size:24px;font-weight:750;letter-spacing:-.045em;line-height:1.25}
+.pageDescription{margin:7px 0 0;color:#7b8578;font-size:13px;line-height:1.65}
