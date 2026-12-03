@@ -429,3 +429,21 @@
   .detailRow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .productAmounts { align-items: flex-start; }
 }
+
+
+/* The custom-build tracker has one extra stage compared with regular orders. */
+.timeline[data-count="7"] {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+@media (max-width: 680px) {
+  .timeline[data-count="7"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .timeline[data-count="7"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

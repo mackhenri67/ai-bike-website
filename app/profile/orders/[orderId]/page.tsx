@@ -133,7 +133,7 @@ function OrderProgress({ order }: { order: OrderRow }) {
           This order was cancelled{cancelledEntry ? ` on ${dateTime(cancelledEntry.created_at)}` : ""}.
         </div>
       ) : null}
-      <ol className={styles.timeline}>
+      <ol className={styles.timeline} data-count={steps.length}>
         {steps.map((step, index) => {
           const entry = historyByStage.get(step.stage);
           const done =
