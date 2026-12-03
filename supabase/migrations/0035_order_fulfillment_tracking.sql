@@ -38,7 +38,14 @@ grant all on public.order_fulfillment_history to service_role;
 -- Preserve a useful starting stage for orders that were already approved.
 update public.orders
 set fulfillment_stage = case when custom_build_id is not null then 'parts_preparation' else 'to_pack' end
-where status='shipping' and fulfillment_stage='order_placed';\nupdate public.orders set fulfillment_stage='delivered' where status='completed' and fulfillment_stage='order_placed';\nupdate public.orders set fulfillment_stage='cancelled' where status='cancelled' and fulfillment_stage='order_placed';\n\ninsert into public.order_fulfillment_history(order_id,stage,note,created_at)\nselect o.id,o.fulfillment_stage,case when o.status='pending' then 'Order placed' else 'Existing order status' end,o.created_at\nfrom public.orders o\nwhere not exists(select 1 from public.order_fulfillment_history h where h.order_id=o.id);
+where status='shipping' and fulfillment_stage='order_placed';
+update public.orders set fulfillment_stage='delivered' where status='completed' and fulfillment_stage='order_placed';
+update public.orders set fulfillment_stage='cancelled' where status='cancelled' and fulfillment_stage='order_placed';
+
+insert into public.order_fulfillment_history(order_id,stage,note,created_at)
+select o.id,o.fulfillment_stage,case when o.status='pending' then 'Order placed' else 'Existing order status' end,o.created_at
+from public.orders o
+where not exists(select 1 from public.order_fulfillment_history h where h.order_id=o.id);
 
 create or replace function public.lnr_sync_order_fulfillment_stage()
 returns trigger language plpgsql set search_path=public,pg_temp as $$
