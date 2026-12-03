@@ -19,9 +19,16 @@ const ORDER_SELECT = `
               unit_price, quantity, line_total, product:products(product_images(url,is_primary,sort_order)))
 `;
 
-const ORDER_SELECT_LEGACY = ORDER_SELECT
-  .replace("fulfillment_stage, ", "")
-  .replace("  fulfillment_history:order_fulfillment_history(id,order_id,stage,note,created_by,created_at),\\n", "");
+const ORDER_SELECT_LEGACY = `
+  id, order_number, customer_id, customer_name, customer_email, customer_phone,
+  custom_build_id, shipping_address, subtotal, shipping_fee, discount, total,
+  payment_method, payment_status, status, payment_reference, notes,
+  created_at, updated_at,
+  gcash_payments(screenshot_url,sender_name,reference_number,status),
+  delivery_proof:order_delivery_proofs(note,photo_paths),
+  order_items(id, product_id, product_variant_id, product_name, size, color,
+              unit_price, quantity, line_total, product:products(product_images(url,is_primary,sort_order)))
+`;
 
 export type CustomerProfile = {
   customer: CustomerRow;
@@ -79,7 +86,9 @@ export async function listCustomerOrders(
     const url = payment?.screenshot_url ? await paymentProofUrl(payment.screenshot_url) : null;
     return {
       ...order,
-      custom_build_id: order.custom_build_id ?? null,\n      fulfillment_stage: order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed"),\n      fulfillment_history: order.fulfillment_history ?? [],
+      custom_build_id: order.custom_build_id ?? null,
+      fulfillment_stage: order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed"),
+      fulfillment_history: order.fulfillment_history ?? [],
       build_review: reviewsByOrder.get(order.id) ?? null,
       gcash_payments: undefined,
       payment_receipt: payment ? { url: url || null, sender: payment.sender_name, reference: payment.reference_number, status: payment.status } : null,
