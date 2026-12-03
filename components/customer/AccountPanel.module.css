@@ -26,3 +26,35 @@
 .orderDetails > summary { margin-bottom: 10px; }
 
 .tracking{margin-top:12px;padding:12px 14px;border:1px solid #e8ebef;border-radius:10px;background:#fbfcfd}.tracking>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;color:#27313f}.tracking>summary::-webkit-details-marker{display:none}.tracking>summary span{font-size:12px;color:#745f16;font-weight:700;text-align:right}.trackingList{list-style:none;margin:14px 0 0;padding:0 0 0 5px}.trackingList li{display:flex;gap:11px;position:relative;padding:0 0 15px;color:#98a2b3}.trackingList li:not(:last-child):after{content:"";position:absolute;left:5px;top:12px;bottom:0;width:1px;background:#dfe4ea}.trackingDot{width:11px;height:11px;flex:0 0 11px;border:2px solid #cbd2dc;border-radius:50%;background:#fff;position:relative;z-index:1;margin-top:2px}.trackingDone{color:#344054!important}.trackingDone .trackingDot{border-color:#b89b35;background:#e9d57c}.trackingList li>div{display:grid;gap:3px}.trackingList strong{font-size:12px}.trackingList small,.trackingList p{font-size:11px;color:#7b8492}.trackingList p{margin:0;white-space:pre-wrap}
+
+
+/* Customer My Orders: separate each order into its own card. */
+.orderList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.orderList .orderRow {
+  padding: 20px;
+  border: 1px solid #e6e8ec;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 2px 5px #1018280b;
+}
+
+.orderList .orderRow:first-child {
+  padding-top: 20px;
+  border-top: 1px solid #e6e8ec;
+}
+
+@media (max-width: 650px) {
+  .orderList .orderRow {
+    padding: 16px;
+  }
+
+  .orderList .orderRow:first-child {
+    padding-top: 16px;
+  }
+}
