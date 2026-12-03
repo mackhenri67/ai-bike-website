@@ -9,7 +9,7 @@ import {
 import { missingServiceRoleMessage, toFriendlyDbError } from "./errors";
 
 const ORDER_SELECT = `
-  id, order_number, customer_id, customer_name, customer_email, customer_phone,
+  id, order_number, customer_id, customer_name, customer_email, customer_phone, archived_at, archived_at,
   shipping_address, shipping_latitude, shipping_longitude,
   subtotal, shipping_fee, discount, total,
   payment_method, payment_status, status, fulfillment_stage, payment_reference, notes,
