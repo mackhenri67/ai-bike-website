@@ -6,7 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import type { GcashPaymentRow, OrderRow, OrderStatus } from "@/lib/data/types";
 import {
   reviewGcashPaymentAction,
-  updateOrderStatusAction,
+  updateOrderStatusAction,\n  updateFulfillmentStageAction,
 } from "@/app/admin/(shell)/orders/actions";
 import styles from "./OrdersManager.module.css";
 import { MapPinIcon, SearchIcon, CloseIcon } from "./icons";
@@ -166,6 +166,30 @@ export default function OrdersManager({
         candidate.dbId === order.dbId ? { ...candidate, status } : candidate,
       ),
     );
+  };
+
+  const advanceFulfillment = async (order: DisplayOrder) => {
+    const custom = Boolean(order.source.custom_build_id);
+    const next: Record<string, string> = custom
+      ? { parts_preparation: "assembly", assembly: "quality_check", quality_check: "ready_for_dispatch", ready_for_dispatch: "out_for_delivery" }
+      : { to_pack: "packing", packing: "ready_for_dispatch", ready_for_dispatch: "out_for_delivery" };
+    const stage = next[order.fulfillmentStage];
+    if (!stage) return;
+    const result = await updateFulfillmentStageAction(order.dbId, stage);
+    if (result.error) { setActionError(result.error); return; }
+    setActionError(null);
+    setOrders((current) => current.map((candidate) =>
+      candidate.dbId === order.dbId ? { ...candidate, fulfillmentStage: stage } : candidate
+    ));
+  };
+
+  const fulfillmentButtonLabel = (order: DisplayOrder) => {
+    const labels: Record<string, string> = {
+      to_pack: "Start packing", packing: "Mark ready for dispatch",
+      parts_preparation: "Start assembly", assembly: "Start quality check",
+      quality_check: "Mark ready for dispatch", ready_for_dispatch: "Out for delivery",
+    };
+    return labels[order.fulfillmentStage] ?? "Update stage";
   };
 
   const openReview = (order: DisplayOrder) => {
@@ -376,13 +400,7 @@ export default function OrdersManager({
                       )}
                       {order.status === "shipping" && (
                         <div className={styles.actionStatusRow}>
-                          <button
-                            type="button"
-                            className={styles.completeButton}
-                            onClick={() => openDeliveryConfirmation(order)}
-                          >
-                            Complete
-                          </button>
+                          {order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => void advanceFulfillment(order)}>{fulfillmentButtonLabel(order)}</button>}
                           <button
                             type="button"
                             className={styles.cancelButton}
