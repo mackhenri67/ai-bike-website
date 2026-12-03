@@ -166,7 +166,7 @@ export default function OrdersManager({
     setActionError(null);
     setOrders((current) =>
       current.map((candidate) =>
-        candidate.dbId === order.dbId ? { ...candidate, status } : candidate,
+        candidate.dbId === order.dbId ? { ...candidate, status, fulfillmentStage: status === "shipping" ? (candidate.source.custom_build_id ? "parts_preparation" : "to_pack") : status === "completed" ? "delivered" : status === "cancelled" ? "cancelled" : candidate.fulfillmentStage } : candidate,
       ),
     );
   };
@@ -232,7 +232,7 @@ export default function OrdersManager({
       const response = await fetch(`/api/admin/orders/${completingOrder.dbId}/delivery-proof`, { method: "POST", body: form });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Delivery confirmation could not be saved.");
-      setOrders((current) => current.map((candidate) => candidate.dbId === completingOrder.dbId ? { ...candidate, status: "completed" } : candidate));
+      setOrders((current) => current.map((candidate) => candidate.dbId === completingOrder.dbId ? { ...candidate, status: "completed", fulfillmentStage: "delivered" } : candidate));
       setCompletingOrder(null); setDeliveryNote(""); setDeliveryPhotos([]);
     } catch (error) { setActionError(error instanceof Error ? error.message : "Delivery confirmation could not be saved."); }
     finally { setSavingDelivery(false); }
