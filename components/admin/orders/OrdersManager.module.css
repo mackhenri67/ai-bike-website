@@ -1052,3 +1052,8 @@
 @media(prefers-reduced-motion:reduce){.manualButton,.kindSwitch button,.statusFilters button,.searchInput,.table td,.approveButton,.completeButton,.cancelButton{transition:none}}
 
 .stageButton{border:1px solid #d8bd55;background:#fff8dc;color:#5b4b11;border-radius:7px;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer;white-space:normal;line-height:1.25}.stageButton:hover{background:#f8edbd}.stageButton:focus-visible{outline:2px solid #8a6d10;outline-offset:2px}
+
+
+/* Fulfillment-stage confirmation dialog */
+.stageConfirmMessage{margin:4px 0 10px;color:#344334;font-size:14px;line-height:1.65;font-weight:550}
+.stageConfirmHint{margin:0;color:#7b8578;font-size:12px;line-height:1.6}
