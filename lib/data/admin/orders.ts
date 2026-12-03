@@ -32,6 +32,16 @@ const ORDER_SELECT_BASE = `
               unit_price, quantity, line_total, is_custom_item)
 `;
 
+const ORDER_SELECT_LEGACY = `
+  id, order_number, customer_id, customer_name, customer_email, customer_phone,
+  shipping_address, shipping_latitude, shipping_longitude,
+  subtotal, shipping_fee, discount, total,
+  payment_method, payment_status, status, payment_reference, notes,
+  created_at, updated_at, custom_build_id, sale_channel, recorded_by,
+  order_items(id, product_id, product_variant_id, product_name, size, color,
+              unit_price, quantity, line_total, is_custom_item)
+`;
+
 export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
   const admin = getAdminClient();
   if (!admin) return { data: null, error: missingServiceRoleMessage() };
@@ -50,9 +60,17 @@ export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
       .select(ORDER_SELECT_BASE)
       .order("created_at", { ascending: false });
 
-    if (fallbackError)
-      return { data: null, error: toFriendlyDbError(fallbackError) };
-    return { data: (fallback as OrderRow[]) ?? [], error: null };
+    if (!fallbackError) return { data: (fallback as OrderRow[]) ?? [], error: null };
+    // Keep the Orders page available until the fulfillment migration is applied.
+    const { data: legacy, error: legacyError } = await admin
+      .from("orders")
+      .select(ORDER_SELECT_LEGACY)
+      .order("created_at", { ascending: false });
+    if (legacyError) return { data: null, error: toFriendlyDbError(legacyError) };
+    return { data: ((legacy as OrderRow[]) ?? []).map((order) => ({
+      ...order,
+      fulfillment_stage: order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed",
+    })), error: null };
   }
 
   return {
