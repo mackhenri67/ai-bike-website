@@ -8,6 +8,7 @@ import {
   reviewGcashPaymentAction,
   updateOrderStatusAction,
   updateFulfillmentStageAction,
+  setOrderArchivedAction,
 } from "@/app/admin/(shell)/orders/actions";
 import styles from "./OrdersManager.module.css";
 import { MapPinIcon, SearchIcon, CloseIcon } from "./icons";
@@ -38,6 +39,7 @@ type DisplayOrder = {
   latitude: number | null;
   longitude: number | null;
   customerPhone: string | null;
+  archivedAt: string | null;
 };
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -106,6 +108,7 @@ function toDisplayOrder(order: OrderRow): DisplayOrder {
     latitude: order.shipping_latitude ?? null,
     longitude: order.shipping_longitude ?? null,
     customerPhone: order.customer_phone,
+    archivedAt: order.archived_at ?? null,
   };
 }
 
@@ -124,6 +127,8 @@ export default function OrdersManager({
     () => initialOrders.map(toDisplayOrder),
   );
   const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const [savingArchive, setSavingArchive] = useState<string | null>(null);
   useEffect(()=>{setOrders(initialOrders.map(toDisplayOrder));},[initialOrders]);
   const [verifying, setVerifying] = useState<DisplayOrder | null>(null);
   const [viewingLocation, setViewingLocation] = useState<DisplayOrder | null>(
@@ -144,6 +149,7 @@ export default function OrdersManager({
   const visibleOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter((order) => {
+      if (Boolean(order.archivedAt) !== showArchived) return false;
       const matchesTab = activeTab === "all" || order.status === activeTab;
       if (!matchesTab) return false;
       if (!q) return true;
@@ -153,9 +159,24 @@ export default function OrdersManager({
         order.email.toLowerCase().includes(q)
       );
     });
-  }, [orders, query, activeTab]);
+  }, [orders, query, activeTab, showArchived]);
 
   const error = actionError ?? initialError ?? null;
+
+  const setArchived = async (order: DisplayOrder, archived: boolean) => {
+    if (savingArchive) return;
+    const verb = archived ? "archive" : "restore";
+    if (!window.confirm(`Are you sure you want to ${verb} order ${order.id}? ${archived ? "It will be hidden from the active Orders list but kept in sales records." : "It will return to the active Orders list."}`)) return;
+    setSavingArchive(order.dbId);
+    const result = await setOrderArchivedAction(order.dbId, archived);
+    if (result.error) setActionError(result.error);
+    else {
+      setActionError(null);
+      const archivedAt = archived ? new Date().toISOString() : null;
+      setOrders((current) => current.map((candidate) => candidate.dbId === order.dbId ? { ...candidate, archivedAt, source: { ...candidate.source, archived_at: archivedAt } } : candidate));
+    }
+    setSavingArchive(null);
+  };
 
   const updateStatus = async (id: string, status: OrderStatus) => {
     const order = orders.find((candidate) => candidate.dbId === id);
@@ -323,6 +344,8 @@ export default function OrdersManager({
 
       {/* --- Search bar --- */}
       <div className={styles.search}>
+        <div className={styles.searchControls}>
+        <div className={styles.searchField}>
         <SearchIcon size={16} className={styles.searchIcon} />
         <input
           type="text"
@@ -332,6 +355,9 @@ export default function OrdersManager({
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search orders"
         />
+        </div>
+        <button type="button" className={styles.archiveToggle} aria-pressed={showArchived} onClick={() => setShowArchived((value) => !value)}>{showArchived ? "← Active Orders" : `Archived Orders (${orders.filter((order) => Boolean(order.archivedAt)).length})`}</button>
+        </div>
       </div>
 
       {/* --- Orders table --- */}
@@ -383,6 +409,7 @@ export default function OrdersManager({
                   </td>
                   <td>
                     <div className={styles.actionsCell}>
+                      {showArchived ? <div className={styles.actionStatusRow}><button type="button" className={styles.restoreButton} disabled={savingArchive === order.dbId} onClick={() => void setArchived(order, false)}>{savingArchive === order.dbId ? "Restoring…" : "Restore"}</button></div> : null}
                       <div className={styles.actionUtilityRow}>
                         <RecordPreviewButton kind="order" record={{...order.source, status: order.status, payment_status: order.paymentStatus as OrderRow["payment_status"], gcash_payments: order.gcashPayment}}/>
                         <button
@@ -404,7 +431,8 @@ export default function OrdersManager({
                           </button>
                         )}
                       </div>
-                      {order.status === "pending" && (
+                      {!showArchived && (order.status === "completed" || order.status === "cancelled") && <div className={styles.actionStatusRow}><button type="button" className={styles.archiveButton} disabled={savingArchive === order.dbId} onClick={() => void setArchived(order, true)}>{savingArchive === order.dbId ? "Archiving…" : "Archive"}</button></div>}
+                      {!showArchived && order.status === "pending" && (
                         <div className={styles.actionStatusRow}>
                           {order.paymentMethod !== "GCash" && (
                             <button
@@ -424,7 +452,7 @@ export default function OrdersManager({
                           </button>
                         </div>
                       )}
-                      {order.status === "shipping" && (
+                      {!showArchived && order.status === "shipping" && (
                         <div className={styles.actionStatusRow}>
                           {order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => { setActionError(null); setConfirmingStage(order); }}>{fulfillmentButtonLabel(order)}</button>}
                           <button
@@ -443,7 +471,7 @@ export default function OrdersManager({
             ) : (
               <tr>
                 <td colSpan={8} className={styles.emptyCell}>
-                  No orders found.
+                  {showArchived ? "No archived orders found." : "No orders found."}
                 </td>
               </tr>
             )}
