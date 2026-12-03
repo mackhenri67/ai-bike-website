@@ -12,6 +12,7 @@ import {
 import styles from "./OrdersManager.module.css";
 import { MapPinIcon, SearchIcon, CloseIcon } from "./icons";
 import OrderLocationMap from "./OrderLocationMap";
+import { STORE_INFO } from "@/components/customer/data";
 
 type DisplayOrder = {
   source: OrderRow;
@@ -140,6 +141,7 @@ export default function OrdersManager({
   const [savingDelivery, setSavingDelivery] = useState(false);
   const [confirmingStage, setConfirmingStage] = useState<DisplayOrder | null>(null);
   const [savingStage, setSavingStage] = useState(false);
+  const [shippingLabelPrintOpened, setShippingLabelPrintOpened] = useState(false);
 
   const visibleOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -193,7 +195,7 @@ export default function OrdersManager({
     if (!confirmingStage || savingStage) return;
     setSavingStage(true);
     const updated = await advanceFulfillment(confirmingStage);
-    if (updated) setConfirmingStage(null);
+    if (updated) { setConfirmingStage(null); setShippingLabelPrintOpened(false); }
     setSavingStage(false);
   };
 
@@ -426,7 +428,7 @@ export default function OrdersManager({
                       )}
                       {order.status === "shipping" && (
                         <div className={styles.actionStatusRow}>
-                          {order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => { setActionError(null); setConfirmingStage(order); }}>{fulfillmentButtonLabel(order)}</button>}
+                          {order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => { setActionError(null); setShippingLabelPrintOpened(false); setConfirmingStage(order); }}>{fulfillmentButtonLabel(order)}</button>}
                           <button
                             type="button"
                             className={styles.cancelButton}
@@ -452,19 +454,64 @@ export default function OrdersManager({
       </div>
 
       {confirmingStage ? (
-        <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget && !savingStage) setConfirmingStage(null); }}>
+        <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget && !savingStage) { setConfirmingStage(null); setShippingLabelPrintOpened(false); } }}>
           <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="fulfillment-confirm-title">
             <div className={styles.modalHeader}>
               <h2 id="fulfillment-confirm-title" className={styles.modalTitle}>{fulfillmentConfirmation(confirmingStage).title}</h2>
-              <button type="button" className={styles.closeButton} onClick={() => setConfirmingStage(null)} disabled={savingStage} aria-label="Close">×</button>
+              <button type="button" className={styles.closeButton} onClick={() => { setConfirmingStage(null); setShippingLabelPrintOpened(false); }} disabled={savingStage} aria-label="Close">×</button>
             </div>
             <p className={styles.deliveryIntro}>Order {confirmingStage.id} · {confirmingStage.customer}</p>
             <p className={styles.stageConfirmMessage}>{fulfillmentConfirmation(confirmingStage).message}</p>
-            <p className={styles.stageConfirmHint}>The customer’s order tracking will be updated after you confirm.</p>
+            <p className={styles.stageConfirmHint}>A parcel label is ready below. Printing is optional; you can continue without printing.</p>
+
+            <div className={styles.shippingLabelPrintArea}>
+              <div className={styles.shippingLabel}>
+                <div className={styles.shippingLabelBrand}>
+                  <img src="/assets/brand/logo-lnr.png" alt="LNR Cycle Center" className={styles.shippingLabelLogo} />
+                  <span>PARCEL SHIPPING LABEL</span>
+                </div>
+                <div className={styles.shippingLabelOrder}>
+                  <span>ORDER NUMBER</span>
+                  <strong>{confirmingStage.id}</strong>
+                </div>
+                <section className={styles.shippingLabelSection}>
+                  <h3>SHIP FROM</h3>
+                  <strong>{STORE_INFO.name}</strong>
+                  <p>{[STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")}</p>
+                  <p><b>Phone:</b> (052) 830 4409</p>
+                </section>
+                <section className={styles.shippingLabelSection}>
+                  <h3>SHIP TO</h3>
+                  <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
+                  <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
+                  <p>{confirmingStage.source.shipping_address || "Delivery address not provided"}</p>
+                </section>
+                <div className={styles.shippingLabelFooter}>
+                  <span>LNR CYCLE CENTER</span>
+                  <span>HANDLE WITH CARE</span>
+                </div>
+              </div>
+            </div>
+
             {actionError ? <div className={styles.errorBanner} role="alert">{actionError}</div> : null}
             <div className={styles.modalActions}>
-              <button type="button" className={styles.modalCancelButton} onClick={() => setConfirmingStage(null)} disabled={savingStage}>Cancel</button>
-              <button type="button" className={styles.confirmButton} onClick={() => void confirmFulfillmentStage()} disabled={savingStage}>{savingStage ? "Updating…" : "Confirm Update"}</button>
+              <button type="button" className={styles.modalCancelButton} onClick={() => { setConfirmingStage(null); setShippingLabelPrintOpened(false); }} disabled={savingStage}>Cancel</button>
+              <button
+                type="button"
+                className={styles.labelPrintButton}
+                onClick={() => { window.print(); setShippingLabelPrintOpened(true); }}
+                disabled={savingStage}
+              >
+                {shippingLabelPrintOpened ? "Print label again" : "Print shipping label"}
+              </button>
+              <button
+                type="button"
+                className={styles.confirmButton}
+                onClick={() => void confirmFulfillmentStage()}
+                disabled={savingStage}
+              >
+                {savingStage ? "Updating…" : shippingLabelPrintOpened ? "Confirm Update" : "Continue without printing"}
+              </button>
             </div>
           </div>
         </div>
