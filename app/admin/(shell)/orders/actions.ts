@@ -37,6 +37,26 @@ export async function updateOrderStatusAction(
   return { error: null };
 }
 
+export async function updateFulfillmentStageAction(
+  orderId: string,
+  stage: string,
+  note?: string | null,
+): Promise<{ error: string | null }> {
+  const user = await requireAdmin();
+  const allowed = ["packing", "ready_for_dispatch", "out_for_delivery", "assembly", "quality_check"];
+  if (!allowed.includes(stage)) return { error: "Invalid fulfillment stage." };
+  const { getAdminClient } = await import("@/lib/supabase/admin");
+  const admin = getAdminClient();
+  if (!admin) return { error: "Order tracking is unavailable." };
+  const { error } = await admin.rpc("lnr_advance_order_fulfillment", {
+    p_order: orderId, p_stage: stage, p_admin: user.id, p_note: note?.trim() || null,
+  });
+  if (error) return { error: error.message || "The order stage could not be updated." };
+  revalidatePath("/admin/orders");
+  revalidatePath("/profile");
+  return { error: null };
+}
+
 export type ReviewGcashDecision = "paid" | "rejected";
 
 /**
