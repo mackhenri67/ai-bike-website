@@ -7,19 +7,13 @@ import { getCustomerByAuthUserId } from "@/lib/data/customer/customers";
 import { listCustomerOrders } from "@/lib/data/customer/profile";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
-import AccountNav from "@/components/customer/AccountNav";
 import { PRODUCT_PLACEHOLDER_SRC } from "@/components/customer/data";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Order Details | LNR Cycle Center",
-};
+export const metadata: Metadata = { title: "Order Details | LNR Cycle Center" };
 
-type ProgressStep = {
-  stage: OrderFulfillmentStage;
-  label: string;
-};
+type ProgressStep = { stage: OrderFulfillmentStage; label: string };
 
 function money(value: number): string {
   return new Intl.NumberFormat("en-PH", {
@@ -30,12 +24,24 @@ function money(value: number): string {
 }
 
 function dateTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("en-PH", {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleString("en-PH", {
     timeZone: "Asia/Manila",
     dateStyle: "medium",
     timeStyle: "short",
+  });
+}
+
+function compactDate(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
@@ -69,22 +75,38 @@ function progressSteps(order: OrderRow): ProgressStep[] {
   if (order.custom_build_id) {
     return [
       placed,
-      { stage: "parts_preparation", label: "Parts preparation" },
-      { stage: "assembly", label: "Bike assembly" },
+      { stage: "parts_preparation", label: "Parts ready" },
+      { stage: "assembly", label: "Assembly" },
       { stage: "quality_check", label: "Quality check" },
-      { stage: "ready_for_dispatch", label: "Ready for dispatch" },
+      { stage: "ready_for_dispatch", label: "Ready to dispatch" },
       { stage: "out_for_delivery", label: "Out for delivery" },
       { stage: "delivered", label: "Delivered" },
     ];
   }
   return [
     placed,
-    { stage: "to_pack", label: "Preparing order" },
+    { stage: "to_pack", label: "Preparing" },
     { stage: "packing", label: "Packing" },
-    { stage: "ready_for_dispatch", label: "Ready for dispatch" },
+    { stage: "ready_for_dispatch", label: "Ready to dispatch" },
     { stage: "out_for_delivery", label: "Out for delivery" },
     { stage: "delivered", label: "Delivered" },
   ];
+}
+
+function stageLabel(stage: OrderFulfillmentStage): string {
+  const labels: Record<OrderFulfillmentStage, string> = {
+    order_placed: "Order placed",
+    to_pack: "Preparing order",
+    packing: "Packing",
+    ready_for_dispatch: "Ready to dispatch",
+    out_for_delivery: "Out for delivery",
+    parts_preparation: "Preparing bike parts",
+    assembly: "Bike assembly",
+    quality_check: "Quality check",
+    delivered: "Delivered",
+    cancelled: "Cancelled",
+  };
+  return labels[stage];
 }
 
 function OrderProgress({ order }: { order: OrderRow }) {
@@ -96,76 +118,89 @@ function OrderProgress({ order }: { order: OrderRow }) {
       ? "delivered"
       : order.status === "cancelled"
         ? "cancelled"
-        : order.status === "shipping"
-          ? order.custom_build_id ? "parts_preparation" : "to_pack"
-          : "order_placed";
-  const currentStage = order.fulfillment_stage ?? fallbackStage;
-  const currentIndex = steps.findIndex((step) => step.stage === currentStage);
-  const lastRecordedIndex = steps.reduce(
+        : order.fulfillment_stage ??
+          (order.status === "shipping"
+            ? order.custom_build_id ? "parts_preparation" : "to_pack"
+            : "order_placed");
+  const currentIndex = steps.findIndex((step) => step.stage === fallbackStage);
+  const latestHistoryIndex = steps.reduce(
     (last, step, index) => historyByStage.has(step.stage) ? index : last,
     0,
   );
-  const reachedIndex =
+  const activeIndex =
     order.status === "completed"
       ? steps.length - 1
       : order.status === "cancelled"
-        ? lastRecordedIndex
-        : Math.max(currentIndex, lastRecordedIndex, 0);
+        ? latestHistoryIndex
+        : Math.max(currentIndex, latestHistoryIndex, 0);
+  const activeStep = steps[activeIndex];
   const cancelledEntry = historyByStage.get("cancelled");
 
   return (
-    <section className={styles.panel} aria-labelledby="progress-title">
-      <div className={styles.panelHeading}>
+    <section className={styles.progressPanel} aria-labelledby="progress-title">
+      <div className={styles.progressHeader}>
         <div>
-          <p className={styles.eyebrow}>FULFILLMENT</p>
-          <h2 id="progress-title">Order progress</h2>
+          <p className={styles.eyebrow}>ORDER STATUS</p>
+          <h2 id="progress-title">
+            {order.status === "completed"
+              ? "Your order has arrived"
+              : order.status === "cancelled"
+                ? "This order was cancelled"
+                : stageLabel(activeStep.stage)}
+          </h2>
         </div>
-        <span className={styles.progressHint}>
+        <span className={styles.progressCaption}>
           {order.status === "completed"
-            ? "Your order has been delivered"
+            ? "All steps completed"
             : order.status === "cancelled"
-              ? "This order was cancelled"
-              : "Latest order updates"}
+              ? "Order timeline"
+              : "Your order will update as it moves"}
         </span>
       </div>
+
       {order.status === "cancelled" ? (
-        <div className={styles.cancelNotice}>
-          This order was cancelled{cancelledEntry ? ` on ${dateTime(cancelledEntry.created_at)}` : ""}.
-        </div>
+        <p className={styles.cancelNotice}>
+          Cancelled{cancelledEntry ? ` · ${dateTime(cancelledEntry.created_at)}` : ""}.
+        </p>
       ) : null}
+
       <ol className={styles.timeline} data-count={steps.length}>
         {steps.map((step, index) => {
           const entry = historyByStage.get(step.stage);
-          const done =
+          const completed =
             order.status === "completed" ||
-            index < reachedIndex ||
-            historyByStage.has(step.stage) ||
+            index < activeIndex ||
+            (index === activeIndex && order.status !== "cancelled" && historyByStage.has(step.stage)) ||
             step.stage === "order_placed";
           const current =
             order.status !== "completed" &&
             order.status !== "cancelled" &&
-            index === reachedIndex;
+            index === activeIndex;
           const timestamp =
             entry?.created_at ??
             (step.stage === "order_placed" ? order.created_at : null);
+
           return (
             <li
               key={step.stage}
-              className={`${styles.timelineStep} ${done ? styles.timelineDone : ""} ${current ? styles.timelineCurrent : ""}`}
+              className={`${styles.timelineStep} ${completed ? styles.timelineCompleted : ""} ${current ? styles.timelineCurrent : ""}`}
             >
               <span className={styles.timelineMarker} aria-hidden="true">
-                {done ? "✓" : index + 1}
+                {completed ? "✓" : index + 1}
               </span>
               <div className={styles.timelineCopy}>
                 <strong>{step.label}</strong>
-                {timestamp ? <time dateTime={timestamp}>{dateTime(timestamp)}</time> : <small>Not yet updated</small>}
-                {entry?.note ? <p>{entry.note}</p> : null}
+                {timestamp ? <time dateTime={timestamp}>{compactDate(timestamp)}</time> : <small>Upcoming</small>}
                 {current ? <span className={styles.currentLabel}>Current stage</span> : null}
               </div>
             </li>
           );
         })}
       </ol>
+
+      {activeStep && order.status !== "completed" && order.status !== "cancelled" && historyByStage.get(activeStep.stage)?.note ? (
+        <p className={styles.progressNote}>{historyByStage.get(activeStep.stage)?.note}</p>
+      ) : null}
     </section>
   );
 }
@@ -178,9 +213,17 @@ function OrderItemImage({ item }: { item: NonNullable<OrderRow["order_items"]>[n
   return <img src={image} alt="" className={styles.productImage} />;
 }
 
-function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
+function DetailRow({
+  label,
+  value,
+  wide = false,
+}: {
+  label: string;
+  value: string | null | undefined;
+  wide?: boolean;
+}) {
   return value ? (
-    <div className={styles.detailRow}>
+    <div className={`${styles.detailRow} ${wide ? styles.detailRowWide : ""}`}>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>
@@ -208,9 +251,9 @@ export default async function CustomerOrderDetailsPage({
         <main className={styles.page}>
           <div className={styles.container}>
             <Link href="/profile?tab=orders" className={styles.backLink}>← Back to My Orders</Link>
-            <section className={styles.panel}>
+            <section className={styles.mainPanel}>
               <h1>Order details unavailable</h1>
-              <p>We couldn&apos;t load this order right now. Please try again.</p>
+              <p>We couldn’t load this order right now. Please try again.</p>
             </section>
           </div>
         </main>
@@ -219,9 +262,7 @@ export default async function CustomerOrderDetailsPage({
     );
   }
 
-  // Orders are scoped to the signed-in customer's customer_id. An order
-  // belonging to another account is deliberately indistinguishable from a
-  // missing order.
+  // Only orders belonging to the signed-in customer can be displayed.
   const order = orders.find((candidate) => candidate.id === orderId);
   if (!order) notFound();
 
@@ -234,8 +275,7 @@ export default async function CustomerOrderDetailsPage({
         : order.status === "shipping"
           ? styles.statusShipping
           : styles.statusPending;
-  const reference =
-    order.payment_receipt?.reference || order.payment_reference || null;
+  const reference = order.payment_receipt?.reference || order.payment_reference || null;
 
   return (
     <>
@@ -243,40 +283,36 @@ export default async function CustomerOrderDetailsPage({
       <main className={styles.page}>
         <div className={styles.container}>
           <Link href="/profile?tab=orders" className={styles.backLink}>
-            <span aria-hidden="true">←</span> Back to My Orders
+            <span aria-hidden="true">←</span> My Orders
           </Link>
 
-          <div className={styles.pageHeading}>
-            <div>
-              <p className={styles.eyebrow}>MY ACCOUNT / MY ORDERS</p>
-              <h1>Order details</h1>
-              <p className={styles.headingMeta}>
-                Order <strong>{order.order_number}</strong>
-                <span>Placed {dateTime(order.created_at)}</span>
-              </p>
+          <header className={styles.pageHeading}>
+            <div className={styles.headingCopy}>
+              <p className={styles.eyebrow}>ORDER DETAILS</p>
+              <h1>{order.order_number}</h1>
+              <p className={styles.headingMeta}>Placed {dateTime(order.created_at)}</p>
             </div>
             <span className={`${styles.statusPill} ${statusClass}`}>
+              <span className={styles.statusDot} aria-hidden="true" />
               {statusLabel(order.status)}
             </span>
-          </div>
-
-          <AccountNav active="orders" />
+          </header>
 
           <OrderProgress order={order} />
 
           <div className={styles.contentGrid}>
             <div className={styles.mainColumn}>
-              <section className={styles.panel} aria-labelledby="items-title">
-                <div className={styles.panelHeading}>
+              <section className={styles.mainPanel} aria-labelledby="items-title">
+                <div className={styles.sectionHeading}>
                   <div>
                     <p className={styles.eyebrow}>PURCHASE</p>
                     <h2 id="items-title">Items in this order</h2>
                   </div>
                   <span className={styles.itemCount}>{items.length} {items.length === 1 ? "item" : "items"}</span>
                 </div>
-                {order.custom_build_id ? (
-                  <div className={styles.buildTag}>Custom bike build</div>
-                ) : null}
+
+                {order.custom_build_id ? <span className={styles.buildTag}>Custom bike build</span> : null}
+
                 {items.length ? (
                   <div className={styles.itemList}>
                     {items.map((item) => {
@@ -289,7 +325,7 @@ export default async function CustomerOrderDetailsPage({
                           <div className={styles.productCopy}>
                             <h3>{item.product_name}</h3>
                             {options ? <p>{options}</p> : null}
-                            <span>Quantity: {item.quantity}</span>
+                            <span>Qty {item.quantity}</span>
                           </div>
                           <div className={styles.productAmounts}>
                             <span>{money(Number(item.unit_price))} each</span>
@@ -302,94 +338,87 @@ export default async function CustomerOrderDetailsPage({
                 ) : (
                   <p className={styles.muted}>No item details were saved for this order.</p>
                 )}
-              </section>
 
-              <section className={styles.panel} aria-labelledby="delivery-title">
-                <div className={styles.panelHeading}>
+                <div className={styles.sectionDivider} />
+
+                <div className={styles.subsectionHeading}>
                   <div>
-                    <p className={styles.eyebrow}>SHIPPING</p>
-                    <h2 id="delivery-title">Delivery information</h2>
+                    <p className={styles.eyebrow}>DELIVERY</p>
+                    <h3>Delivery details</h3>
                   </div>
-                  <span className={styles.softTag}>Order recipient</span>
                 </div>
-                <dl className={styles.detailList}>
+                <dl className={styles.detailGrid}>
                   <DetailRow label="Recipient" value={order.customer_name} />
                   <DetailRow label="Phone number" value={order.customer_phone} />
                   <DetailRow label="Email address" value={order.customer_email} />
-                  <DetailRow label="Delivery address" value={order.shipping_address || "Not provided"} />
+                  <DetailRow label="Delivery address" value={order.shipping_address || "Not provided"} wide />
                 </dl>
-              </section>
 
-              {order.delivery_proof ? (
-                <section className={styles.panel} aria-labelledby="proof-title">
-                  <div className={styles.panelHeading}>
-                    <div>
-                      <p className={styles.eyebrow}>DELIVERY</p>
-                      <h2 id="proof-title">Proof of delivery</h2>
+                {order.delivery_proof ? (
+                  <div className={styles.proofSection}>
+                    <div className={styles.proofHeading}>
+                      <h3>Proof of delivery</h3>
+                      <span>Provided by LNR Cycle Center</span>
                     </div>
-                    <span className={styles.softTag}>Submitted by the shop</span>
+                    {order.delivery_proof.note ? <p className={styles.proofNote}>{order.delivery_proof.note}</p> : null}
+                    {order.delivery_proof.photo_paths.length ? (
+                      <div className={styles.proofGrid}>
+                        {order.delivery_proof.photo_paths.map((src, index) => (
+                          <a href={src} target="_blank" rel="noreferrer" key={src} className={styles.proofImageLink}>
+                            <img src={src} alt={`Proof of delivery ${index + 1}`} />
+                            <span>Photo {index + 1}</span>
+                          </a>
+                        ))}
+                      </div>
+                    ) : <p className={styles.muted}>No delivery photos were attached.</p>}
                   </div>
-                  {order.delivery_proof.note ? <p className={styles.proofNote}>{order.delivery_proof.note}</p> : null}
-                  {order.delivery_proof.photo_paths.length ? (
-                    <div className={styles.proofGrid}>
-                      {order.delivery_proof.photo_paths.map((src, index) => (
-                        <a href={src} target="_blank" rel="noreferrer" key={src} className={styles.proofImageLink}>
-                          <img src={src} alt={`Proof of delivery ${index + 1}`} />
-                          <span>Photo {index + 1}</span>
-                        </a>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className={styles.muted}>No delivery photos were attached.</p>
-                  )}
-                </section>
-              ) : null}
+                ) : null}
 
-              {order.notes ? (
-                <section className={styles.panel}>
-                  <p className={styles.eyebrow}>ORDER NOTE</p>
-                  <p className={styles.noteText}>{order.notes}</p>
-                </section>
-              ) : null}
+                {order.notes ? (
+                  <div className={styles.orderNote}>
+                    <span>Order note</span>
+                    <p>{order.notes}</p>
+                  </div>
+                ) : null}
+              </section>
             </div>
 
             <aside className={styles.sideColumn}>
-              <section className={styles.panel} aria-labelledby="summary-title">
+              <section className={styles.summaryPanel} aria-labelledby="summary-title">
                 <p className={styles.eyebrow}>PAYMENT SUMMARY</p>
                 <h2 id="summary-title">Order total</h2>
+                <strong className={styles.grandTotal}>{money(Number(order.total))}</strong>
+                <span className={styles.totalCaption}>Total paid / due</span>
+
                 <dl className={styles.summaryRows}>
                   <div><dt>Subtotal</dt><dd>{money(Number(order.subtotal))}</dd></div>
-                  <div><dt>Shipping</dt><dd>{Number(order.shipping_fee) === 0 ? "Free" : money(Number(order.shipping_fee))}</dd></div>
+                  <div><dt>Shipping fee</dt><dd>{Number(order.shipping_fee) === 0 ? "Free" : money(Number(order.shipping_fee))}</dd></div>
                   {Number(order.discount) > 0 ? <div><dt>Discount</dt><dd className={styles.discountValue}>−{money(Number(order.discount))}</dd></div> : null}
                 </dl>
-                <div className={styles.totalRow}>
-                  <span>Total paid / due</span>
-                  <strong>{money(Number(order.total))}</strong>
-                </div>
-                <div className={styles.paymentStatusRow}>
-                  <span>Payment status</span>
-                  <strong>{paymentLabel(order.payment_status)}</strong>
-                </div>
-              </section>
 
-              <section className={styles.panel} aria-labelledby="payment-title">
-                <p className={styles.eyebrow}>PAYMENT</p>
-                <h2 id="payment-title">Payment information</h2>
-                <dl className={styles.detailList}>
-                  <DetailRow label="Method" value={methodLabel(order.payment_method)} />
-                  <DetailRow label="Reference number" value={reference} />
-                  <DetailRow label="GCash sender" value={order.payment_receipt?.sender ?? null} />
-                </dl>
-                {order.payment_receipt?.url ? (
-                  <a href={order.payment_receipt.url} target="_blank" rel="noreferrer" className={styles.receiptLink}>
-                    View submitted payment receipt
-                  </a>
-                ) : null}
-                {order.payment_status === "pending" && order.payment_method === "gcash" ? (
-                  <Link href={`/gcash-payment/${encodeURIComponent(order.order_number)}`} className={styles.primaryLink}>
-                    Continue GCash payment
-                  </Link>
-                ) : null}
+                <div className={styles.paymentSection}>
+                  <div className={styles.paymentHeading}>
+                    <h3>Payment details</h3>
+                    <span className={order.payment_status === "paid" ? styles.paidTag : styles.paymentTag}>
+                      {paymentLabel(order.payment_status)}
+                    </span>
+                  </div>
+                  <dl className={styles.paymentRows}>
+                    <DetailRow label="Method" value={methodLabel(order.payment_method)} />
+                    <DetailRow label="Reference" value={reference} />
+                    <DetailRow label="GCash sender" value={order.payment_receipt?.sender ?? null} />
+                  </dl>
+                  {order.payment_receipt?.url ? (
+                    <a href={order.payment_receipt.url} target="_blank" rel="noreferrer" className={styles.receiptLink}>
+                      View payment receipt
+                    </a>
+                  ) : null}
+                  {order.payment_status === "pending" && order.payment_method === "gcash" ? (
+                    <Link href={`/gcash-payment/${encodeURIComponent(order.order_number)}`} className={styles.primaryLink}>
+                      Continue GCash payment
+                    </Link>
+                  ) : null}
+                </div>
               </section>
             </aside>
           </div>
