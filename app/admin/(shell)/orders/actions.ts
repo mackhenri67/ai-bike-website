@@ -57,21 +57,6 @@ export async function updateFulfillmentStageAction(
   return { error: null };
 }
 
-
-
-/** Soft-archive an order without deleting its transaction or reporting history. */
-export async function setOrderArchivedAction(orderId: string, archived: boolean): Promise<{ error: string | null }> {
-  await requireAdmin();
-  if (!orderId || typeof archived !== "boolean") return { error: "Invalid archive request." };
-  const { getAdminClient } = await import("@/lib/supabase/admin");
-  const admin = getAdminClient();
-  if (!admin) return { error: "Order archive is unavailable." };
-  const { error } = await admin.from("orders").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", orderId);
-  if (error) return { error: error.message || "The order could not be updated." };
-  revalidatePath("/admin/orders");
-  return { error: null };
-}
-
 export type ReviewGcashDecision = "paid" | "rejected";
 
 /**

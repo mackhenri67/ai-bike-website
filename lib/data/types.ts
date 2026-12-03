@@ -40,7 +40,6 @@ export type OrderRow = {
   fulfillment_history?: OrderFulfillmentHistoryRow[];
   delivery_proof?: { note: string | null; photo_paths: string[] } | null;
   build_review?: { id: string; status: "pending" | "approved" | "rejected"; rating: number; review_text: string; image_url: string | null; admin_note: string | null } | null;
-  archived_at?: string | null;
   id: string; order_number: string; customer_id: string | null; customer_name: string; customer_email: string | null;
   customer_phone: string | null; shipping_address: string | null; shipping_latitude: number | null; shipping_longitude: number | null;
   subtotal: number; shipping_fee: number; discount: number; total: number; payment_method: PaymentMethod; payment_status: PaymentStatus;

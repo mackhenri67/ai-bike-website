@@ -1057,16 +1057,3 @@
 /* Fulfillment-stage confirmation dialog */
 .stageConfirmMessage{margin:4px 0 10px;color:#344334;font-size:14px;line-height:1.65;font-weight:550}
 .stageConfirmHint{margin:0;color:#7b8578;font-size:12px;line-height:1.6}
-
-
-/* Archive controls */
-.searchControls{display:flex;align-items:center;gap:12px;width:100%;}
-.searchField{position:relative;flex:1;min-width:0;}
-.archiveToggle,.archiveButton,.restoreButton{min-height:34px;padding:0 12px;border:1px solid #dfe5da;border-radius:8px;background:#fff;color:#53634f;font:inherit;font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;transition:background .15s ease,border-color .15s ease;}
-.archiveToggle:hover,.restoreButton:hover{border-color:#c8d4c0;background:#f5f8f2;}
-.archiveToggle[aria-pressed=true]{border-color:#344b32;background:#344b32;color:#fff;}
-.archiveButton{min-height:28px;border-color:#e6dfc9;background:#fffaf0;color:#816c35;}
-.archiveButton:hover{border-color:#d8c99b;background:#fbf4df;}
-.restoreButton{min-height:28px;border-color:#d6e6d2;background:#f3f8f1;color:#4b7045;}
-.archiveToggle:disabled,.archiveButton:disabled,.restoreButton:disabled{opacity:.55;cursor:wait;}
-@media(max-width:600px){.searchControls{align-items:stretch;flex-direction:column}.archiveToggle{align-self:flex-end}}
