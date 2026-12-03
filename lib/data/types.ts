@@ -22,6 +22,8 @@ export type CustomerRow = {
   status: "active" | "inactive"; auth_user_id: string | null; created_at: string; updated_at: string;
 };
 export type OrderStatus = "pending" | "shipping" | "completed" | "cancelled";
+export type OrderFulfillmentStage = "order_placed" | "to_pack" | "packing" | "ready_for_dispatch" | "out_for_delivery" | "parts_preparation" | "assembly" | "quality_check" | "delivered" | "cancelled";
+export type OrderFulfillmentHistoryRow = { id: string; order_id: string; stage: OrderFulfillmentStage; note: string | null; created_by: string | null; created_at: string };
 export type PaymentMethod = "gcash" | "cod" | "cash";
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded" | "rejected";
 export type OrderItemRow = {
