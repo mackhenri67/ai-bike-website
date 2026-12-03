@@ -19,6 +19,10 @@ const ORDER_SELECT = `
               unit_price, quantity, line_total, product:products(product_images(url,is_primary,sort_order)))
 `;
 
+const ORDER_SELECT_LEGACY = ORDER_SELECT
+  .replace("fulfillment_stage, ", "")
+  .replace("  fulfillment_history:order_fulfillment_history(id,order_id,stage,note,created_by,created_at),\\n", "");
+
 export type CustomerProfile = {
   customer: CustomerRow;
   location: CustomerLocation | null;
@@ -50,20 +54,32 @@ export async function listCustomerOrders(
   const supabase = await createClient();
   if (!supabase) return null;
 
-  const { data, error } = await supabase
+  let data: unknown[] | null = null;
+  const primary = await supabase
     .from("orders")
     .select(ORDER_SELECT)
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false });
-
-  if (error || !data) return null;
+  if (!primary.error && primary.data) {
+    data = primary.data as unknown[];
+  } else {
+    // Allow the profile to keep working during rollout before migration 0035 is applied.
+    const fallback = await supabase
+      .from("orders")
+      .select(ORDER_SELECT_LEGACY)
+      .eq("customer_id", customerId)
+      .order("created_at", { ascending: false });
+    if (fallback.error || !fallback.data) return null;
+    data = fallback.data as unknown[];
+  }
+  if (!data) return null;
   const reviewsByOrder = await listCustomerBuildReviews(customerId);
   return Promise.all((data as unknown as OrderRow[]).map(async (order) => {
     const payment = Array.isArray(order.gcash_payments) ? order.gcash_payments[0] : order.gcash_payments;
     const url = payment?.screenshot_url ? await paymentProofUrl(payment.screenshot_url) : null;
     return {
       ...order,
-      custom_build_id: order.custom_build_id ?? null,
+      custom_build_id: order.custom_build_id ?? null,\n      fulfillment_stage: order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed"),\n      fulfillment_history: order.fulfillment_history ?? [],
       build_review: reviewsByOrder.get(order.id) ?? null,
       gcash_payments: undefined,
       payment_receipt: payment ? { url: url || null, sender: payment.sender_name, reference: payment.reference_number, status: payment.status } : null,
