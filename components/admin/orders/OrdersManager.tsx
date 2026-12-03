@@ -6,7 +6,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import type { GcashPaymentRow, OrderRow, OrderStatus } from "@/lib/data/types";
 import {
   reviewGcashPaymentAction,
-  updateOrderStatusAction,\n  updateFulfillmentStageAction,
+  updateOrderStatusAction,
+  updateFulfillmentStageAction,
 } from "@/app/admin/(shell)/orders/actions";
 import styles from "./OrdersManager.module.css";
 import { MapPinIcon, SearchIcon, CloseIcon } from "./icons";
@@ -30,6 +31,7 @@ type DisplayOrder = {
   gcashPayment: GcashPaymentRow | null;
   date: string;
   status: OrderStatus;
+  fulfillmentStage: string;
   /** Delivery address + coordinates snapshotted on the order. Null when the
    *  order was placed without a map location (e.g. walk-in / legacy orders). */
   address: string | null;
@@ -99,6 +101,7 @@ function toDisplayOrder(order: OrderRow): DisplayOrder {
     gcashPayment: toGcashPayment(order),
     date: formatDate(order.created_at),
     status: order.status,
+    fulfillmentStage: order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status),
     address: order.shipping_address,
     latitude: order.shipping_latitude ?? null,
     longitude: order.shipping_longitude ?? null,
