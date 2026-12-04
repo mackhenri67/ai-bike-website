@@ -822,3 +822,18 @@
 .sectionTitle{font-size:13px;letter-spacing:.1px;color:#3e4b37;font-weight:650;}
 .statusBadge{font-size:10px;font-weight:600;padding:4px 9px;letter-spacing:.1px;border-radius:6px;}
 .emptyCell{padding:52px 24px;color:#8a9286;font-size:13px;}
+
+
+/* Sort-by dropdown in the product inventory toolbar. */
+.sortControl{position:relative;flex:0 0 auto}
+.sortButton{display:inline-flex;min-height:36px;align-items:center;justify-content:center;gap:8px;padding:0 11px;border:1px solid #dfe4dc;border-radius:8px;background:#fff;color:#344054;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease}
+.sortButton:hover,.sortButton[aria-expanded="true"]{border-color:#d9bb45;background:#fffdf6}
+.sortButton:focus-visible{outline:3px solid #e5c03455;outline-offset:2px}
+.sortCurrent{max-width:135px;overflow:hidden;color:#8a6a00;font-size:11px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.sortChevron,.sortChevronOpen{flex:0 0 auto;color:#8a6a00;transition:transform .15s ease}
+.sortChevronOpen{transform:rotate(180deg)}
+.sortMenu{position:absolute;top:calc(100% + 7px);right:0;z-index:50;width:210px;max-height:320px;overflow-y:auto;padding:5px;border:1px solid #e8e1c7;border-radius:10px;background:#fff;box-shadow:0 12px 28px #1f29371a}
+.sortOption,.sortOptionActive{display:flex;width:100%;min-height:35px;align-items:center;justify-content:space-between;gap:10px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:#4b5563;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.sortOption:hover{background:#fffaf0;color:#1f2937}
+.sortOptionActive{background:#fff4cc;color:#765900;font-weight:700}
+@media(max-width:620px){.toolbar{align-items:stretch}.selectWrap,.sortControl{flex:1 1 100%}.categorySelect{width:100%}.sortButton{width:100%;justify-content:flex-start}.sortCurrent{margin-left:auto}.sortMenu{left:0;right:auto;width:100%}.search{max-width:none;min-width:100%}}

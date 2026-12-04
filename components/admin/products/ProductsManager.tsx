@@ -2,7 +2,7 @@
 import RecordPreviewButton from "@/components/admin/RecordPreviewButton";
 import type { RetailerReference } from "./retailer-options";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { getAdminBrowserClient } from "@/lib/supabase/client";
@@ -30,6 +30,20 @@ type ModalState =
   | { mode: "add" }
   | { mode: "edit"; product: ProductRow }
   | null;
+
+type ProductSortOption = "default" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stock-asc" | "stock-desc" | "newest" | "oldest";
+
+const PRODUCT_SORT_OPTIONS: { value: ProductSortOption; label: string }[] = [
+  { value: "default", label: "Default order" },
+  { value: "name-asc", label: "Name: A to Z" },
+  { value: "name-desc", label: "Name: Z to A" },
+  { value: "price-asc", label: "Price: Low to high" },
+  { value: "price-desc", label: "Price: High to low" },
+  { value: "stock-asc", label: "Stock: Low to high" },
+  { value: "stock-desc", label: "Stock: High to low" },
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+];
 
 type ProductsManagerProps = {
   references?: RetailerReference[];
@@ -94,10 +108,29 @@ export default function ProductsManager({
   const [submitting, setSubmitting] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<ProductSortOption>("default");
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
   const slugEdited = useRef(false);
 
+  useEffect(() => {
+    if (!sortOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!sortMenuRef.current?.contains(event.target as Node)) setSortOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSortOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [sortOpen]);
+
   const searchTerm = query.trim().toLowerCase();
-  const visibleProducts = products.filter((product) => {
+  const filteredProducts = products.filter((product) => {
     if (categoryFilter && product.category_id !== categoryFilter) return false;
     if (!searchTerm) return true;
     const haystack = [
@@ -112,6 +145,30 @@ export default function ProductsManager({
       .toLowerCase();
     return haystack.includes(searchTerm);
   });
+
+  const visibleProducts = [...filteredProducts].sort((a, b) => {
+    switch (sortBy) {
+      case "name-asc":
+        return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      case "name-desc":
+        return b.name.localeCompare(a.name, undefined, { sensitivity: "base" });
+      case "price-asc":
+        return Number(a.price) - Number(b.price);
+      case "price-desc":
+        return Number(b.price) - Number(a.price);
+      case "stock-asc":
+        return Number(a.stock) - Number(b.stock);
+      case "stock-desc":
+        return Number(b.stock) - Number(a.stock);
+      case "newest":
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      case "oldest":
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      default:
+        return 0;
+    }
+  });
+  const currentSortLabel = PRODUCT_SORT_OPTIONS.find((option) => option.value === sortBy)?.label ?? "Default order";
 
   const uploadImageToStorage = async (file: File): Promise<string | null> => {
     const client = getAdminBrowserClient();
@@ -302,6 +359,45 @@ export default function ProductsManager({
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Search products"
           />
+        </div>
+
+        <div className={styles.sortControl} ref={sortMenuRef}>
+          <button
+            type="button"
+            className={styles.sortButton}
+            onClick={() => setSortOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={sortOpen}
+          >
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 5h12M6.5 10h7M9 15h2" />
+            </svg>
+            <span>Sort by</span>
+            <span className={styles.sortCurrent}>{currentSortLabel}</span>
+            <svg className={sortOpen ? styles.sortChevronOpen : styles.sortChevron} viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </button>
+          {sortOpen ? (
+            <div className={styles.sortMenu} role="menu" aria-label="Sort products">
+              {PRODUCT_SORT_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={sortBy === option.value}
+                  className={sortBy === option.value ? styles.sortOptionActive : styles.sortOption}
+                  onClick={() => {
+                    setSortBy(option.value);
+                    setSortOpen(false);
+                  }}
+                >
+                  <span>{option.label}</span>
+                  {sortBy === option.value ? <span aria-hidden="true">✓</span> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
 
