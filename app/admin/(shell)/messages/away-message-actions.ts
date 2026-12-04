@@ -8,6 +8,7 @@ import { DEFAULT_CHAT_AWAY_SETTINGS } from "@/lib/data/admin/chat-away";
 export type AwayMessageSettingsState = {
   error: string | null;
   saved: boolean;
+  enabled?: boolean;
 };
 
 
@@ -62,5 +63,5 @@ export async function saveChatAwaySettings(
   }
 
   revalidatePath("/admin/messages");
-  return { saved: true, error: null };
+  return { saved: true, error: null, enabled };
 }
