@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import RevenueAnalytics from "@/components/admin/dashboard/RevenueAnalytics";
 import NewOrdersStatCard from "@/components/admin/dashboard/NewOrdersStatCard";
-import BusinessInsights, { BusinessRecommendations } from "@/components/admin/dashboard/BusinessInsights";
+import BusinessInsights, { BusinessRecommendations, UpcomingEventCapacity } from "@/components/admin/dashboard/BusinessInsights";
 import {
   getDashboardStats,
   getRevenueSeries,
@@ -17,22 +17,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-function formatEventDateLong(value: string): string {
-  return new Date(value).toLocaleDateString("en-PH", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
-function formatEventTime(value: string): string {
-  return new Date(value).toLocaleTimeString("en-PH", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
 
 type StatIconName = "processing" | "inventory" | "sales";
 
@@ -118,17 +102,7 @@ export default async function AdminDashboardPage() {
       ]
     : [];
 
-  const next = stats?.nextEvent ?? null;
-  const nextBooked = next?.slotsBooked ?? 0;
-  const nextCapacity = next?.capacity ?? 0;
-  const nextFilled =
-    nextCapacity > 0
-      ? Math.min(100, Math.round((nextBooked / nextCapacity) * 100))
-      : 0;
-  const nextLeft = Math.max(0, nextCapacity - nextBooked);
-  const outOfStock = businessInsights.error
-    ? null
-    : businessInsights.inventory.outOfStock;
+
 
   return (
     <section className={styles.page}>
@@ -203,7 +177,7 @@ export default async function AdminDashboardPage() {
             <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
             <h2 className={styles.sectionHeading}>Operations</h2>
             <p className={styles.sectionDescription}>
-              Current operational follow-ups and the next scheduled event.
+              Outstanding follow-ups and upcoming event capacity.
             </p>
           </div>
         </div>
@@ -238,15 +212,6 @@ export default async function AdminDashboardPage() {
               </li>
               <li className={styles.attentionItem}>
                 <span className={styles.attentionCopy}>
-                  <strong>Out-of-stock products</strong>
-                  <small>Items that are currently unavailable</small>
-                </span>
-                <Link href="/admin/products" className={styles.attentionCount}>
-                  {outOfStock === null ? "—" : outOfStock} <span>items</span>
-                </Link>
-              </li>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}>
                   <strong>Draft events</strong>
                   <small>Events not yet published to customers</small>
                 </span>
@@ -257,77 +222,25 @@ export default async function AdminDashboardPage() {
             </ul>
           </article>
 
-          <article className={styles.operationCard}>
-            <div className={styles.operationHeader}>
-              <div>
-                <span className={styles.panelEyebrow}>UP NEXT</span>
-                <h3 className={styles.panelTitle}>
-                  {next ? next.title : "No upcoming events"}
-                </h3>
-                <p className={styles.panelMeta}>
-                  {next
-                    ? formatEventDateLong(next.eventDate) + " · " + formatEventTime(next.eventDate)
-                    : "Publish an event to start taking sign ups."}
-                </p>
-              </div>
-              <Link href="/admin/events" className={styles.manageButton}>
-                Manage events
-              </Link>
-            </div>
-
-            {next ? (
-              <div className={styles.eventCapacity}>
-                <div className={styles.capacityNumbers}>
-                  <div>
-                    <strong>{nextBooked}</strong>
-                    <span>registered riders</span>
-                  </div>
-                  <div className={styles.capacityRemaining}>
-                    <strong>{nextCapacity > 0 ? nextLeft : "—"}</strong>
-                    <span>{nextCapacity > 0 ? "slots remaining" : "capacity not set"}</span>
-                  </div>
-                </div>
-                <div
-                  className={styles.progressTrack}
-                  role="progressbar"
-                  aria-label="Upcoming event capacity"
-                  aria-valuemin={0}
-                  aria-valuemax={nextCapacity || 100}
-                  aria-valuenow={nextCapacity > 0 ? Math.min(nextBooked, nextCapacity) : 0}
-                >
-                  <div className={styles.progressFill} style={{ width: nextCapacity > 0 ? nextFilled + "%" : "0%" }} />
-                </div>
-                <p className={styles.capacityCaption}>
-                  {nextCapacity > 0
-                    ? nextFilled + "% of available slots booked"
-                    : "Registration capacity is not limited"}
-                </p>
-              </div>
-            ) : (
-              <div className={styles.emptyEvent}>
-                <span className={styles.emptyEventIcon} aria-hidden="true">↗</span>
-                <span>Your next event will appear here once it is published.</span>
-              </div>
-            )}
-          </article>
+          <UpcomingEventCapacity data={businessInsights} />
         </div>
       </section>
 
       <BusinessRecommendations data={businessInsights} />
 
-            <RevenueAnalytics
-              dailyData={dailyRevenue.data ?? []}
-              weeklyData={weeklyRevenue.data ?? []}
-              monthlyData={monthlyRevenue.data ?? []}
-              error={
-                dailyRevenue.error ??
-                weeklyRevenue.error ??
-                monthlyRevenue.error ??
-                undefined
-              }
-              comparison={revenueComparisons.data}
-              comparisonError={revenueComparisons.error}
-            />
+      <RevenueAnalytics
+        dailyData={dailyRevenue.data ?? []}
+        weeklyData={weeklyRevenue.data ?? []}
+        monthlyData={monthlyRevenue.data ?? []}
+        error={
+          dailyRevenue.error ??
+          weeklyRevenue.error ??
+          monthlyRevenue.error ??
+          undefined
+        }
+        comparison={revenueComparisons.data}
+        comparisonError={revenueComparisons.error}
+      />
 
       <BusinessInsights data={businessInsights} />
     </section>
