@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getAdminBrowserClient } from "@/lib/supabase/client";
-import { deleteEventAction, saveEventAction } from "@/app/admin/(shell)/events/actions";
+import { deleteEventAction, publishEventAnnouncementAction, saveEventAction } from "@/app/admin/(shell)/events/actions";
 import type { EventInput, EventRow, EventStatus } from "@/lib/data/types";
 import styles from "./EventsManager.module.css";
 import { CloseIcon, ImageIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
@@ -67,6 +67,12 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [announcementEvent, setAnnouncementEvent] = useState<EventRow | null>(null);
+  const [announcementTitle, setAnnouncementTitle] = useState("Event update");
+  const [announcementMessage, setAnnouncementMessage] = useState("");
+  const [announcementError, setAnnouncementError] = useState<string | null>(null);
+  const [announcementSuccess, setAnnouncementSuccess] = useState<string | null>(null);
+  const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
   const slugEdited = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -157,6 +163,44 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
     setDeletedEventIds((prev) => new Set(prev).add(id)); setPendingDelete(null); router.refresh();
   };
 
+  const openAnnouncement = (event: EventRow) => {
+    setAnnouncementEvent(event);
+    setAnnouncementTitle("Event update");
+    setAnnouncementMessage("");
+    setAnnouncementError(null);
+    setAnnouncementSuccess(null);
+  };
+
+  const closeAnnouncement = () => {
+    if (sendingAnnouncement) return;
+    setAnnouncementEvent(null);
+    setAnnouncementError(null);
+    setAnnouncementSuccess(null);
+  };
+
+  const handleAnnouncementSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!announcementEvent || sendingAnnouncement || announcementSuccess) return;
+    setSendingAnnouncement(true);
+    setAnnouncementError(null);
+    const result = await publishEventAnnouncementAction(
+      announcementEvent.id,
+      announcementTitle,
+      announcementMessage,
+    );
+    setSendingAnnouncement(false);
+    if (result.error) {
+      setAnnouncementError(result.error);
+      return;
+    }
+    setAnnouncementSuccess(
+      result.recipientCount > 0
+        ? `Announcement sent to ${result.recipientCount.toLocaleString("en-PH")} registered participant(s).`
+        : "Announcement saved. There are no active registrations to notify yet.",
+    );
+    router.refresh();
+  };
+
   return <div className={styles.page}>
     <div className={styles.header}><div>{!embedded ? <h1 className={styles.title}>Events</h1> : null}<p className={styles.description}>Create rides, set slots, and manage sign ups.</p></div>
       <button type="button" className={styles.addButton} onClick={openAdd}><PlusIcon size={16} />New event</button>
@@ -171,6 +215,7 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
         <td className={styles.td}>{event.price > 0 ? formatPeso(event.price) : "Free"}{event.early_bird_enabled ? <small className={styles.entryEarlyBird}>Early bird configured</small> : null}</td>
         <td className={styles.td}><span className={`${styles.badge} ${styles[STATUS_BADGE_CLASS[event.status]]}`}>{event.status === "cancelled" ? "closed" : event.status}</span></td>
         <td className={styles.td}><div className={styles.actions}><RecordPreviewButton kind="event" record={event} />
+          <button type="button" className={styles.announceButton} onClick={() => openAnnouncement(event)} disabled={event.status !== "published"} aria-label={`Send announcement for ${event.title}`} title={event.status === "published" ? "Send event announcement" : "Publish this event before sending announcements"}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 11 18-5-5 17-4-7-9-5Z"/><path d="m12 16 4-8"/></svg></button>
           <button type="button" onClick={() => openEdit(event)} aria-label={`Edit ${event.title}`} className={`${styles.iconButton} ${styles.editButton}`}><PencilIcon size={16} /></button>
           <button type="button" onClick={() => setPendingDelete(event)} aria-label={`Delete ${event.title}`} className={`${styles.iconButton} ${styles.dangerButton}`}><TrashIcon size={16} /></button>
         </div></td>
@@ -228,6 +273,16 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
         {formError ? <p className={styles.error}>{formError}</p> : null}
         <div className={styles.modalActions}><button type="button" className={styles.cancelButton} onClick={closeModal}>Cancel</button><button type="submit" className={styles.saveButton} disabled={saving}>{saving ? "Saving…" : "Save Event"}</button></div>
       </form>
+    </div></div> : null}
+    {announcementEvent ? <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="announcement-title"><div className={styles.modal}>
+      <div className={styles.modalHeader}><div><h2 className={styles.modalTitle} id="announcement-title">Send event announcement</h2><p className={styles.modalDescription}>{announcementEvent.title} · Delivered as an in-app notification to customers with an active registration. The update will also appear in My Events.</p></div><button type="button" className={styles.modalClose} onClick={closeAnnouncement} disabled={sendingAnnouncement} aria-label="Close announcement dialog"><CloseIcon size={20} /></button></div>
+      {announcementSuccess ? <><p className={styles.success} role="status">{announcementSuccess}</p><div className={styles.modalActions}><button type="button" className={styles.saveButton} onClick={closeAnnouncement}>Done</button></div></> : <form className={styles.form} onSubmit={handleAnnouncementSubmit}>
+        <label className={styles.label}><span>Announcement title</span><input className={styles.input} value={announcementTitle} onChange={(event) => setAnnouncementTitle(event.target.value)} maxLength={120} minLength={3} required /></label>
+        <label className={styles.label}><span>Message for participants</span><textarea className={styles.textarea} value={announcementMessage} onChange={(event) => setAnnouncementMessage(event.target.value)} rows={5} maxLength={2000} minLength={5} placeholder="Share schedule changes, venue information, race-day instructions, or other important updates." required /></label>
+        <p className={styles.earlyBirdHint}>Registered participants will see this in their notification bell and in the event section of My Events.</p>
+        {announcementError ? <p className={styles.error} role="alert">{announcementError}</p> : null}
+        <div className={styles.modalActions}><button type="button" className={styles.cancelButton} onClick={closeAnnouncement} disabled={sendingAnnouncement}>Cancel</button><button type="submit" className={styles.saveButton} disabled={sendingAnnouncement || announcementTitle.trim().length < 3 || announcementMessage.trim().length < 5}>{sendingAnnouncement ? "Sending…" : "Send announcement"}</button></div>
+      </form>}
     </div></div> : null}
     {pendingDelete ? <div className={styles.overlay} role="dialog" aria-modal="true"><div className={styles.modal}>
       <h2 className={styles.modalTitle}>Delete {pendingDelete.title}?</h2><p className={styles.modalDescription}>This removes the event from the public site and deletes its rider sign ups. Refunds must be issued in GCash separately.</p>
