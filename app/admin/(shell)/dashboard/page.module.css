@@ -15,7 +15,7 @@
 
 .eyebrow {
   margin: 0 0 7px;
-  color: #9a7610;
+  color: #805f00;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.45px;
@@ -92,7 +92,7 @@
 .sectionHeading {
   margin: 0;
   color: #1f2937;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 750;
   line-height: 1.35;
   letter-spacing: -0.35px;
@@ -110,7 +110,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: 7px;
-  color: #9a7610;
+  color: #805f00;
   font-size: 11px;
   font-weight: 700;
   text-decoration: none;
@@ -132,13 +132,14 @@
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 142px;
+  min-height: 148px;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  padding: 18px 19px 17px;
+  padding: 19px 20px 18px;
   border: 1px solid #e8e1c7;
-  border-radius: 14px;
+  border-top: 3px solid #e5c034;
+  border-radius: 16px;
   background: #fff;
   box-shadow: 0 3px 12px #1f293708;
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
@@ -148,13 +149,23 @@
 .salesCard:hover {
   transform: translateY(-2px);
   border-color: #e5d79c;
-  box-shadow: 0 8px 20px #1f29370d;
+  box-shadow: 0 10px 24px #1f293712;
+}
+
+.card:focus-visible,
+.salesCard:focus-visible,
+.textLink:focus-visible,
+.attentionCount:focus-visible,
+.manageButton:focus-visible {
+  outline: 3px solid #9a7610;
+  outline-offset: 3px;
 }
 
 .salesCard {
-  border-color: #e5c034;
-  background: #e5c034;
-  box-shadow: 0 4px 14px #e5c0341a;
+  border-color: #d7ae24;
+  border-top-color: #9a7610;
+  background: linear-gradient(135deg, #f0d15c 0%, #e5c034 100%);
+  box-shadow: 0 7px 20px #c49d1624;
 }
 
 .salesCard::after {
@@ -163,7 +174,7 @@
   bottom: -72px;
   width: 190px;
   height: 190px;
-  border: 1px solid #ffffff15;
+  border: 1px solid #1f293715;
   border-radius: 50%;
   content: "";
   pointer-events: none;
@@ -185,7 +196,7 @@
 }
 
 .salesCard .cardLabel {
-  color: #6b5500;
+  color: #4f3d00;
 }
 
 .cardIcon {
@@ -198,20 +209,20 @@
   border: 1px solid #e8e1c7;
   border-radius: 11px;
   background: #fffaf0;
-  color: #9a7610;
+  color: #805f00;
 }
 
 .salesCard .cardIcon {
-  border-color: #ffffff22;
-  background: #ffffff12;
-  color: #f2d66e;
+  border-color: #dfb52f;
+  background: #fff0ad;
+  color: #5a4500;
 }
 
 .cardValue {
   margin: 12px 0 0;
   overflow: hidden;
   color: #1f2937;
-  font-size: 29px;
+  font-size: 30px;
   font-weight: 750;
   line-height: 1.08;
   letter-spacing: -1px;
@@ -220,19 +231,21 @@
 }
 
 .salesCard .cardValue {
-  color: #fff;
+  color: #1f2937;
+  font-variant-numeric: tabular-nums;
 }
 
 .cardFoot {
   display: block;
   margin-top: 8px;
-  color: #9ca3af;
+  color: #64748b;
   font-size: 10px;
   line-height: 1.4;
 }
 
 .salesCard .cardFoot {
-  color: #6b5500;
+  color: #4f3d00;
+  font-weight: 600;
 }
 
 .errorCard {
@@ -268,9 +281,9 @@
   min-width: 0;
   padding: 20px 21px;
   border: 1px solid #e8e1c7;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fff;
-  box-shadow: 0 3px 12px #1f293706;
+  box-shadow: 0 4px 16px #1f293709;
 }
 
 .operationHeader {
@@ -283,7 +296,7 @@
 .panelEyebrow {
   display: inline-block;
   margin-bottom: 6px;
-  color: #9a7610;
+  color: #805f00;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -355,7 +368,7 @@
 }
 
 .attentionCopy small {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 10px;
   line-height: 1.35;
 }
@@ -380,7 +393,7 @@
 }
 
 .attentionCount span {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
   font-weight: 600;
 }
@@ -441,7 +454,7 @@
 }
 
 .capacityNumbers span {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 10px;
 }
 
@@ -467,7 +480,7 @@
 
 .capacityCaption {
   margin: 7px 0 0;
-  color: #9ca3af;
+  color: #64748b;
   font-size: 10px;
   line-height: 1.4;
 }
@@ -496,7 +509,7 @@
   justify-content: center;
   border-radius: 10px;
   background: #fff4cc;
-  color: #9a7610;
+  color: #805f00;
   font-size: 20px;
 }
 
