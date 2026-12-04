@@ -22,6 +22,30 @@ alter table public.shop_settings
 alter table public.chat_conversations
   add column if not exists away_reply_period text;
 
+alter table public.chat_messages
+  add column if not exists is_automated boolean not null default false;
+
+create or replace function public.lnr_chat_message_json(m public.chat_messages)
+returns jsonb
+language sql
+stable
+set search_path=public,pg_temp
+as $
+  select jsonb_build_object(
+    'id',m.id::text,
+    'sender_role',m.sender_role,
+    'body',m.body,
+    'created_at',m.created_at,
+    'client_id',m.client_id,
+    'automated',m.is_automated,
+    'image',(
+      select jsonb_build_object('id',a.id,'name',a.file_name,'mime_type',a.mime_type,'byte_size',a.byte_size)
+      from public.chat_attachments a
+      where a.id=m.attachment_id and a.ready and not a.discarded
+    )
+  );
+$;
+
 create or replace function public.lnr_set_chat_away_message_settings(
   p_admin uuid,
   p_enabled boolean,
@@ -137,11 +161,11 @@ begin
   end if;
 
   insert into public.chat_messages(
-    conversation_id, sender_user_id, sender_role, body, client_id, created_at
+    conversation_id, sender_user_id, sender_role, body, client_id, created_at, is_automated
   )
   values (
     p_conversation, null, 'admin', btrim(setting_row.away_message),
-    gen_random_uuid(), clock_timestamp()
+    gen_random_uuid(), clock_timestamp(), true
   )
   returning id, created_at into away_id, away_created_at;
 
@@ -251,12 +275,14 @@ $$;
 
 revoke all on function public.lnr_set_chat_away_message_settings(uuid,boolean,text,time without time zone,time without time zone),
   public.lnr_chat_maybe_send_away_reply(uuid),
-  public.lnr_chat_send_with_image(uuid,boolean,uuid,text,uuid,uuid)
+  public.lnr_chat_send_with_image(uuid,boolean,uuid,text,uuid,uuid),
+  public.lnr_chat_message_json(public.chat_messages)
 from public,anon,authenticated;
 
 grant execute on function public.lnr_set_chat_away_message_settings(uuid,boolean,text,time without time zone,time without time zone),
   public.lnr_chat_maybe_send_away_reply(uuid),
-  public.lnr_chat_send_with_image(uuid,boolean,uuid,text,uuid,uuid)
+  public.lnr_chat_send_with_image(uuid,boolean,uuid,text,uuid,uuid),
+  public.lnr_chat_message_json(public.chat_messages)
 to service_role;
 
 commit;
