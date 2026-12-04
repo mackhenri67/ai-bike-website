@@ -67,7 +67,7 @@ export default function ChatThread({ chat, role, name }: { chat: ChatModel; role
       {!chat.loaded && !chat.error ? <p className={styles.empty}>Loading messages…</p> : null}
       {chat.loaded && !messages.length ? <p className={styles.empty}>{role === "customer" ? "Have a question about a product, order or event? Send the shop a message here." : "This customer has not sent a message yet."}</p> : null}
       {messages.map(message => <article key={message.id} className={`${styles.message} ${message.sender_role === role ? styles.own : styles.incoming}`}>
-        <span className={styles.sender}>{message.sender_role === role ? "You" : name}</span>
+        <span className={styles.sender}>{message.automated && role === "admin" ? "Automatic away reply" : message.sender_role === role ? "You" : name}</span>
         {message.image?<MessageImage id={message.image.id} role={role} onLoad={()=>{if(nearBottom.current&&scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;}}/>:null}
         {message.body?<p>{message.body}</p>:null}
         <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
