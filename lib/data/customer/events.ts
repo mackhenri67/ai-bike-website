@@ -3,7 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import { paymentProofUrl } from "@/lib/storage/proofs";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import type { EventRegistrationRow, EventRow, QueryResult } from "@/lib/data/types";
+import type { EventAnnouncementRow, EventRegistrationRow, EventRow, QueryResult } from "@/lib/data/types";
 import { missingServiceRoleMessage, toFriendlyDbError } from "@/lib/data/admin/errors";
 
 const EVENT_SELECT = `id, event_code, slug, title, category, description, event_date, end_date, location, banner_image_url, price, registration_categories, early_bird_enabled, early_bird_registration_limit, early_bird_deadline, early_bird_registrations_used, capacity, slots_booked, organizer, status, created_at, updated_at`;
@@ -39,6 +39,22 @@ export async function listMyEventRegistrations(customerId: string): Promise<Quer
   const { data, error } = await supabase.from("event_registrations").select(REGISTRATION_SELECT).eq("customer_id", customerId).order("created_at", { ascending: false });
   if (error) return { data: null, error: toFriendlyDbError(error) };
   return { data: await Promise.all(((data as unknown as EventRegistrationRow[]) ?? []).map(signedRegistration)), error: null };
+}
+
+export async function listEventAnnouncements(eventIds: string[]): Promise<QueryResult<EventAnnouncementRow[]>> {
+  const uniqueIds = [...new Set(eventIds.filter((id) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  ))];
+  if (!uniqueIds.length) return { data: [], error: null };
+  const admin = getAdminClient();
+  if (!admin) return { data: [], error: null };
+  const { data, error } = await admin
+    .from("event_announcements")
+    .select("id,event_id,title,message,created_at")
+    .in("event_id", uniqueIds)
+    .order("created_at", { ascending: false });
+  if (error) return { data: [], error: toFriendlyDbError(error) };
+  return { data: (data as EventAnnouncementRow[]) ?? [], error: null };
 }
 export const ACTIVE_EVENT_REGISTRATION_MESSAGE = "You already have an active registration for this event. Open My Events to view or cancel your ticket before signing up again.";
 export type ActiveEventRegistration = { registrationCode: string; paymentStatus: string };
