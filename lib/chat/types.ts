@@ -19,6 +19,7 @@ export type ChatConversation = {
   customer_email: string | null;
   last_message: string;
   last_sender: "customer" | "admin";
+  last_automated?: boolean;
   last_message_at: string;
   unread_count: number;
 };
