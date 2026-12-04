@@ -123,7 +123,7 @@
 
 .optionActive {
   background: #fff4cc;
-  color: #5d7042;
+  color: #8a6a00;
   font-weight: 750;
 }
 
@@ -436,7 +436,7 @@
 .iconButton[aria-pressed="true"] {
   border-color: #e5d79c;
   background: #fff4cc;
-  color: #52683c;
+  color: #8a6a00;
 }
 
 .primaryButton {
