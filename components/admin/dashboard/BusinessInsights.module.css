@@ -199,8 +199,7 @@
   white-space: nowrap;
 }
 
-.subsection,
-.restockSection {
+.subsection {
   margin-top: 14px;
   padding-top: 13px;
   border-top: 1px solid #edf0ea;
@@ -253,139 +252,6 @@
   margin-left: 3px;
   color: #39483a;
   font-weight: 750;
-}
-
-.inventoryStats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.inventoryStat {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 11px;
-  padding: 13px;
-  border: 1px solid #f0e7d2;
-  border-radius: 11px;
-  background: #fdfaf2;
-}
-
-.inventoryStat + .inventoryStat {
-  border-color: #edf0e9;
-  background: #fafbf8;
-}
-
-.inventoryIcon,
-.inventoryIconMuted {
-  display: inline-flex;
-  width: 31px;
-  height: 31px;
-  flex: 0 0 31px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9px;
-  background: #f6edcf;
-  color: #94782d;
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.inventoryIconMuted {
-  background: #eef1eb;
-  color: #76816e;
-}
-
-.inventoryStat > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.inventoryStat strong {
-  color: #2e3b30;
-  font-size: 22px;
-  font-weight: 750;
-  line-height: 1.05;
-}
-
-.inventoryStat > div > span {
-  color: #858f80;
-  font-size: 10px;
-}
-
-.restockSection {
-  margin-top: 15px;
-}
-
-.restockList {
-  margin-top: 7px;
-}
-
-.restockItem {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 0;
-  border-top: 1px solid #f0f2ed;
-}
-
-.restockAlert {
-  display: inline-flex;
-  width: 23px;
-  height: 23px;
-  flex: 0 0 23px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  background: #fbf2dc;
-  color: #a17d2e;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.restockCopy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.restockCopy strong {
-  overflow: hidden;
-  color: #3f4c40;
-  font-size: 10px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.restockCopy small {
-  color: #929a8f;
-  font-size: 9px;
-  line-height: 1.4;
-}
-
-.restockLabel {
-  flex-shrink: 0;
-  color: #9a7a31;
-  font-size: 9px;
-  font-weight: 750;
-}
-
-.positive,
-.empty {
-  margin: 10px 0 0;
-  color: #788473;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.positive {
-  color: #65764a;
 }
 
 .note,
