@@ -123,6 +123,35 @@ export default async function AdminDashboardPage() {
         </div>
       </header>
 
+      <RevenueAnalytics
+        dailyData={dailyRevenue.data ?? []}
+        weeklyData={weeklyRevenue.data ?? []}
+        monthlyData={monthlyRevenue.data ?? []}
+        error={
+          dailyRevenue.error ??
+          weeklyRevenue.error ??
+          monthlyRevenue.error ??
+          undefined
+        }
+        comparison={revenueComparisons.data}
+        comparisonError={revenueComparisons.error}
+      />
+
+      <BusinessRecommendations data={businessInsights} />
+
+      <BusinessInsights data={businessInsights} />
+
+      <section className={styles.operationsSection} aria-label="Operational overview">
+        <div className={styles.sectionHeadingRow}>
+          <div>
+            <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
+            <h2 className={styles.sectionHeading}>Operations</h2>
+            <p className={styles.sectionDescription}>
+              Outstanding follow-ups and upcoming event capacity.
+            </p>
+          </div>
+        </div>
+
       <section className={styles.overviewSection} aria-label="Business overview">
         <div className={styles.sectionHeadingRow}>
           <div>
@@ -140,27 +169,34 @@ export default async function AdminDashboardPage() {
           {statsCards.length > 0 ? (
             <>
               <NewOrdersStatCard initialCount={stats?.newOrders ?? 0} />
-              {statsCards.map((stat) => (
-                <article
-                  key={stat.label}
-                  className={stat.icon === "sales" ? styles.salesCard : styles.card}
-                >
-                  <div className={styles.cardTop}>
-                    <p className={styles.cardLabel}>{stat.label}</p>
-                    <span className={styles.cardIcon}>
-                      <StatIcon name={stat.icon} />
+              {statsCards.map((stat) => {
+                const cardClass = stat.icon === "sales" ? styles.salesCard : styles.card;
+                const content = (
+                  <>
+                    <div className={styles.cardTop}>
+                      <p className={styles.cardLabel}>{stat.label}</p>
+                      <span className={styles.cardIcon}>
+                        <StatIcon name={stat.icon} />
+                      </span>
+                    </div>
+                    <p className={styles.cardValue}>{stat.value}</p>
+                    <span className={styles.cardFoot}>
+                      {stat.icon === "processing"
+                        ? "Orders being prepared"
+                        : stat.icon === "inventory"
+                          ? "Products below stock threshold"
+                          : "Recorded sales today"}
                     </span>
-                  </div>
-                  <p className={styles.cardValue}>{stat.value}</p>
-                  <span className={styles.cardFoot}>
-                    {stat.icon === "processing"
-                      ? "Orders being prepared"
-                      : stat.icon === "inventory"
-                        ? "Products below stock threshold"
-                        : "Recorded sales today"}
-                  </span>
-                </article>
-              ))}
+                  </>
+                );
+                if (stat.icon === "processing") {
+                  return <Link key={stat.label} href="/admin/orders?tab=shipping" className={cardClass} aria-label="View shipping orders">{content}</Link>;
+                }
+                if (stat.icon === "inventory") {
+                  return <Link key={stat.label} href="/admin/products" className={cardClass} aria-label="View all products">{content}</Link>;
+                }
+                return <article key={stat.label} className={cardClass}>{content}</article>;
+              })}
             </>
           ) : (
             <article className={styles.errorCard}>
@@ -170,17 +206,6 @@ export default async function AdminDashboardPage() {
           )}
         </div>
       </section>
-
-      <section className={styles.operationsSection} aria-label="Operational overview">
-        <div className={styles.sectionHeadingRow}>
-          <div>
-            <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
-            <h2 className={styles.sectionHeading}>Operations</h2>
-            <p className={styles.sectionDescription}>
-              Outstanding follow-ups and upcoming event capacity.
-            </p>
-          </div>
-        </div>
 
         <div className={styles.operationsGrid}>
           <article className={styles.operationCard}>
@@ -225,24 +250,6 @@ export default async function AdminDashboardPage() {
           <UpcomingEventCapacity data={businessInsights} />
         </div>
       </section>
-
-      <BusinessRecommendations data={businessInsights} />
-
-      <RevenueAnalytics
-        dailyData={dailyRevenue.data ?? []}
-        weeklyData={weeklyRevenue.data ?? []}
-        monthlyData={monthlyRevenue.data ?? []}
-        error={
-          dailyRevenue.error ??
-          weeklyRevenue.error ??
-          monthlyRevenue.error ??
-          undefined
-        }
-        comparison={revenueComparisons.data}
-        comparisonError={revenueComparisons.error}
-      />
-
-      <BusinessInsights data={businessInsights} />
     </section>
   );
 }

@@ -17,7 +17,7 @@ export default function NewOrdersStatCard({
 
   return (
     <Link
-      href="/admin/orders"
+      href="/admin/orders?tab=pending"
       className={styles.card}
       aria-label="View new orders"
     >
