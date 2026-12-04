@@ -75,6 +75,7 @@ export type EventRow = {
   registration_categories: EventRegistrationCategory[]; early_bird_enabled?: boolean; early_bird_registration_limit?: number | null; early_bird_deadline?: string | null; early_bird_registrations_used?: number; capacity: number; slots_booked: number; organizer: string | null;
   status: EventStatus; created_at: string; updated_at: string;
 };
+export type EventAnnouncementRow = { id:string; event_id:string; title:string; message:string; created_at:string };
 export type RegistrationPaymentStatus = "pending" | "paid" | "failed" | "refunded" | "rejected";
 export type RegistrationStatus = "registered" | "cancelled";
 export type EventRegistrationRow = {
