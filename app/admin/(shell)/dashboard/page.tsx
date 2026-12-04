@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import RevenueAnalytics from "@/components/admin/dashboard/RevenueAnalytics";
 import NewOrdersStatCard from "@/components/admin/dashboard/NewOrdersStatCard";
-import BusinessInsights from "@/components/admin/dashboard/BusinessInsights";
+import BusinessInsights, { BusinessRecommendations } from "@/components/admin/dashboard/BusinessInsights";
 import {
   getDashboardStats,
   getRevenueSeries,
@@ -197,27 +197,13 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
-      <RevenueAnalytics
-        dailyData={dailyRevenue.data ?? []}
-        weeklyData={weeklyRevenue.data ?? []}
-        monthlyData={monthlyRevenue.data ?? []}
-        error={
-          dailyRevenue.error ??
-          weeklyRevenue.error ??
-          monthlyRevenue.error ??
-          undefined
-        }
-        comparison={revenueComparisons.data}
-        comparisonError={revenueComparisons.error}
-      />
-
       <section className={styles.operationsSection} aria-label="Operational overview">
         <div className={styles.sectionHeadingRow}>
           <div>
             <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
             <h2 className={styles.sectionHeading}>Operations</h2>
             <p className={styles.sectionDescription}>
-              A quick look at items that may need your attention.
+              Current operational follow-ups and the next scheduled event.
             </p>
           </div>
         </div>
@@ -229,7 +215,7 @@ export default async function AdminDashboardPage() {
                 <span className={styles.panelEyebrow}>PRIORITY CHECK</span>
                 <h3 className={styles.panelTitle}>Needs attention</h3>
                 <p className={styles.panelMeta}>
-                  Follow up on pending tasks and inventory.
+                  Outstanding items that may need admin action.
                 </p>
               </div>
               <span className={styles.headerIcon} aria-hidden="true">
@@ -326,6 +312,22 @@ export default async function AdminDashboardPage() {
           </article>
         </div>
       </section>
+
+      <BusinessRecommendations data={businessInsights} />
+
+            <RevenueAnalytics
+              dailyData={dailyRevenue.data ?? []}
+              weeklyData={weeklyRevenue.data ?? []}
+              monthlyData={monthlyRevenue.data ?? []}
+              error={
+                dailyRevenue.error ??
+                weeklyRevenue.error ??
+                monthlyRevenue.error ??
+                undefined
+              }
+              comparison={revenueComparisons.data}
+              comparisonError={revenueComparisons.error}
+            />
 
       <BusinessInsights data={businessInsights} />
     </section>
