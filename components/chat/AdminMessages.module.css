@@ -21,3 +21,56 @@
 
 .title{margin:0}.subtitle{margin:8px 0 28px;font-size:13px;color:#7a827c}.inbox{height:calc(100dvh - 260px);min-height:500px;border-color:#e1e6dd;border-radius:14px;box-shadow:0 2px 8px #27321c03;grid-template-columns:300px minmax(0,1fr)}.listPane{background:#fff;border-color:#e7ebe3}.search{padding:18px 16px;border-color:#e9ede7}.search input{background:#f8faf6;border-color:#e0e6d9;border-radius:8px}.search button{border-radius:7px;color:#59664d}.listItem{padding:19px 16px;border-color:#eef1ea;gap:12px}.listItem.active{background:#f4f4e7;border-left:3px solid #ccb650;padding-left:13px}.avatar{background:#edf1e7;color:#657551;border-radius:11px}.preview strong{font-size:12px;font-weight:600}.preview>span{font-size:11px}.unread{background:#dccc83;border-radius:6px}.threadHeader{padding:20px 24px;border-color:#e7ebe3;background:#fff}.threadHeader h2{font-size:14px;font-weight:600}.threadHeader p{font-size:11px}.welcome{background:#fafbf8;color:#899080}.welcome h2{font-size:20px;font-weight:550}.confirmDialog{border:1px solid #e2e7dc;border-radius:16px}.confirmActions button{font-size:12px;min-height:38px}.deleteIconButton{border-color:#f0ded8;background:#fdf8f6;color:#b36750}
 @media(max-width:850px){.inbox{grid-template-columns:250px minmax(0,1fr)}}@media(max-width:700px){.inbox{display:flex;height:calc(100dvh - 245px);min-height:440px}.threadHeader{padding:16px}}
+
+
+/* Away-message controls live beside the Messages inbox heading. */
+.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}
+.heading .subtitle{margin-bottom:0}
+.awayButton{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:0 12px;border:1px solid #e0e5d9;border-radius:9px;background:#fff;color:#46523f;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px #27321c08}
+.awayButton:hover{background:#fafbf7;border-color:#cfd8c6}
+.awayDot{width:8px;height:8px;border-radius:50%;background:#a6aaa1;flex:0 0 8px}
+.awayDotOn{background:#4f9b68;box-shadow:0 0 0 3px #4f9b6818}
+.awayStatus{padding:3px 7px;border-radius:5px;background:#f1f2ef;color:#73786f;font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.03em}
+.awayStatusOn{background:#eaf5ed;color:#35754a}
+.awayDialog{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 32px));max-width:560px;max-height:calc(100dvh - 32px);overflow:auto;padding:0;border:1px solid #e0e6da;border-radius:16px;background:#fff;color:#263024;box-shadow:0 20px 70px #0003}
+.awayDialog::backdrop{background:#18201670;backdrop-filter:blur(2px)}
+.awayDialogHeader{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 24px 18px;border-bottom:1px solid #edf0e9}
+.awayDialogHeader h2{margin:0;color:#263024;font-size:17px;font-weight:700}
+.awayDialogHeader p{margin:6px 0 0;color:#7b8474;font-size:12px;line-height:1.5}
+.awayClose{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border:1px solid #e6e9e2;border-radius:8px;background:#fff;color:#626b5e;font-size:22px;line-height:1;cursor:pointer}
+.awayForm{padding:20px 24px 24px}
+.awayToggle{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;padding:14px 15px;border:1px solid #e5eadf;border-radius:10px;background:#f8faf5;cursor:pointer}
+.awayToggle>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.awayToggle strong{color:#344335;font-size:12px;font-weight:700}
+.awayToggle small{color:#899286;font-size:11px;line-height:1.5}
+.awayToggle input{width:18px;height:18px;flex:0 0 18px;accent-color:#718650}
+.awayField{display:flex;flex-direction:column;gap:7px;min-width:0;margin-bottom:18px}
+.awayField>label{color:#53604c;font-size:12px;font-weight:650}
+.awayField textarea,.awayField input{width:100%;box-sizing:border-box;border:1px solid #dfe4dc;border-radius:8px;background:#fff;color:#263024;font:inherit;font-size:13px;outline:none}
+.awayField textarea{min-height:112px;padding:11px 13px;line-height:1.55;resize:vertical}
+.awayField input{height:40px;padding:0 12px}
+.awayField textarea:focus,.awayField input:focus{border-color:#9ba98a;box-shadow:0 0 0 3px #9ba98a24}
+.awayField textarea:disabled,.awayField input:disabled{background:#f8f9f7;cursor:not-allowed}
+.awayField>small{color:#899286;font-size:10px;line-height:1.5}
+.awayTimes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.awayNote{margin:0 0 20px;color:#818a7b;font-size:11px;line-height:1.65}
+.awayActions{display:flex;justify-content:flex-end;gap:9px;padding-top:16px;border-top:1px solid #edf0e9}
+.awayActions button{min-height:38px;padding:0 15px;border-radius:8px;font-size:12px;font-weight:650;cursor:pointer}
+.awayCancel{border:1px solid #dfe4dc;background:#fff;color:#5d6758}
+.awaySave{border:1px solid #e3c248;background:#edcd58;color:#242b22}
+.awaySave:hover:not(:disabled){background:#dfbd42}
+.awayActions button:disabled{opacity:.55;cursor:wait}
+.awayError,.awaySuccess{margin:16px 24px 0;padding:11px 13px;border-radius:8px;font-size:12px;line-height:1.5}
+.awayError{border:1px solid #f2d0d0;background:#fff5f5;color:#a32727}
+.awaySuccess{border:1px solid #cde5d1;background:#f1faf2;color:#34734a}
+@media(max-width:700px){
+ .heading{align-items:center}
+ .awayButton{min-height:38px;padding:0 9px}
+ .awayDialogHeader{padding:18px 18px 15px}
+ .awayForm{padding:17px 18px 19px}
+ .awayError,.awaySuccess{margin-left:18px;margin-right:18px}
+}
+@media(max-width:440px){
+ .heading{align-items:flex-start;flex-direction:column}
+ .awayTimes{grid-template-columns:1fr;gap:0}
+}
