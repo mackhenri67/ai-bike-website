@@ -1,6 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { ChatConversation, ChatInbox } from "@/lib/chat/types";
+import type { ChatAwaySettings } from "@/lib/data/admin/chat-away";
+import { saveChatAwaySettings } from "@/app/admin/(shell)/messages/away-message-actions";
 import ChatThread from "./ChatThread";
 import ChatIcon from "./ChatIcon";
 import { Trash2Icon as TrashIcon } from "@/components/admin/icons";
@@ -19,8 +21,20 @@ function Conversation({ conversation, back, remove }: { conversation: ChatConver
     <ChatThread chat={chat} role="admin" name={conversation.customer_name}/>
   </div>;
 }
-export default function AdminMessages() {
+export default function AdminMessages({
+  initialAwaySettings,
+  awaySettingsError,
+}: {
+  initialAwaySettings: ChatAwaySettings;
+  awaySettingsError: string | null;
+}) {
   const [search, setSearch] = useState("");
+  const [awayEnabled, setAwayEnabled] = useState(initialAwaySettings.enabled);
+  const [awayState, awayFormAction, awaySaving] = useActionState(saveChatAwaySettings, {
+    saved: false,
+    error: null,
+  });
+  const awayDialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [inbox, setInbox] = useState<ChatInbox & { query: string }>({ conversations: [], has_more: false, unread_count: 0, query: "" });
   const [selected, setSelected] = useState<ChatConversation | null>(null);
@@ -94,7 +108,23 @@ export default function AdminMessages() {
     finally { setLoadingMore(false); }
   };
   return <section className={styles.page}>
-    <h1 className={styles.title}>Messages</h1>{notice?<p role="status">{notice}</p>:null}<p className={styles.subtitle}>Read customer questions and reply as LNR Cycle Center.</p>
+    <div className={styles.heading}>
+      <div>
+        <h1 className={styles.title}>Messages</h1>
+        <p className={styles.subtitle}>Read customer questions and reply as LNR Cycle Center.</p>
+      </div>
+      <button
+        type="button"
+        className={styles.awayButton}
+        onClick={() => awayDialog.current?.showModal()}
+        aria-label={`Configure away message. Automatic away replies are ${awayEnabled ? "on" : "off"}.`}
+      >
+        <span className={`${styles.awayDot} ${awayEnabled ? styles.awayDotOn : ""}`} aria-hidden="true" />
+        <span>Away message</span>
+        <span className={`${styles.awayStatus} ${awayEnabled ? styles.awayStatusOn : ""}`}>{awayEnabled ? "On" : "Off"}</span>
+      </button>
+    </div>
+    {notice?<p role="status">{notice}</p>:null}
     {error ? <p className={styles.error} role="status">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></p> : null}
     <div className={`${styles.inbox} ${selected ? styles.selected : ""}`}>
       <aside className={styles.listPane} aria-label="Customer conversations">
@@ -119,5 +149,73 @@ export default function AdminMessages() {
     {deleteError?<p role="alert" className={styles.error}>{deleteError}</p>:null}
     <div className={styles.confirmActions}><button type="button" autoFocus disabled={deletingBusy} onClick={()=>setDeleting(null)}>Keep conversation</button><button type="button" disabled={deletingBusy} className={styles.deleteButton} onClick={()=>void removeConversation()}>{deletingBusy?"Deleting…":"Delete conversation"}</button></div>
    </dialog>:null}
+    <dialog
+      ref={awayDialog}
+      className={styles.awayDialog}
+      aria-labelledby="away-message-title"
+      onCancel={() => awayDialog.current?.close()}
+    >
+      <div className={styles.awayDialogHeader}>
+        <div>
+          <h2 id="away-message-title">Away message</h2>
+          <p>Automatically reply to customers when the shop is away.</p>
+        </div>
+        <button
+          type="button"
+          className={styles.awayClose}
+          onClick={() => awayDialog.current?.close()}
+          aria-label="Close away message settings"
+        >×</button>
+      </div>
+      {awaySettingsError ? <p className={styles.awayError} role="alert">{awaySettingsError}</p> : null}
+      {awayState.error ? <p className={styles.awayError} role="alert">{awayState.error}</p> : null}
+      {awayState.saved ? <p className={styles.awaySuccess} role="status">Away message settings saved.</p> : null}
+      <form action={awayFormAction} className={styles.awayForm}>
+        <label className={styles.awayToggle}>
+          <span>
+            <strong>Send automatic away replies</strong>
+            <small>When enabled, customers receive this message during the hours below.</small>
+          </span>
+          <input
+            type="checkbox"
+            name="enabled"
+            checked={awayEnabled}
+            onChange={event => setAwayEnabled(event.target.checked)}
+            disabled={awaySaving}
+          />
+        </label>
+        <div className={styles.awayField}>
+          <label htmlFor="away-message">Message customers will receive</label>
+          <textarea
+            id="away-message"
+            name="message"
+            rows={4}
+            maxLength={1000}
+            defaultValue={initialAwaySettings.message}
+            placeholder="Thanks for contacting LNR Cycle Center. We are currently away..."
+            disabled={awaySaving}
+          />
+          <small>Up to 1000 characters. This reply is sent automatically when a customer messages during your away hours.</small>
+        </div>
+        <div className={styles.awayTimes}>
+          <div className={styles.awayField}>
+            <label htmlFor="away-start-time">Start time</label>
+            <input id="away-start-time" name="start_time" type="time" defaultValue={initialAwaySettings.startTime} required disabled={awaySaving}/>
+          </div>
+          <div className={styles.awayField}>
+            <label htmlFor="away-end-time">End time</label>
+            <input id="away-end-time" name="end_time" type="time" defaultValue={initialAwaySettings.endTime} required disabled={awaySaving}/>
+          </div>
+        </div>
+        <p className={styles.awayNote}>
+          Philippine time (Asia/Manila). Overnight schedules are supported—for example, 6:00 PM to 8:00 AM.
+          The start time is included and the end time is not. Only one automatic reply is sent per conversation in each scheduled away window.
+        </p>
+        <div className={styles.awayActions}>
+          <button type="button" className={styles.awayCancel} onClick={() => awayDialog.current?.close()} disabled={awaySaving}>Cancel</button>
+          <button type="submit" className={styles.awaySave} disabled={awaySaving}>{awaySaving ? "Saving…" : "Save changes"}</button>
+        </div>
+      </form>
+    </dialog>
   </section>;
 }
