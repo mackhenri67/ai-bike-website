@@ -37,8 +37,8 @@ export default function AdminMessages({
   });
   const awayDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (awayState.saved) setAwaySavedEnabled(awayEnabled);
-  }, [awayState.saved, awayEnabled]);
+    if (awayState.saved && typeof awayState.enabled === "boolean") setAwaySavedEnabled(awayState.enabled);
+  }, [awayState.saved, awayState.enabled]);
   const [query, setQuery] = useState("");
   const [inbox, setInbox] = useState<ChatInbox & { query: string }>({ conversations: [], has_more: false, unread_count: 0, query: "" });
   const [selected, setSelected] = useState<ChatConversation | null>(null);
@@ -121,7 +121,7 @@ export default function AdminMessages({
         type="button"
         className={styles.awayButton}
         onClick={() => awayDialog.current?.showModal()}
-        aria-label={`Configure away message. Automatic away replies are ${awayEnabled ? "on" : "off"}.`}
+        aria-label={`Configure away message. Automatic away replies are ${awaySavedEnabled ? "on" : "off"}.`}
       >
         <span className={`${styles.awayDot} ${awaySavedEnabled ? styles.awayDotOn : ""}`} aria-hidden="true" />
         <span>Away message</span>
