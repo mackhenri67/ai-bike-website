@@ -12,7 +12,7 @@
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #9a7610;
+  color: #805f00;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.4px;
@@ -67,9 +67,9 @@
   min-width: 0;
   padding: 20px 21px;
   border: 1px solid #e8e1c7;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fff;
-  box-shadow: 0 3px 12px #1f293706;
+  box-shadow: 0 4px 16px #1f293709;
 }
 
 .panelHeader {
@@ -83,7 +83,7 @@
 .panelEyebrow {
   display: block;
   margin-bottom: 5px;
-  color: #9a7610;
+  color: #805f00;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -99,7 +99,7 @@
 
 .panelHeader p {
   margin: 4px 0 0;
-  color: #9ca3af;
+  color: #64748b;
   font-size: 11px;
   line-height: 1.5;
 }
@@ -110,7 +110,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 16px;
-  color: #9a7610;
+  color: #805f00;
   font-size: 10px;
   font-weight: 750;
   line-height: 1.5;
@@ -143,7 +143,7 @@
   justify-content: center;
   border-radius: 8px;
   background: #fff8dc;
-  color: #9a7610;
+  color: #805f00;
   font-size: 10px;
   font-weight: 800;
 }
@@ -174,7 +174,7 @@
 
 .productTop span {
   flex-shrink: 0;
-  color: #9ca3af;
+  color: #64748b;
   font-size: 10px;
 }
 
@@ -220,14 +220,14 @@
 }
 
 .subsectionHeading > span {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
   font-weight: 650;
 }
 
 .subsection p {
   margin: 4px 0 9px;
-  color: #9ca3af;
+  color: #64748b;
   font-size: 10px;
   line-height: 1.45;
 }
@@ -257,7 +257,7 @@
 .note,
 .disclaimer {
   margin: 11px 0 0;
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
   line-height: 1.55;
 }
@@ -291,7 +291,7 @@
 }
 
 .eventTotals span {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
 }
 
@@ -317,7 +317,7 @@
   justify-content: center;
   border-radius: 9px;
   background: #fff4cc;
-  color: #9a7610;
+  color: #805f00;
 }
 
 .eventInfo {
@@ -342,7 +342,7 @@
 }
 
 .eventInfo small {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
   line-height: 1.45;
 }
@@ -402,7 +402,7 @@
 }
 
 .capacityFoot small {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
   line-height: 1.4;
 }
@@ -471,7 +471,7 @@
 }
 
 .eventComparison > span {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 10px;
   font-weight: 650;
 }
@@ -483,7 +483,7 @@
 }
 
 .eventComparison small {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
   line-height: 1.45;
 }
@@ -493,7 +493,7 @@
   padding: 20px;
   border: 1px solid #e8dca8;
   border-radius: 15px;
-  background: linear-gradient(135deg, #fffaf0 0%, #fffaf0 100%);
+  background: linear-gradient(135deg, #fffaf0 0%, #fffdf7 100%);
 }
 
 .decisionHeader {
@@ -543,8 +543,24 @@
   align-items: flex-start;
   padding: 13px;
   border: 1px solid #e8e1c7;
-  border-radius: 11px;
+  border-radius: 12px;
   background: #fff;
+  box-shadow: 0 2px 8px #1f293706;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.recommendationCard:hover {
+  transform: translateY(-2px);
+  border-color: #e5d79c;
+  box-shadow: 0 8px 18px #1f29370c;
+}
+
+.recommendationCard a:focus-visible,
+.panelHeader a:focus-visible,
+.stockStatus a:focus-visible {
+  outline: 3px solid #9a7610;
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .recommendationTop {
@@ -556,7 +572,7 @@
 }
 
 .recommendationCategory {
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
   font-weight: 750;
   letter-spacing: .35px;
@@ -616,7 +632,7 @@
   gap: 5px;
   margin-top: auto;
   padding-top: 11px;
-  color: #9a7610;
+  color: #805f00;
   font-size: 10px;
   font-weight: 750;
   text-decoration: none;
@@ -639,7 +655,7 @@
 
 .recommendationFootnote {
   margin: 12px 0 0;
-  color: #9ca3af;
+  color: #64748b;
   font-size: 9px;
   line-height: 1.5;
 }
@@ -686,7 +702,7 @@
   justify-content: center;
   border-radius: 9px;
   background: #e8e1c7;
-  color: #9a7610;
+  color: #805f00;
   font-size: 16px;
   font-weight: 800;
 }
@@ -713,7 +729,7 @@
 
 .stockStatus a {
   flex-shrink: 0;
-  color: #9a7610;
+  color: #805f00;
   font-size: 10px;
   font-weight: 750;
   text-decoration: none;
