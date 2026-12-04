@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
-import { listMyEventRegistrations } from "@/lib/data/customer/events";
+import { listEventAnnouncements, listMyEventRegistrations } from "@/lib/data/customer/events";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import AccountNav from "@/components/customer/AccountNav";
@@ -14,5 +14,6 @@ export default async function MyEventsPage() {
  const user=await getUser();if(!user)redirect("/login?next=%2Fmy-events");
  const customer=await getOrCreateCustomer(user);if(!customer)redirect("/login?next=%2Fmy-events");
  const result=await listMyEventRegistrations(customer.id);
- return <><CustomerHeader/><main className={styles.page}><div className={styles.container}><h1 className={styles.title}>Account Overview</h1><AccountNav active="events"/><h2 className={styles.sectionHeading}>My Events</h2>{result.error?<p role="alert" className={styles.error}>{result.error}</p>:null}<AccountPanel kind="events" registrations={result.data??[]}/></div></main><CustomerFooter/></>;
+ const announcements=await listEventAnnouncements((result.data??[]).map(registration=>registration.event_id));
+ return <><CustomerHeader/><main className={styles.page}><div className={styles.container}><h1 className={styles.title}>Account Overview</h1><AccountNav active="events"/><h2 className={styles.sectionHeading}>My Events</h2>{result.error?<p role="alert" className={styles.error}>{result.error}</p>:null}<AccountPanel kind="events" registrations={result.data??[]} eventAnnouncements={announcements.data??[]}/></div></main><CustomerFooter/></>;
 }
