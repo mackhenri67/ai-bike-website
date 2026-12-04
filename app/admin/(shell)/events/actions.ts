@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/guards";
+import { getAdminClient } from "@/lib/supabase/admin";
+import { toFriendlyDbError } from "@/lib/data/admin/errors";
 import { deleteEvent, updateEventStatus, upsertEvent } from "@/lib/data/admin/events";
 import type { EventInput, EventStatus } from "@/lib/data/types";
 
@@ -90,4 +92,39 @@ export async function updateEventStatusAction(id: string, status: EventStatus): 
   revalidatePath("/admin/events"); revalidatePath("/admin/dashboard"); revalidatePath("/events");
   revalidatePath(`/events/${result.data?.slug ?? ""}`);
   return { error: null };
+}
+
+
+export async function publishEventAnnouncementAction(
+  eventId: string,
+  title: string,
+  message: string,
+): Promise<{ error: string | null; recipientCount: number }> {
+  const adminUser = await requireAdmin();
+  const normalizedTitle = typeof title === "string" ? title.trim() : "";
+  const normalizedMessage = typeof message === "string" ? message.trim() : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) {
+    return { error: "Select a valid event.", recipientCount: 0 };
+  }
+  if (normalizedTitle.length < 3 || normalizedTitle.length > 120) {
+    return { error: "Announcement titles must be between 3 and 120 characters.", recipientCount: 0 };
+  }
+  if (normalizedMessage.length < 5 || normalizedMessage.length > 2000) {
+    return { error: "Announcement messages must be between 5 and 2,000 characters.", recipientCount: 0 };
+  }
+  const client = getAdminClient();
+  if (!client) return { error: "Announcements are temporarily unavailable. Please try again.", recipientCount: 0 };
+  const { data, error } = await client.rpc("lnr_publish_event_announcement", {
+    p_event: eventId,
+    p_admin: adminUser.id,
+    p_title: normalizedTitle,
+    p_message: normalizedMessage,
+  });
+  if (error) return { error: toFriendlyDbError(error), recipientCount: 0 };
+  const result = data && typeof data === "object" ? data as Record<string, unknown> : {};
+  const recipientCount = Number(result.recipient_count ?? 0);
+  revalidatePath("/admin/events");
+  revalidatePath("/profile");
+  revalidatePath("/my-events");
+  return { error: null, recipientCount: Number.isFinite(recipientCount) ? recipientCount : 0 };
 }
