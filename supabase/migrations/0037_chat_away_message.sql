@@ -273,6 +273,90 @@ begin
 end;
 $$;
 
+
+create or replace function public.lnr_chat_inbox(
+  p_user uuid,
+  p_before_time timestamptz default null,
+  p_before_id uuid default null,
+  p_query text default '',
+  p_summary boolean default false
+)
+returns jsonb
+language plpgsql
+stable
+set search_path=public,pg_temp
+as $$
+declare
+  items jsonb;
+  more boolean;
+  unread integer;
+begin
+  perform public.lnr_chat_actor(p_user,true);
+
+  if (p_before_time is null)<>(p_before_id is null)
+     or length(coalesce(p_query,''))>80 then
+    raise exception 'Invalid inbox filter.';
+  end if;
+
+  select count(*)::integer into unread
+  from public.chat_messages m
+  join public.chat_conversations c on c.id=m.conversation_id
+  where m.sender_role='customer' and m.id>c.admin_last_read_id;
+
+  if p_summary then
+    return jsonb_build_object('unread_count',unread);
+  end if;
+
+  with page as (
+    select c.*,u.full_name,u.email,m.body,m.sender_role,m.is_automated
+    from public.chat_conversations c
+    join public.customers u on u.id=c.customer_id
+    join public.chat_messages m on m.id=c.last_message_id
+    where (p_before_time is null or (c.last_message_at,c.id)<(p_before_time,p_before_id))
+      and (
+        coalesce(p_query,'')=''
+        or u.full_name ilike '%'||p_query||'%'
+        or u.email ilike '%'||p_query||'%'
+      )
+    order by c.last_message_at desc,c.id desc
+    limit 31
+  ),
+  visible as (
+    select * from page
+    order by last_message_at desc,id desc
+    limit 30
+  )
+  select
+    coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',v.id,
+        'customer_name',v.full_name,
+        'customer_email',v.email,
+        'last_message',case when v.body='' then 'Image' else left(v.body,100) end,
+        'last_sender',v.sender_role,
+        'last_automated',v.is_automated,
+        'last_message_at',v.last_message_at,
+        'unread_count',(
+          select count(*)
+          from public.chat_messages m
+          where m.conversation_id=v.id
+            and m.sender_role='customer'
+            and m.id>v.admin_last_read_id
+        )
+      ) order by v.last_message_at desc,v.id desc)
+      from visible v
+    ),'[]'::jsonb),
+    (select count(*)>30 from page)
+  into items,more;
+
+  return jsonb_build_object(
+    'conversations',items,
+    'has_more',more,
+    'unread_count',unread
+  );
+end;
+$$;
+
 revoke all on function public.lnr_set_chat_away_message_settings(uuid,boolean,text,time without time zone,time without time zone),
   public.lnr_chat_maybe_send_away_reply(uuid),
   public.lnr_chat_send_with_image(uuid,boolean,uuid,text,uuid,uuid),
