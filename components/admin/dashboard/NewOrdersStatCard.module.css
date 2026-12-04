@@ -2,13 +2,14 @@
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 142px;
+  min-height: 148px;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  padding: 18px 19px 17px;
+  padding: 19px 20px 18px;
   border: 1px solid #e8e1c7;
-  border-radius: 14px;
+  border-top: 3px solid #e5c034;
+  border-radius: 16px;
   background: #fff;
   box-shadow: 0 3px 12px #1f293708;
   text-decoration: none;
@@ -18,7 +19,12 @@
 .card:hover {
   transform: translateY(-2px);
   border-color: #e5d79c;
-  box-shadow: 0 8px 20px #1f29370d;
+  box-shadow: 0 10px 24px #1f293712;
+}
+
+.card:focus-visible {
+  outline: 3px solid #9a7610;
+  outline-offset: 3px;
 }
 
 .cardTop {
@@ -46,15 +52,16 @@
   border: 1px solid #e8e1c7;
   border-radius: 11px;
   background: #fffaf0;
-  color: #9a7610;
+  color: #805f00;
 }
 
 .cardValue {
   margin: 12px 0 0;
   overflow: hidden;
   color: #1f2937;
-  font-size: 29px;
+  font-size: 30px;
   font-weight: 750;
+  font-variant-numeric: tabular-nums;
   line-height: 1.08;
   letter-spacing: -1px;
   text-overflow: ellipsis;
@@ -66,7 +73,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  color: #9ca3af;
+  color: #64748b;
   font-size: 10px;
   line-height: 1.4;
 }
