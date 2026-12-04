@@ -260,6 +260,7 @@
 .operationsGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr);
+  align-items: start;
   gap: 14px;
 }
 
