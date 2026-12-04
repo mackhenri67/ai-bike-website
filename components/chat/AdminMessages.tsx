@@ -30,11 +30,15 @@ export default function AdminMessages({
 }) {
   const [search, setSearch] = useState("");
   const [awayEnabled, setAwayEnabled] = useState(initialAwaySettings.enabled);
+  const [awaySavedEnabled, setAwaySavedEnabled] = useState(initialAwaySettings.enabled);
   const [awayState, awayFormAction, awaySaving] = useActionState(saveChatAwaySettings, {
     saved: false,
     error: null,
   });
   const awayDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (awayState.saved) setAwaySavedEnabled(awayEnabled);
+  }, [awayState.saved, awayEnabled]);
   const [query, setQuery] = useState("");
   const [inbox, setInbox] = useState<ChatInbox & { query: string }>({ conversations: [], has_more: false, unread_count: 0, query: "" });
   const [selected, setSelected] = useState<ChatConversation | null>(null);
@@ -119,9 +123,9 @@ export default function AdminMessages({
         onClick={() => awayDialog.current?.showModal()}
         aria-label={`Configure away message. Automatic away replies are ${awayEnabled ? "on" : "off"}.`}
       >
-        <span className={`${styles.awayDot} ${awayEnabled ? styles.awayDotOn : ""}`} aria-hidden="true" />
+        <span className={`${styles.awayDot} ${awaySavedEnabled ? styles.awayDotOn : ""}`} aria-hidden="true" />
         <span>Away message</span>
-        <span className={`${styles.awayStatus} ${awayEnabled ? styles.awayStatusOn : ""}`}>{awayEnabled ? "On" : "Off"}</span>
+        <span className={`${styles.awayStatus} ${awaySavedEnabled ? styles.awayStatusOn : ""}`}>{awaySavedEnabled ? "On" : "Off"}</span>
       </button>
     </div>
     {notice?<p role="status">{notice}</p>:null}
