@@ -10,7 +10,6 @@ export type AwayMessageSettingsState = {
   saved: boolean;
 };
 
-const DEFAULT_STATE: AwayMessageSettingsState = { error: null, saved: false };
 
 function parseTime(value: FormDataEntryValue | null): string | null {
   if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
