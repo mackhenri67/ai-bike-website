@@ -87,6 +87,67 @@ export function BusinessRecommendations({
   );
 }
 
+export function UpcomingEventCapacity({
+  data,
+}: {
+  data: BusinessInsightsData;
+}) {
+  return (
+    <article className={styles.panel} aria-label="Upcoming event capacity">
+      <div className={styles.panelHeader}>
+        <div>
+          <span className={styles.panelEyebrow}>EVENT SCHEDULE</span>
+          <h3>Upcoming events</h3>
+          <p>Next published events and their registration capacity</p>
+        </div>
+        <Link href="/admin/events">Manage events <span aria-hidden="true">↗</span></Link>
+      </div>
+
+      {data.error ? (
+        <p className={styles.error}>{data.error}</p>
+      ) : data.upcomingEvents.length ? (
+        <div className={styles.capacityList}>
+          {data.upcomingEvents.map((event) => {
+            const capacity = Math.max(0, event.capacity);
+            const booked = Math.max(0, event.slotsBooked);
+            const percent = capacity
+              ? Math.min(100, Math.round((booked / capacity) * 100))
+              : 0;
+            return (
+              <div className={styles.capacityRow} key={event.id}>
+                <div className={styles.capacityTop}>
+                  <strong title={event.title}>{event.title}</strong>
+                  <span>{booked}/{capacity || "—"} slots</span>
+                </div>
+                <div
+                  className={styles.capacityTrack}
+                  role="progressbar"
+                  aria-label={event.title + " registration capacity"}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                >
+                  <span style={{ width: percent + "%" }} />
+                </div>
+                <div className={styles.capacityFoot}>
+                  <small>{eventDate(event.eventDate)}</small>
+                  <small>
+                    {capacity
+                      ? Math.max(0, capacity - booked) + " slots remaining · " + percent + "% filled"
+                      : "No capacity limit"}
+                  </small>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className={styles.empty}>There are no upcoming published events.</p>
+      )}
+    </article>
+  );
+}
+
 export default function BusinessInsights({
   data,
 }: {
@@ -122,9 +183,9 @@ export default function BusinessInsights({
           <article className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <span className={styles.panelEyebrow}>CATALOG</span>
-                <h3>Product performance</h3>
-                <p>Top products ranked by units sold</p>
+                <span className={styles.panelEyebrow}>PRODUCTS &amp; STOCK</span>
+                <h3>Product &amp; inventory performance</h3>
+                <p>Top sellers, slow-moving stock, and current availability</p>
               </div>
               <Link href="/admin/products">Manage products <span aria-hidden="true">↗</span></Link>
             </div>
@@ -174,63 +235,17 @@ export default function BusinessInsights({
                 </div>
               </div>
             ) : null}
-          </article>
 
-          <article className={styles.panel}>
-            <div className={styles.panelHeader}>
+            <div className={styles.stockStatus}>
+              <span className={styles.stockStatusIcon} aria-hidden="true">×</span>
               <div>
-                <span className={styles.panelEyebrow}>STOCK CONTROL</span>
-                <h3>Inventory health</h3>
-                <p>Current available product stock</p>
+                <strong>{data.inventory.outOfStock}</strong>
+                <span>Products currently out of stock</span>
               </div>
-              <Link href="/admin/products">View inventory <span aria-hidden="true">↗</span></Link>
-            </div>
-
-            <div className={styles.inventoryStats}>
-              <div className={styles.inventoryStat}>
-                <span className={styles.inventoryIcon}>!</span>
-                <div>
-                  <strong>{data.inventory.lowStock}</strong>
-                  <span>Low stock</span>
-                </div>
-              </div>
-              <div className={styles.inventoryStat}>
-                <span className={styles.inventoryIconMuted}>×</span>
-                <div>
-                  <strong>{data.inventory.outOfStock}</strong>
-                  <span>Out of stock</span>
-                </div>
-              </div>
-            </div>
-
-            <div className={styles.restockSection}>
-              <div className={styles.subsectionHeading}>
-                <h4>Restock priorities</h4>
-                <span>{data.inventory.fastSellingLowStock.length} flagged</span>
-              </div>
-              {data.inventory.fastSellingLowStock.length ? (
-                <div className={styles.restockList}>
-                  {data.inventory.fastSellingLowStock.map((product) => (
-                    <div className={styles.restockItem} key={product.id}>
-                      <span className={styles.restockAlert} aria-hidden="true">!</span>
-                      <span className={styles.restockCopy}>
-                        <strong>{product.name}</strong>
-                        <small>
-                          {product.quantitySold} sold in 30 days · {product.availableStock} available
-                        </small>
-                      </span>
-                      <span className={styles.restockLabel}>Review</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className={styles.positive}>
-                  No fast-selling products are currently below five available units.
-                </p>
-              )}
+              <Link href="/admin/products">Review inventory <span aria-hidden="true">↗</span></Link>
             </div>
             <p className={styles.note}>
-              Stock counts include available variants where variant stock is configured. Restock prompts are advisory.
+              Stock counts include available variants where variant stock is configured. Low-stock totals are shown in the overview above.
             </p>
           </article>
 
@@ -299,49 +314,7 @@ export default function BusinessInsights({
             )}
           </article>
 
-          <article className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div>
-                <span className={styles.panelEyebrow}>SCHEDULE</span>
-                <h3>Upcoming event capacity</h3>
-                <p>Published events with future dates</p>
-              </div>
-              <Link href="/admin/events">Manage events <span aria-hidden="true">↗</span></Link>
-            </div>
 
-            {data.upcomingEvents.length ? (
-              <div className={styles.capacityList}>
-                {data.upcomingEvents.map((event) => {
-                  const capacity = Math.max(0, event.capacity);
-                  const booked = Math.max(0, event.slotsBooked);
-                  const percent = capacity
-                    ? Math.min(100, Math.round((booked / capacity) * 100))
-                    : 0;
-                  return (
-                    <div className={styles.capacityRow} key={event.id}>
-                      <div className={styles.capacityTop}>
-                        <strong title={event.title}>{event.title}</strong>
-                        <span>{booked}/{capacity || "—"} slots</span>
-                      </div>
-                      <div className={styles.capacityTrack}>
-                        <span style={{ width: percent + "%" }} />
-                      </div>
-                      <div className={styles.capacityFoot}>
-                        <small>{eventDate(event.eventDate)}</small>
-                        <small>
-                          {capacity
-                            ? Math.max(0, capacity - booked) + " slots remaining"
-                            : "No capacity limit"}
-                        </small>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className={styles.empty}>There are no upcoming published events.</p>
-            )}
-          </article>
         </div>
       )}
 
