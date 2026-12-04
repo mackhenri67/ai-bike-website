@@ -30,7 +30,7 @@ returns jsonb
 language sql
 stable
 set search_path=public,pg_temp
-as $
+as $$
   select jsonb_build_object(
     'id',m.id::text,
     'sender_role',m.sender_role,
@@ -44,7 +44,7 @@ as $
       where a.id=m.attachment_id and a.ready and not a.discarded
     )
   );
-$;
+$$;
 
 create or replace function public.lnr_set_chat_away_message_settings(
   p_admin uuid,
