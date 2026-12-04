@@ -167,7 +167,7 @@ export default function BusinessInsights({
           <p className={styles.eyebrow}>BUSINESS INTELLIGENCE</p>
           <h2 className={styles.heading}>Insights &amp; performance</h2>
           <p className={styles.description}>
-            Understand what is selling, what needs restocking, and how your events are performing.
+            Review product movement, stock availability, and historical event performance.
           </p>
         </div>
         <span className={styles.period}>
