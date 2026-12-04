@@ -18,6 +18,75 @@ function comparisonLabel(current: number, previous: number) {
   return direction + Math.abs(change).toFixed(1) + "%";
 }
 
+export function BusinessRecommendations({
+  data,
+}: {
+  data: BusinessInsightsData;
+}) {
+  if (data.error) return null;
+
+  return (
+    <section className={styles.decisionSupport} aria-label="Business decision recommendations">
+              <div className={styles.decisionHeader}>
+                <div>
+                  <span className={styles.panelEyebrow}>ACTIONABLE RECOMMENDATIONS</span>
+                  <h3>Recommended actions for management</h3>
+                  <p>
+                    Suggested next steps based on recent sales, current inventory, and upcoming event capacity.
+                  </p>
+                </div>
+                <span className={styles.recommendationCount}>
+                  {data.recommendations.length} {data.recommendations.length === 1 ? "suggestion" : "suggestions"}
+                </span>
+              </div>
+    
+              {data.recommendations.length ? (
+                <div className={styles.recommendationGrid}>
+                  {data.recommendations.map((recommendation) => (
+                    <article className={styles.recommendationCard} key={recommendation.id}>
+                      <div className={styles.recommendationTop}>
+                        <span className={styles.recommendationCategory}>
+                          {recommendation.category}
+                        </span>
+                        <span
+                          className={
+                            styles.recommendationLevel +
+                            " " +
+                            (recommendation.level === "urgent"
+                              ? styles.levelUrgent
+                              : recommendation.level === "review"
+                                ? styles.levelReview
+                                : styles.levelOpportunity)
+                          }
+                        >
+                          {recommendation.level === "urgent"
+                            ? "Urgent"
+                            : recommendation.level === "review"
+                              ? "Review"
+                              : "Opportunity"}
+                        </span>
+                      </div>
+                      <h4>{recommendation.title}</h4>
+                      <p>{recommendation.detail}</p>
+                      <small>{recommendation.evidence}</small>
+                      <Link href={recommendation.href}>
+                        Review details <span aria-hidden="true">↗</span>
+                      </Link>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.recommendationEmpty}>
+                  No immediate inventory or event actions are suggested by the available data.
+                </p>
+              )}
+              <p className={styles.recommendationFootnote}>
+                Recommendations are rule-based decision aids, not automatic purchasing or event changes. Review the supporting figures before acting.
+              </p>
+            </section>
+  );
+}
+
 export default function BusinessInsights({
   data,
 }: {
@@ -276,66 +345,7 @@ export default function BusinessInsights({
         </div>
       )}
 
-      {!data.error ? (
-        <section className={styles.decisionSupport} aria-label="Business decision recommendations">
-          <div className={styles.decisionHeader}>
-            <div>
-              <span className={styles.panelEyebrow}>DECISION SUPPORT</span>
-              <h3>Recommended actions</h3>
-              <p>
-                Evidence-based prompts from the last 30 days of recorded sales, current stock, and upcoming event capacity.
-              </p>
-            </div>
-            <span className={styles.recommendationCount}>
-              {data.recommendations.length} signals
-            </span>
-          </div>
 
-          {data.recommendations.length ? (
-            <div className={styles.recommendationGrid}>
-              {data.recommendations.map((recommendation) => (
-                <article className={styles.recommendationCard} key={recommendation.id}>
-                  <div className={styles.recommendationTop}>
-                    <span className={styles.recommendationCategory}>
-                      {recommendation.category}
-                    </span>
-                    <span
-                      className={
-                        styles.recommendationLevel +
-                        " " +
-                        (recommendation.level === "urgent"
-                          ? styles.levelUrgent
-                          : recommendation.level === "review"
-                            ? styles.levelReview
-                            : styles.levelOpportunity)
-                      }
-                    >
-                      {recommendation.level === "urgent"
-                        ? "Urgent"
-                        : recommendation.level === "review"
-                          ? "Review"
-                          : "Opportunity"}
-                    </span>
-                  </div>
-                  <h4>{recommendation.title}</h4>
-                  <p>{recommendation.detail}</p>
-                  <small>{recommendation.evidence}</small>
-                  <Link href={recommendation.href}>
-                    Review details <span aria-hidden="true">↗</span>
-                  </Link>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className={styles.recommendationEmpty}>
-              No immediate inventory or event action flags were identified from the available data.
-            </p>
-          )}
-          <p className={styles.recommendationFootnote}>
-            Recommendations are rule-based decision aids, not automatic purchasing or event changes. Review the supporting figures before acting.
-          </p>
-        </section>
-      ) : null}
 
       <p className={styles.disclaimer}>
         Insights summarize recorded transactions and current catalog data. They describe observed activity and do not predict future demand.
