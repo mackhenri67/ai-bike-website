@@ -11,8 +11,8 @@ function MessageImage({id,role,onLoad}:{id:string;role:"customer"|"admin";onLoad
  {/* eslint-disable-next-line @next/next/no-img-element */}
  <img src={url} alt="Image attached to this message" width={260} height={200} loading="lazy" className={styles.messageImage} onLoad={onLoad} onError={()=>setFailed(true)}/></a>;
 }
-export default function ChatThread({ chat, role, name }: { chat: ChatModel; role: "customer" | "admin"; name: string }) {
-  const [draft, setDraft] = useState("");
+export default function ChatThread({ chat, role, name, initialDraft = "" }: { chat: ChatModel; role: "customer" | "admin"; name: string; initialDraft?: string }) {
+  const [draft, setDraft] = useState(initialDraft);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const sendingRef = useRef(false);
