@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getGcashSettings } from "@/lib/data/admin/gcash";
 import { getShippingFee } from "@/lib/data/shipping";
+import { getChatAwaySettings } from "@/lib/data/admin/chat-away";
+import AwayMessageForm from "./away-message-form";
 import SecurityShippingForms from "./security-shipping-forms";
 import SettingsForm from "./settings-form";
 import AdminDisplayNameForm from "./admin-display-name-form";
@@ -21,10 +23,11 @@ export const metadata: Metadata = {
  * `gcash_settings` singleton, so the QR the customers scan is never static.
  */
 export default async function AdminSettingsPage() {
-  const [result, shipping, adminUser] = await Promise.all([
+  const [result, shipping, adminUser, awayMessage] = await Promise.all([
     getGcashSettings(),
     getShippingFee(),
     requireAdmin(),
+    getChatAwaySettings(),
   ]);
   const metadata = adminUser.user_metadata as Record<string, unknown>;
   const initialDisplayName =
@@ -38,10 +41,11 @@ export default async function AdminSettingsPage() {
     <section className={styles.page}>
       <h1 className={styles.title}>Settings</h1>
       <p className={styles.subtitle}>
-        Manage homepage banners, your admin header name, merchant GCash details, shipping fees, and administrator password.
+        Manage customer chat availability, homepage banners, your admin header name, merchant GCash details, shipping fees, and administrator password.
       </p>
 
       <AdminDisplayNameForm initialDisplayName={initialDisplayName} />
+      <AwayMessageForm initialSettings={awayMessage.data} loadError={awayMessage.error} />
 
       <SettingsForm
         initialQrCodeUrl={result.data?.qr_code_url ?? null}
