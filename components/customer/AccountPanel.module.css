@@ -108,3 +108,17 @@
 .itemDetailsGrid strong{font-size:14px;color:#263244}
 @media(max-width:900px){.orderList .orderRow{grid-template-columns:minmax(0,1fr) minmax(130px,165px) 22px;gap:16px;padding:18px}.orderItemPreview>img{width:96px;height:96px;flex-basis:96px}.orderItemCopy strong{font-size:14px}}
 @media(max-width:650px){.orderList .orderRow{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:16px}.orderPreviewMain{grid-column:1/-1}.orderItemPreview{gap:12px}.orderItemPreview>img{width:76px;height:76px;flex-basis:76px}.orderItemCopy strong{font-size:13px}.orderItemCopy>span,.orderItemOptions{font-size:12px}.orderProgressStrip{padding:12px;align-items:flex-start}.orderProgressStrip>strong,.orderProgressStrip a{font-size:12px}.orderProgressStrip a{white-space:normal;text-align:right}.orderList .orderRow>.amount{grid-column:1;align-items:flex-start;max-width:none}.orderList .orderRow>.menu{grid-column:2;grid-row:2;justify-self:end;align-self:start}.itemDetailsGrid{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Event updates and event-specific contact shortcut */
+.eventAnnouncements{display:grid;gap:9px;width:100%;margin-top:14px;padding:12px 13px;border:1px solid #eadca7;border-radius:10px;background:#fffaf0}
+.eventAnnouncementsTitle{color:#725700;font-size:11px;font-weight:800;letter-spacing:.02em}
+.eventAnnouncement{display:grid;gap:5px;padding-top:9px;border-top:1px solid #eee3bd}
+.eventAnnouncement>div{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.eventAnnouncement>div strong{color:#283244;font-size:12px;font-weight:750}
+.eventAnnouncement time{flex-shrink:0;color:#64748b;font-size:10px}
+.eventAnnouncement p{margin:0;color:#4b5563;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.inquiryButton{min-height:40px;padding:10px 13px;border:1px solid #e4c84d;border-radius:8px;background:#fff4bf;color:#5e4a00;font-size:12px;font-weight:750;cursor:pointer}
+.inquiryButton:hover{background:#ffe98a;border-color:#d6b52e}
+.inquiryButton:focus-visible{outline:3px solid #b18b12;outline-offset:2px}
+@media(max-width:800px){.eventAnnouncements{flex-basis:100%}}
