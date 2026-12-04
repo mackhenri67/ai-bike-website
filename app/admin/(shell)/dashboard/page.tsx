@@ -123,35 +123,6 @@ export default async function AdminDashboardPage() {
         </div>
       </header>
 
-      <RevenueAnalytics
-        dailyData={dailyRevenue.data ?? []}
-        weeklyData={weeklyRevenue.data ?? []}
-        monthlyData={monthlyRevenue.data ?? []}
-        error={
-          dailyRevenue.error ??
-          weeklyRevenue.error ??
-          monthlyRevenue.error ??
-          undefined
-        }
-        comparison={revenueComparisons.data}
-        comparisonError={revenueComparisons.error}
-      />
-
-      <BusinessRecommendations data={businessInsights} />
-
-      <BusinessInsights data={businessInsights} />
-
-      <section className={styles.operationsSection} aria-label="Operational overview">
-        <div className={styles.sectionHeadingRow}>
-          <div>
-            <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
-            <h2 className={styles.sectionHeading}>Operations</h2>
-            <p className={styles.sectionDescription}>
-              Outstanding follow-ups and upcoming event capacity.
-            </p>
-          </div>
-        </div>
-
       <section className={styles.overviewSection} aria-label="Business overview">
         <div className={styles.sectionHeadingRow}>
           <div>
@@ -206,6 +177,35 @@ export default async function AdminDashboardPage() {
           )}
         </div>
       </section>
+
+      <RevenueAnalytics
+        dailyData={dailyRevenue.data ?? []}
+        weeklyData={weeklyRevenue.data ?? []}
+        monthlyData={monthlyRevenue.data ?? []}
+        error={
+          dailyRevenue.error ??
+          weeklyRevenue.error ??
+          monthlyRevenue.error ??
+          undefined
+        }
+        comparison={revenueComparisons.data}
+        comparisonError={revenueComparisons.error}
+      />
+
+      <BusinessRecommendations data={businessInsights} />
+
+      <BusinessInsights data={businessInsights} />
+
+      <section className={styles.operationsSection} aria-label="Operational overview">
+        <div className={styles.sectionHeadingRow}>
+          <div>
+            <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
+            <h2 className={styles.sectionHeading}>Operations</h2>
+            <p className={styles.sectionDescription}>
+              Outstanding follow-ups and upcoming event capacity.
+            </p>
+          </div>
+        </div>
 
         <div className={styles.operationsGrid}>
           <article className={styles.operationCard}>
