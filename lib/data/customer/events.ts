@@ -6,7 +6,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import type { EventRegistrationRow, EventRow, QueryResult } from "@/lib/data/types";
 import { missingServiceRoleMessage, toFriendlyDbError } from "@/lib/data/admin/errors";
 
-const EVENT_SELECT = `id, event_code, slug, title, category, description, event_date, end_date, location, banner_image_url, price, registration_categories, capacity, slots_booked, organizer, status, created_at, updated_at`;
+const EVENT_SELECT = `id, event_code, slug, title, category, description, event_date, end_date, location, banner_image_url, price, registration_categories, early_bird_enabled, early_bird_registration_limit, early_bird_deadline, early_bird_registrations_used, capacity, slots_booked, organizer, status, created_at, updated_at`;
 const REGISTRATION_SELECT = `id, registration_code, event_id, customer_id, customer_name, customer_email, customer_phone, rider_name, plate_number, emergency_contact, emergency_contact_name, emergency_contact_phone, category, amount_paid, payment_method, payment_status, status, proof_screenshot_url, reference_number, payment_sender_name, payment_phone_number, rejection_reason, reviewed_at, reviewed_by, created_at, updated_at, event:events(id, slug, title, category, event_date, location, banner_image_url)`;
 
 export async function listPublishedEvents(upcomingOnly = false): Promise<QueryResult<EventRow[]>> {

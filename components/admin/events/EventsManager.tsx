@@ -11,7 +11,7 @@ import type { EventInput, EventRow, EventStatus } from "@/lib/data/types";
 import styles from "./EventsManager.module.css";
 import { CloseIcon, ImageIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
 
-type RegistrationCategoryForm = { name: string; price: string };
+type RegistrationCategoryForm = { name: string; price: string; earlyBirdPrice: string };
 type EventForm = {
   title: string;
   slug: string;
@@ -22,6 +22,9 @@ type EventForm = {
   organizer: string;
   eventDate: string;
   price: string;
+  earlyBirdEnabled: boolean;
+  earlyBirdRegistrationLimit: string;
+  earlyBirdDeadline: string;
   capacity: string;
   bannerImageUrl: string;
   status: EventStatus;
@@ -33,7 +36,7 @@ type EventsManagerProps = { embedded?: boolean; initialEvents: EventRow[]; error
 const EMPTY_FORM: EventForm = {
   title: "", slug: "", category: "Fun Ride", customDiscipline: "", description: "", location: "",
   organizer: "", eventDate: "", price: "0", capacity: "0", bannerImageUrl: "",
-  status: "draft", registrationCategories: [{ name: "General Admission", price: "0" }],
+  status: "draft", earlyBirdEnabled: false, earlyBirdRegistrationLimit: "", earlyBirdDeadline: "", registrationCategories: [{ name: "General Admission", price: "0", earlyBirdPrice: "" }],
 };
 const STATUS_BADGE_CLASS: Record<EventStatus, string> = {
   draft: "badgeDraft", published: "badgePublished", cancelled: "badgeCancelled",
@@ -46,6 +49,12 @@ function formatPeso(value: number): string { return `₱${value.toLocaleString("
 function formatEventDate(value: string): string {
   if (!value) return "—";
   return new Date(value).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+function toDateTimeLocal(value: string | null | undefined): string {
+  if (!value) return "";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 export default function EventsManager({ initialEvents, embedded = false, error: initialError }: EventsManagerProps) {
@@ -77,15 +86,15 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   };
   const openEdit = (event: EventRow) => {
     slugEdited.current = true;
-    const categories = (event.registration_categories ?? []).map((item) => ({ name: item.name, price: String(item.price) }));
+    const categories = (event.registration_categories ?? []).map((item) => ({ name: item.name, price: String(item.price), earlyBirdPrice: item.early_bird_price == null ? "" : String(item.early_bird_price) }));
     const isCustomDiscipline = !CATEGORIES.includes(event.category);
     setForm({
       title: event.title, slug: event.slug, category: isCustomDiscipline ? "__custom__" : event.category,
       customDiscipline: isCustomDiscipline ? event.category : "", description: event.description ?? "",
       location: event.location, organizer: event.organizer ?? "", eventDate: event.event_date,
-      price: String(event.price ?? 0), capacity: String(event.capacity ?? 0),
+      price: String(event.price ?? 0), earlyBirdEnabled: Boolean(event.early_bird_enabled), earlyBirdRegistrationLimit: event.early_bird_registration_limit == null ? "" : String(event.early_bird_registration_limit), earlyBirdDeadline: toDateTimeLocal(event.early_bird_deadline), capacity: String(event.capacity ?? 0),
       bannerImageUrl: event.banner_image_url ?? "", status: event.status,
-      registrationCategories: categories.length ? categories : [{ name: "General Admission", price: String(event.price ?? 0) }],
+      registrationCategories: categories.length ? categories : [{ name: "General Admission", price: String(event.price ?? 0), earlyBirdPrice: "" }]
     });
     setFormError(null);
     setModal({ mode: "edit", event });
@@ -117,7 +126,7 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   };
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true); setFormError(null);
-    const registrationCategories = form.registrationCategories.map((item) => ({ name: item.name.trim(), price: Number(item.price) }));
+    const registrationCategories = form.registrationCategories.map((item) => ({ name: item.name.trim(), price: Number(item.price), early_bird_price: item.earlyBirdPrice.trim() === "" ? null : Number(item.earlyBirdPrice) }));
     const discipline = form.category === "__custom__" ? form.customDiscipline.trim() : form.category;
     if (!discipline) {
       setSaving(false);
@@ -130,6 +139,9 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
       event_date: form.eventDate, price: registrationCategories[0]?.price ?? (Number(form.price) || 0),
       capacity: Number(form.capacity) || 0, banner_image_url: form.bannerImageUrl || null,
       status: form.status, registration_categories: registrationCategories,
+      early_bird_enabled: form.earlyBirdEnabled,
+      early_bird_registration_limit: form.earlyBirdRegistrationLimit.trim() ? Number(form.earlyBirdRegistrationLimit) : null,
+      early_bird_deadline: form.earlyBirdDeadline ? new Date(form.earlyBirdDeadline).toISOString() : null,
     };
     if (modal?.mode === "edit") payload.id = modal.event.id;
     const result = await saveEventAction(payload);
@@ -156,7 +168,7 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
         <td className={styles.td}><Link href={`/events/${event.slug}`} className={styles.eventName}>{event.title}</Link></td>
         <td className={styles.td}>{event.location}</td><td className={styles.td}><span className={styles.dateCell}>{formatEventDate(event.event_date)}</span></td>
         <td className={styles.td}><span className={styles.signupCount}>{event.slots_booked}</span><span className={styles.signupTotal}>/{event.capacity}</span></td>
-        <td className={styles.td}>{event.price > 0 ? formatPeso(event.price) : "Free"}</td>
+        <td className={styles.td}>{event.price > 0 ? formatPeso(event.price) : "Free"}{event.early_bird_enabled ? <small className={styles.entryEarlyBird}>Early bird configured</small> : null}</td>
         <td className={styles.td}><span className={`${styles.badge} ${styles[STATUS_BADGE_CLASS[event.status]]}`}>{event.status === "cancelled" ? "closed" : event.status}</span></td>
         <td className={styles.td}><div className={styles.actions}><RecordPreviewButton kind="event" record={event} />
           <button type="button" onClick={() => openEdit(event)} aria-label={`Edit ${event.title}`} className={`${styles.iconButton} ${styles.editButton}`}><PencilIcon size={16} /></button>
@@ -185,13 +197,28 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
         </div>
         <section className={styles.registrationCategories} aria-label="Registration categories and fees">
           <div className={styles.registrationCategoriesHeader}><div><strong>Registration categories &amp; fees</strong><p>These are the ticket options customers will choose when registering.</p></div>
-            <button type="button" className={styles.addCategoryButton} onClick={() => updateField("registrationCategories", [...form.registrationCategories, { name: "", price: "0" }])}>+ Add category</button>
+            <button type="button" className={styles.addCategoryButton} onClick={() => updateField("registrationCategories", [...form.registrationCategories, { name: "", price: "0", earlyBirdPrice: "" }])}>+ Add category</button>
           </div>
           {form.registrationCategories.map((item, index) => <div className={styles.categoryRow} key={index}>
             <label className={styles.label}><span>Category name</span><input className={styles.input} value={item.name} onChange={(e) => updateRegistrationCategory(index, "name", e.target.value)} placeholder="e.g. Standard, VIP, Student" maxLength={80} required /></label>
-            <label className={styles.label}><span>Fee (₱)</span><input type="number" min={0} step="0.01" className={styles.input} value={item.price} onChange={(e) => updateRegistrationCategory(index, "price", e.target.value)} required /></label>
+            <label className={styles.label}><span>Regular fee (₱)</span><input type="number" min={0} step="0.01" className={styles.input} value={item.price} onChange={(e) => updateRegistrationCategory(index, "price", e.target.value)} required /></label>
+            <label className={styles.label}><span>Early-bird fee (₱)</span><input type="number" min={0} step="0.01" className={styles.input} value={item.earlyBirdPrice} onChange={(e) => updateRegistrationCategory(index, "earlyBirdPrice", e.target.value)} placeholder="Optional" /></label>
             <button type="button" className={styles.removeCategoryButton} disabled={form.registrationCategories.length === 1} onClick={() => updateField("registrationCategories", form.registrationCategories.filter((_, i) => i !== index))} aria-label={`Remove ${item.name || "category"}`}>Remove</button>
           </div>)}
+        </section>
+        <section className={styles.earlyBirdSection} aria-label="Early-bird pricing settings">
+          <label className={styles.earlyBirdToggle}>
+            <input type="checkbox" checked={form.earlyBirdEnabled} onChange={(e) => updateField("earlyBirdEnabled", e.target.checked)} />
+            <span>Enable early-bird pricing</span>
+          </label>
+          <p className={styles.earlyBirdHint}>Set an optional discounted fee for each registration category. The offer ends as soon as either cutoff is reached, then the regular category fees apply again.</p>
+          {form.earlyBirdEnabled ? <div className={styles.earlyBirdFields}>
+            <div className={styles.formRow}>
+              <label className={styles.label}><span>End after this many registrations</span><input type="number" min={1} step={1} className={styles.input} value={form.earlyBirdRegistrationLimit} onChange={(e) => updateField("earlyBirdRegistrationLimit", e.target.value)} placeholder="Optional slot limit" /></label>
+              <label className={styles.label}><span>Or end at this date and time</span><input type="datetime-local" className={styles.input} value={form.earlyBirdDeadline} onChange={(e) => updateField("earlyBirdDeadline", e.target.value)} /></label>
+            </div>
+            <p className={styles.earlyBirdHint}>Set at least one cutoff. When both are set, whichever happens first ends the offer. Cancelled registrations still count toward the early-bird limit, so cancelling a ticket will not reopen the discount.</p>
+          </div> : null}
         </section>
         <div className={styles.formRow}>
           <label className={styles.label}><span>Default entry fee (₱)</span><input type="number" min={0} step="0.01" className={styles.input} value={form.price} onChange={(e) => { updateField("price", e.target.value); updateRegistrationCategory(0, "price", e.target.value); }} /></label>

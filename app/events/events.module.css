@@ -141,3 +141,7 @@
 .tab, .activeTab { display: inline-flex; padding: 10px 20px; border-radius: 5px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid #e2e4e8; color: #4b5563; background: transparent; }
 .activeTab { background: #e8c332; color: #141414; border-color: #e8c332; }
 .tab:hover { border-color: #b99b28; }
+
+
+.price{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.originalPrice{font-size:11px;color:#8b929c;text-decoration:line-through;font-weight:500}

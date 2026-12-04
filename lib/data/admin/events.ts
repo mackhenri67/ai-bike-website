@@ -4,7 +4,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import type { EventRegistrationRow, EventRow, EventRegistrationCategory, QueryResult } from "@/lib/data/types";
 import { missingServiceRoleMessage, toFriendlyDbError } from "@/lib/data/admin/errors";
 
-const EVENT_SELECT = `id, event_code, slug, title, category, description, event_date, end_date, location, banner_image_url, price, registration_categories, capacity, slots_booked, organizer, status, created_at, updated_at`;
+const EVENT_SELECT = `id, event_code, slug, title, category, description, event_date, end_date, location, banner_image_url, price, registration_categories, early_bird_enabled, early_bird_registration_limit, early_bird_deadline, early_bird_registrations_used, capacity, slots_booked, organizer, status, created_at, updated_at`;
 const REGISTRATION_SELECT = `id, registration_code, event_id, customer_id, customer_name, customer_email, customer_phone, rider_name, plate_number, emergency_contact, emergency_contact_name, emergency_contact_phone, category, amount_paid, payment_method, payment_status, status, proof_screenshot_url, reference_number, payment_sender_name, payment_phone_number, rejection_reason, reviewed_at, reviewed_by, created_at, updated_at, event:events(id, slug, title, category, event_date, location, banner_image_url)`;
 
 export async function listAdminEvents(): Promise<QueryResult<EventRow[]>> {
@@ -22,7 +22,7 @@ export async function getAdminEvent(id: string): Promise<QueryResult<EventRow | 
 export type UpsertEventInput = {
   id?: string | null; eventCode?: string | null; slug: string; title: string; category: string; description: string | null;
   eventDate: string; endDate: string | null; location: string; bannerImageUrl: string | null; price: number;
-  registrationCategories: EventRegistrationCategory[]; capacity: number; organizer: string | null; status: EventRow["status"];
+  registrationCategories: EventRegistrationCategory[]; earlyBirdEnabled?: boolean; earlyBirdRegistrationLimit?: number | null; earlyBirdDeadline?: string | null; capacity: number; organizer: string | null; status: EventRow["status"];
 };
 function makeEventCode(): string { return `EVT-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`; }
 export async function upsertEvent(input: UpsertEventInput): Promise<QueryResult<EventRow>> {
@@ -40,6 +40,9 @@ export async function upsertEvent(input: UpsertEventInput): Promise<QueryResult<
     event_code: eventCode, slug: input.slug, title: input.title, category: input.category,
     description: input.description, event_date: input.eventDate, end_date: input.endDate, location: input.location,
     banner_image_url: input.bannerImageUrl, price: input.price, registration_categories: input.registrationCategories,
+    early_bird_enabled: input.earlyBirdEnabled ?? false,
+    early_bird_registration_limit: input.earlyBirdRegistrationLimit ?? null,
+    early_bird_deadline: input.earlyBirdDeadline ?? null,
     capacity: input.capacity, organizer: input.organizer, status: input.status,
   };
   const result = isUpdate

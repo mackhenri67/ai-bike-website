@@ -23,6 +23,23 @@ export async function saveEventAction(input: EventInput): Promise<{ error: strin
     if (!Number.isFinite(price) || price < 0 || price > 10000000) return { error: `Enter a valid fee for ${name}.` };
     seen.add(name.toLowerCase());
   }
+  const earlyBirdEnabled = input.early_bird_enabled === true;
+  const earlyBirdLimit = input.early_bird_registration_limit ?? null;
+  const earlyBirdDeadline = input.early_bird_deadline ?? null;
+  if (earlyBirdEnabled) {
+    if (earlyBirdLimit === null && !earlyBirdDeadline) return { error: "Set a registration limit, an end date and time, or both for the early-bird offer." };
+    if (earlyBirdLimit !== null && (!Number.isInteger(earlyBirdLimit) || earlyBirdLimit < 1)) return { error: "The early-bird registration limit must be a whole number greater than zero." };
+    if (earlyBirdDeadline !== null && !Number.isFinite(Date.parse(earlyBirdDeadline))) return { error: "Enter a valid early-bird end date and time." };
+    let hasDiscountedCategory = false;
+    for (const item of input.registration_categories) {
+      if (item.early_bird_price === undefined || item.early_bird_price === null) continue;
+      const earlyPrice = Number(item.early_bird_price);
+      const regularPrice = Number(item.price);
+      if (!Number.isFinite(earlyPrice) || earlyPrice < 0 || earlyPrice >= regularPrice) return { error: `The early-bird fee for ${item.name} must be lower than its regular fee.` };
+      hasDiscountedCategory = true;
+    }
+    if (!hasDiscountedCategory) return { error: "Enter an early-bird fee for at least one registration category." };
+  }
   if (input.price < 0) return { error: "Price cannot be negative." };
   if (input.capacity < 0) return { error: "Capacity cannot be negative." };
 
@@ -38,7 +55,10 @@ export async function saveEventAction(input: EventInput): Promise<{ error: strin
     location: input.location,
     bannerImageUrl: input.banner_image_url,
     price: Number(input.registration_categories[0].price),
-    registrationCategories: input.registration_categories.map((item) => ({ name: item.name.trim(), price: Number(item.price) })),
+    registrationCategories: input.registration_categories.map((item) => ({ name: item.name.trim(), price: Number(item.price), early_bird_price: item.early_bird_price ?? null })),
+    earlyBirdEnabled,
+    earlyBirdRegistrationLimit: earlyBirdLimit,
+    earlyBirdDeadline,
     capacity: input.capacity,
     organizer: input.organizer,
     status: input.status,

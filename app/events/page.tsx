@@ -65,6 +65,17 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
               {events.map((event) => {
                 const bookedOut =
                   event.capacity > 0 && event.slots_booked >= event.capacity;
+                const categories=event.registration_categories?.length?event.registration_categories:[{name:"General Admission",price:Number(event.price)||0}];
+                const earlyBirdActive=Boolean(event.early_bird_enabled)
+                  && (event.early_bird_registration_limit==null||Number(event.early_bird_registrations_used??event.slots_booked??0)<event.early_bird_registration_limit)
+                  && (!event.early_bird_deadline||Date.now()<new Date(event.early_bird_deadline).getTime());
+                const regularStartingPrice=Math.min(...categories.map(item=>Number(item.price)||0));
+                const currentStartingPrice=Math.min(...categories.map(item=>{
+                  const regular=Number(item.price)||0;
+                  const early=item.early_bird_price==null?null:Number(item.early_bird_price);
+                  return earlyBirdActive&&early!==null&&Number.isFinite(early)&&early<regular?early:regular;
+                }));
+                const hasEarlyBird=earlyBirdActive&&currentStartingPrice<regularStartingPrice;
                 return (
                   <li key={event.id}>
                     <Link
@@ -91,9 +102,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                         </p>
                         <div className={styles.footerRow}>
                           <span className={styles.price}>
-                            {event.price > 0
-                              ? formatCurrency(event.price)
-                              : "Free"}
+                            {hasEarlyBird?<><span className={styles.originalPrice}>{formatCurrency(regularStartingPrice)}</span><strong>{currentStartingPrice>0?formatCurrency(currentStartingPrice):"Free"}</strong></>:currentStartingPrice>0?formatCurrency(currentStartingPrice):"Free"}
                           </span>
                           <span
                             className={`${styles.status} ${

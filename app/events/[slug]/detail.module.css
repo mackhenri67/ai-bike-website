@@ -153,3 +153,10 @@
   .facts, .optionsList { grid-template-columns: 1fr; }
   .option { align-items: center; }
 }
+
+
+.optionPrice{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.optionPrice strong{font-weight:750;color:#273025}
+.originalPrice{font-size:11px;color:#8a9286;text-decoration:line-through}
+.earlyBirdTag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#946f10}
+.earlyBirdNotice{margin:12px 0;padding:11px 13px;border-radius:9px;background:#fff8df;border:1px solid #f0e2aa;color:#745b14;font-size:12px;line-height:1.5}

@@ -81,3 +81,7 @@
   .existingActions { padding: 22px 20px; }
   .existingActions .existingPrimary { width: 100%; }
 }
+
+
+.earlyBirdOriginal{display:block;margin-top:3px;font-size:11px;color:#848b96;text-decoration:line-through}
+.earlyBirdNote{margin:14px 0 0;padding:10px 12px;border:1px solid #f0e2aa;border-radius:8px;background:#fff8df;color:#745b14;font-size:12px;line-height:1.5}

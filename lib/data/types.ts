@@ -68,11 +68,11 @@ export type CategoryInput = { id?: string | null; name: string; slug: string; de
 export type EventStatus = "draft" | "published" | "cancelled";
 export type EventCategory = "Fun Ride" | "Race" | "Charity Ride" | "Workshop" | "Meetup";
 /** One selectable ticket type and its fee for an event. */
-export type EventRegistrationCategory = { name: string; price: number };
+export type EventRegistrationCategory = { name: string; price: number; early_bird_price?: number | null };
 export type EventRow = {
   id: string; event_code: string; slug: string; title: string; category: string; description: string | null;
   event_date: string; end_date: string | null; location: string; banner_image_url: string | null; price: number;
-  registration_categories: EventRegistrationCategory[]; capacity: number; slots_booked: number; organizer: string | null;
+  registration_categories: EventRegistrationCategory[]; early_bird_enabled?: boolean; early_bird_registration_limit?: number | null; early_bird_deadline?: string | null; early_bird_registrations_used?: number; capacity: number; slots_booked: number; organizer: string | null;
   status: EventStatus; created_at: string; updated_at: string;
 };
 export type RegistrationPaymentStatus = "pending" | "paid" | "failed" | "refunded" | "rejected";
@@ -99,4 +99,5 @@ export type EventInput = {
   id?: string | null; event_code?: string | null; title: string; slug: string; category: string; description: string | null;
   location: string; organizer: string | null; event_date: string; price: number; capacity: number;
   banner_image_url: string | null; status: EventStatus; registration_categories: EventRegistrationCategory[];
+  early_bird_enabled?: boolean; early_bird_registration_limit?: number | null; early_bird_deadline?: string | null;
 };

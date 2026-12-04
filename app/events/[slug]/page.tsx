@@ -26,6 +26,15 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
+function isEarlyBirdActive(event: Awaited<ReturnType<typeof getPublishedEventBySlug>>["data"]): boolean {
+  if (!event || !event.early_bird_enabled) return false;
+  const registrationsUsed = Number(event.early_bird_registrations_used ?? event.slots_booked ?? 0);
+  const belowRegistrationLimit = event.early_bird_registration_limit == null
+    || registrationsUsed < event.early_bird_registration_limit;
+  const beforeDeadline = !event.early_bird_deadline || Date.now() < new Date(event.early_bird_deadline).getTime();
+  return belowRegistrationLimit && beforeDeadline;
+}
+
 export default async function EventDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const result = await getPublishedEventBySlug(slug);
@@ -37,6 +46,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
   const registrationCategories = event.registration_categories?.length
     ? event.registration_categories
     : [{ name: "General Admission", price: Number(event.price) || 0 }];
+  const earlyBirdActive = isEarlyBirdActive(event);
 
   return <>
     <CustomerHeader />
@@ -61,13 +71,19 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
             <section className={styles.registrationOptions} aria-labelledby="registration-options-title">
               <h2 id="registration-options-title" className={styles.optionsTitle}>Registration categories</h2>
               <ul className={styles.optionsList}>
-                {registrationCategories.map((item) => <li key={item.name} className={styles.option}>
-                  <span className={styles.optionName}>{item.name}</span>
-                  <span className={styles.optionPrice}>{Number(item.price) > 0 ? formatCurrency(Number(item.price)) : "Free"}</span>
-                </li>)}
+                {registrationCategories.map((item) => {
+                  const regularPrice=Number(item.price)||0;
+                  const earlyBirdPrice=item.early_bird_price==null?null:Number(item.early_bird_price);
+                  const discounted=earlyBirdActive&&earlyBirdPrice!==null&&Number.isFinite(earlyBirdPrice)&&earlyBirdPrice<regularPrice;
+                  return <li key={item.name} className={styles.option}>
+                    <span className={styles.optionName}>{item.name}</span>
+                    <span className={styles.optionPrice}>{discounted?<><span className={styles.originalPrice}>{formatCurrency(regularPrice)}</span><strong>{earlyBirdPrice>0?formatCurrency(earlyBirdPrice):"Free"}</strong><small className={styles.earlyBirdTag}>Early bird</small></>:<strong>{regularPrice>0?formatCurrency(regularPrice):"Free"}</strong>}</span>
+                  </li>;
+                })}
               </ul>
             </section>
 
+            {earlyBirdActive ? <p className={styles.earlyBirdNotice}>Early-bird pricing is currently available. The offer ends when the registration limit is reached or the deadline passes.</p> : null}
             {event.description ? <p className={styles.description}>{event.description}</p> : null}
             <div className={styles.actions}>
               {user ? (bookedOut
