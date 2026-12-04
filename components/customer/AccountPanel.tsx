@@ -188,7 +188,7 @@ Registration: ${registration.registration_code}
           {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
         </div>
       </li>;
-    })}</ul>:<p className={styles.empty}>{registrations.length?"No event registrations match this filter.":"No registrations yet."} <Link href="/events">Browse events</Link>.</p>)
+    })}</ul>:<p className={styles.empty}>{registrations.length?"No event registrations match this filter.":"No registrations yet."} <Link href="/events">Browse events</Link>.</p>)}
   </section>
   {selectedOrderItem?<Modal title="Purchased item details" onClose={()=>setSelectedOrderItem(null)}>
     <h2 className={styles.confirmTitle}>{selectedOrderItem.item.product_name}</h2>
