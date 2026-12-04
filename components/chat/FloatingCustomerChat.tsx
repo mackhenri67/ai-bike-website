@@ -12,13 +12,27 @@ import styles from "./FloatingCustomerChat.module.css";
 
 function CustomerChat() {
   const [open, setOpen] = useState(false);
+  const [inquiryDraft, setInquiryDraft] = useState<{ id: number; body: string } | null>(null);
+  const inquirySequence = useRef(0);
   const toggle = useRef<HTMLButtonElement>(null);
   const chat = useChatThread("/api/chat", open ? 5000 : 15000);
   const close = () => { setOpen(false); toggle.current?.focus(); };
+
+  useEffect(() => {
+    const handleEventInquiry = (event: Event) => {
+      const detail = (event as CustomEvent<{ draft?: unknown }>).detail;
+      if (!detail || typeof detail.draft !== "string" || detail.draft.length > 1000) return;
+      inquirySequence.current += 1;
+      setInquiryDraft({ id: inquirySequence.current, body: detail.draft });
+      setOpen(true);
+    };
+    window.addEventListener("lnr:open-chat", handleEventInquiry);
+    return () => window.removeEventListener("lnr:open-chat", handleEventInquiry);
+  }, []);
   return <div className={styles.widget}>
     {open ? <section id="customer-chat" className={styles.panel} role="dialog" aria-labelledby="customer-chat-title" onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); close(); } }}>
       <header className={styles.heading}><div><h2 id="customer-chat-title">Message the shop</h2><p>LNR Cycle Center</p></div><button type="button" onClick={close} aria-label="Close chat">×</button></header>
-      <ChatThread chat={chat} role="customer" name="LNR Cycle Center"/>
+      <ChatThread key={inquiryDraft?.id ?? "standard"} chat={chat} role="customer" name="LNR Cycle Center" initialDraft={inquiryDraft?.body}/>
     </section> : null}
     <button type="button" ref={toggle} className={styles.bubble} aria-label={`${open ? "Close" : "Open"} shop chat${chat.unread ? `, ${chat.unread} unread messages` : ""}`} aria-expanded={open} aria-controls="customer-chat" onClick={() => open ? close() : setOpen(true)}>
       {open ? <span aria-hidden="true" className={styles.closeIcon}>×</span> : <ChatIcon size={26}/>}
