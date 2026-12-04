@@ -25,7 +25,7 @@ alter table public.customer_notifications
   add column if not exists announcement_id uuid references public.event_announcements(id) on delete cascade,
   add column if not exists dedupe_key text;
 create unique index if not exists customer_notifications_dedupe_key_uidx
-  on public.customer_notifications(dedupe_key) where dedupe_key is not null;
+  on public.customer_notifications(dedupe_key);
 create index if not exists customer_notifications_event_idx
   on public.customer_notifications(event_id, created_at desc) where event_id is not null;
 
@@ -74,7 +74,7 @@ begin
     'event-announcement:' || v_announcement.id::text || ':' || r.id::text
   from public.event_registrations r
   where r.event_id = v_event.id and r.status = 'registered'
-  on conflict (dedupe_key) where dedupe_key is not null do nothing;
+  on conflict (dedupe_key) do nothing;
 
   get diagnostics v_count = row_count;
   update public.event_announcements set recipient_count = v_count where id = v_announcement.id;
@@ -152,7 +152,7 @@ begin
       new.customer_id, 'events', v_type, v_title, v_message, v_href,
       new.id, new.event_id, v_key
     )
-    on conflict (dedupe_key) where dedupe_key is not null do nothing;
+    on conflict (dedupe_key) do nothing;
   end if;
   return new;
 end;
@@ -200,7 +200,7 @@ begin
       r.id, new.id, v_key || ':' || r.id::text
     from public.event_registrations r
     where r.event_id = new.id and r.status = 'registered'
-    on conflict (dedupe_key) where dedupe_key is not null do nothing;
+    on conflict (dedupe_key) do nothing;
   end if;
   return new;
 end;
