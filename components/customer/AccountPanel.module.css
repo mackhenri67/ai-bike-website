@@ -118,7 +118,4 @@
 .eventAnnouncement>div strong{color:#283244;font-size:12px;font-weight:750}
 .eventAnnouncement time{flex-shrink:0;color:#64748b;font-size:10px}
 .eventAnnouncement p{margin:0;color:#4b5563;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.inquiryButton{min-height:40px;padding:10px 13px;border:1px solid #e4c84d;border-radius:8px;background:#fff4bf;color:#5e4a00;font-size:12px;font-weight:750;cursor:pointer}
-.inquiryButton:hover{background:#ffe98a;border-color:#d6b52e}
-.inquiryButton:focus-visible{outline:3px solid #b18b12;outline-offset:2px}
 @media(max-width:800px){.eventAnnouncements{flex-basis:100%}}
