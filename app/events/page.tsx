@@ -5,6 +5,7 @@ import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import ListingPageHeader from "@/components/customer/ListingPageHeader";
 import listingStyles from "@/components/customer/ListingPageHeader.module.css";
+import { isEventRegistrationOpen } from "@/lib/event-registration-window";
 import styles from "./events.module.css";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +66,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
               {events.map((event) => {
                 const bookedOut =
                   event.capacity > 0 && event.slots_booked >= event.capacity;
+                const registrationOpen = isEventRegistrationOpen(event);
                 const categories=event.registration_categories?.length?event.registration_categories:[{name:"General Admission",price:Number(event.price)||0}];
                 const earlyBirdActive=Boolean(event.early_bird_enabled)
                   && (event.early_bird_registration_limit==null||Number(event.early_bird_registrations_used??event.slots_booked??0)<event.early_bird_registration_limit)
@@ -106,10 +108,10 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                           </span>
                           <span
                             className={`${styles.status} ${
-                              bookedOut ? styles.full : styles.open
+                              !registrationOpen || bookedOut ? styles.full : styles.open
                             }`}
                           >
-                            {bookedOut ? "Fully booked" : "Open"}
+                            {!registrationOpen ? "Event ended" : bookedOut ? "Fully booked" : "Open"}
                           </span>
                         </div>
                       </div>

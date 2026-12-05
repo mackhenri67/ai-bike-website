@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
 import { createEventRegistration, getPublishedEventBySlug } from "@/lib/data/customer/events";
 import { getUser } from "@/lib/supabase/server";
+import { EVENT_REGISTRATION_CLOSED_MESSAGE, isEventRegistrationOpen } from "@/lib/event-registration-window";
 
 export type RegisterState = { error: string | null };
 
@@ -14,6 +15,9 @@ export async function registerForEventAction(_prevState: RegisterState | undefin
   const eventResult = await getPublishedEventBySlug(slug);
   const event = eventResult.data;
   if (!event) return { error: "This event is not available." };
+  if (!isEventRegistrationOpen(event)) {
+    return { error: EVENT_REGISTRATION_CLOSED_MESSAGE };
+  }
   const customer = await getOrCreateCustomer(supabase);
   if (!customer) return { error: "We couldn't load your account. Please try again." };
 

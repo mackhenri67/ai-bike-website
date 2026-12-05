@@ -5,6 +5,7 @@ import { getUser } from "@/lib/supabase/server";
 import { getPublishedEventBySlug } from "@/lib/data/customer/events";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
+import { isEventRegistrationOpen } from "@/lib/event-registration-window";
 import styles from "./detail.module.css";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
 
   const user = await getUser();
   const bookedOut = event.capacity > 0 && event.slots_booked >= event.capacity;
+  const registrationOpen = isEventRegistrationOpen(event);
   const registrationCategories = event.registration_categories?.length
     ? event.registration_categories
     : [{ name: "General Admission", price: Number(event.price) || 0 }];
@@ -86,10 +88,12 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
             {earlyBirdActive ? <p className={styles.earlyBirdNotice}>Early-bird pricing is currently available. The offer ends when the registration limit is reached or the deadline passes.</p> : null}
             {event.description ? <p className={styles.description}>{event.description}</p> : null}
             <div className={styles.actions}>
-              {user ? (bookedOut
-                ? <button type="button" className={styles.soldOut} disabled>Fully booked</button>
-                : <Link href={`/events/${event.slug}/register`} className={styles.register}>Register now</Link>)
-                : <Link href={`/login?next=${encodeURIComponent(`/events/${event.slug}/register`)}`} className={styles.register}>Sign in to register</Link>}
+              {!registrationOpen
+                ? <button type="button" className={styles.soldOut} disabled>Registration closed</button>
+                : user ? (bookedOut
+                  ? <button type="button" className={styles.soldOut} disabled>Fully booked</button>
+                  : <Link href={`/events/${event.slug}/register`} className={styles.register}>Register now</Link>)
+                  : <Link href={`/login?next=${encodeURIComponent(`/events/${event.slug}/register`)}`} className={styles.register}>Sign in to register</Link>}
             </div>
           </div>
         </article>

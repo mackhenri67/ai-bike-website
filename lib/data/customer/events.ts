@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import type { EventAnnouncementRow, EventRegistrationRow, EventRow, QueryResult } from "@/lib/data/types";
 import { missingServiceRoleMessage, toFriendlyDbError } from "@/lib/data/admin/errors";
+import { EVENT_REGISTRATION_CLOSED_MESSAGE, isEventRegistrationOpen } from "@/lib/event-registration-window";
 
 const EVENT_SELECT = `id, event_code, slug, title, category, description, event_date, end_date, location, banner_image_url, price, registration_categories, early_bird_enabled, early_bird_registration_limit, early_bird_deadline, early_bird_registrations_used, capacity, slots_booked, organizer, status, created_at, updated_at`;
 const REGISTRATION_SELECT = `id, registration_code, event_id, customer_id, customer_name, customer_email, customer_phone, rider_name, plate_number, emergency_contact, emergency_contact_name, emergency_contact_phone, category, amount_paid, payment_method, payment_status, status, proof_screenshot_url, reference_number, payment_sender_name, payment_phone_number, rejection_reason, reviewed_at, reviewed_by, created_at, updated_at, event:events(${EVENT_SELECT})`;
@@ -14,7 +15,7 @@ export async function listPublishedEvents(upcomingOnly = false): Promise<QueryRe
   const { data, error } = await supabase.from("events").select(EVENT_SELECT).eq("status", "published").order("event_date", { ascending: true });
   if (error) return { data: null, error: toFriendlyDbError(error) };
   const now = Date.now();
-  return { data: ((data as EventRow[]) ?? []).filter((event) => !upcomingOnly || new Date(event.end_date ?? event.event_date).getTime() >= now), error: null };
+  return { data: ((data as EventRow[]) ?? []).filter((event) => !upcomingOnly || isEventRegistrationOpen(event, now)), error: null };
 }
 export async function getPublishedEventBySlug(slug: string): Promise<QueryResult<EventRow | null>> {
   const supabase = await createClient(); if (!supabase) return { data: null, error: null };
@@ -94,6 +95,24 @@ export type CreateEventRegistrationInput = {
 export async function createEventRegistration(input: CreateEventRegistrationInput): Promise<QueryResult<{ registrationCode: string; paymentMethod: string }>> {
   const admin = getAdminClient(); if (!admin) return { data: null, error: missingServiceRoleMessage() };
   const user = await getUser(); if (!user) return { data: null, error: "Sign in with a customer account." };
+
+  // Recheck the registration window in the trusted data layer before writing a ticket.
+  // The database RPC repeats this check while holding a row lock.
+  const eventResult = await admin
+    .from("events")
+    .select("event_date,end_date,status")
+    .eq("id", input.eventId)
+    .maybeSingle();
+  if (eventResult.error) {
+    return { data: null, error: "The event registration window could not be checked. Please try again." };
+  }
+  if (!eventResult.data || eventResult.data.status !== "published") {
+    return { data: null, error: "This event is not available." };
+  }
+  if (!isEventRegistrationOpen(eventResult.data)) {
+    return { data: null, error: EVENT_REGISTRATION_CLOSED_MESSAGE };
+  }
+
   const active = await getMyActiveEventRegistration(input.eventId);
   if (active.error) return { data: null, error: active.error };
   if (active.data) return { data: null, error: ACTIVE_EVENT_REGISTRATION_MESSAGE };
