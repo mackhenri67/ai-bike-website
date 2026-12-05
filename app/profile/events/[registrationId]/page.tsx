@@ -6,6 +6,7 @@ import { getCustomerByAuthUserId } from "@/lib/data/customer/customers";
 import { getMyEventRegistrationById, listEventAnnouncements } from "@/lib/data/customer/events";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
+import EventTicketCard from "@/components/customer/EventTicketCard";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -80,10 +81,12 @@ export default async function CustomerEventDetailsPage({
         <main className={styles.page}>
           <div className={styles.container}>
             <Link href="/profile?tab=events" className={styles.backLink}>← Back to My Events</Link>
-            <section className={styles.panel}>
-              <h1>Event details unavailable</h1>
-              <p>{registrationResult.error}</p>
-            </section>
+            <article className={styles.eventCard}>
+              <div className={styles.errorState}>
+                <h1>Event details unavailable</h1>
+                <p>{registrationResult.error}</p>
+              </div>
+            </article>
           </div>
         </main>
         <CustomerFooter />
@@ -99,7 +102,6 @@ export default async function CustomerEventDetailsPage({
   const status = statusLabel(registration.status, registration.payment_status);
   const isCancelled = registration.status === "cancelled";
   const isEventCancelled = event?.status === "cancelled";
-  const ticketHref = "/profile?tab=events&ticket=" + encodeURIComponent(registration.registration_code);
   const amount = Number(registration.amount_paid || 0).toLocaleString("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -114,31 +116,33 @@ export default async function CustomerEventDetailsPage({
             <span aria-hidden="true">←</span> My Events
           </Link>
 
-          <header className={styles.hero}>
-            {event?.banner_image_url ? (
-              <img className={styles.heroImage} src={event.banner_image_url} alt="" />
-            ) : null}
-            <div className={styles.heroShade} />
-            <div className={styles.heroCopy}>
-              <p className={styles.eyebrow}>REGISTERED EVENT</p>
-              <h1>{event?.title ?? "Event details"}</h1>
-              <div className={styles.heroMeta}>
-                <span>{dateTime(event?.event_date)}</span>
-                <span>{event?.location ?? "Venue to be announced"}</span>
+          <article className={styles.eventCard} aria-label="Registered event details">
+            <header className={styles.hero}>
+              {event?.banner_image_url ? (
+                <img className={styles.heroImage} src={event.banner_image_url} alt="" />
+              ) : null}
+              <div className={styles.heroShade} />
+              <div className={styles.heroCopy}>
+                <p className={styles.eyebrow}>YOUR EVENT REGISTRATION</p>
+                <h1>{event?.title ?? "Event details"}</h1>
+                <div className={styles.heroMeta}>
+                  <span>{dateTime(event?.event_date)}</span>
+                  <span>{event?.location ?? "Venue to be announced"}</span>
+                </div>
               </div>
-            </div>
-            <span className={styles.heroStatus}>{isEventCancelled ? "Event cancelled" : status}</span>
-          </header>
+              <span className={isEventCancelled ? styles.heroStatusCancelled : styles.heroStatus}>
+                {isEventCancelled ? "Event cancelled" : status}
+              </span>
+            </header>
 
-          {isEventCancelled ? (
-            <div className={styles.alert} role="status">
-              This event has been marked as cancelled by management. Please check your account notifications for further information.
-            </div>
-          ) : null}
+            <div className={styles.cardBody}>
+              {isEventCancelled ? (
+                <div className={styles.alert} role="status">
+                  This event has been marked as cancelled by management. Please check your account notifications for further information.
+                </div>
+              ) : null}
 
-          <div className={styles.columns}>
-            <div className={styles.mainColumn}>
-              <section className={styles.panel} aria-labelledby="overview-title">
+              <section className={styles.contentSection} aria-labelledby="overview-title">
                 <div className={styles.sectionHeading}>
                   <div>
                     <p className={styles.eyebrow}>EVENT INFORMATION</p>
@@ -158,7 +162,7 @@ export default async function CustomerEventDetailsPage({
                 </dl>
               </section>
 
-              <section className={styles.panel} aria-labelledby="registration-title">
+              <section className={styles.contentSection} aria-labelledby="registration-title">
                 <div className={styles.sectionHeading}>
                   <div>
                     <p className={styles.eyebrow}>YOUR SIGN-UP INFORMATION</p>
@@ -171,6 +175,7 @@ export default async function CustomerEventDetailsPage({
                 <dl className={styles.detailGrid}>
                   <Detail label="Registered rider" value={registration.rider_name} />
                   <Detail label="Registration category" value={registration.category || "Not recorded"} />
+                  <Detail label="Registration code" value={registration.registration_code} />
                   <Detail label="Customer name" value={registration.customer_name} />
                   <Detail label="Plate number" value={registration.plate_number || "Not provided"} />
                   <Detail label="Email address" value={registration.customer_email || "Not provided"} />
@@ -181,12 +186,45 @@ export default async function CustomerEventDetailsPage({
                 </dl>
               </section>
 
-              <section className={styles.panel} aria-labelledby="updates-title">
+              <section className={styles.contentSection} aria-labelledby="payment-title">
+                <div className={styles.sectionHeading}>
+                  <div>
+                    <p className={styles.eyebrow}>PAYMENT</p>
+                    <h2 id="payment-title">Payment summary</h2>
+                  </div>
+                  <span className={registration.payment_status === "paid" && !isCancelled ? styles.paidPill : styles.pendingPill}>
+                    {paymentStatusLabel(registration.payment_status)}
+                  </span>
+                </div>
+                <div className={styles.paymentOverview}>
+                  <div className={styles.feeBlock}>
+                    <span>Registration fee</span>
+                    <strong>₱{amount}</strong>
+                  </div>
+                  <dl className={styles.detailGrid}>
+                    <Detail label="Payment method" value={paymentMethodLabel(registration.payment_method)} />
+                    {registration.payment_sender_name ? <Detail label="GCash sender" value={registration.payment_sender_name} /> : null}
+                    {registration.payment_phone_number ? <Detail label="Payment phone" value={registration.payment_phone_number} /> : null}
+                    {registration.reference_number ? <Detail label="Reference number" value={registration.reference_number} /> : null}
+                    {registration.reviewed_at ? <Detail label="Last reviewed" value={dateOnly(registration.reviewed_at)} /> : null}
+                  </dl>
+                </div>
+                {registration.rejection_reason ? (
+                  <div className={styles.rejection}><strong>Payment review note</strong><p>{registration.rejection_reason}</p></div>
+                ) : null}
+                {registration.status === "registered" && registration.payment_status !== "paid" ? (
+                  <Link href={"/event-payment/" + encodeURIComponent(registration.registration_code)} className={styles.primaryLink}>
+                    View payment instructions
+                  </Link>
+                ) : null}
+              </section>
+
+              <section className={styles.contentSection} aria-labelledby="updates-title">
                 <div className={styles.sectionHeading}>
                   <div>
                     <p className={styles.eyebrow}>MANAGEMENT COMMUNICATION</p>
                     <h2 id="updates-title">Event announcements</h2>
-                    <p className={styles.sectionDescription}>Important updates from LNR Cycle Center will appear here.</p>
+                    <p className={styles.sectionDescription}>Updates and instructions from LNR Cycle Center.</p>
                   </div>
                   <span className={styles.count}>{announcements.length}</span>
                 </div>
@@ -207,56 +245,28 @@ export default async function CustomerEventDetailsPage({
                 ) : (
                   <p className={styles.emptyAnnouncements}>No announcements yet. Check back here for event instructions, schedule changes, and reminders.</p>
                 )}
+                <p className={styles.reminderNote}>
+                  Check your account notifications too for time-sensitive event reminders.
+                </p>
               </section>
-            </div>
 
-            <aside className={styles.sideColumn}>
-              <section className={styles.panel} aria-labelledby="payment-title">
-                <p className={styles.eyebrow}>PAYMENT</p>
-                <h2 id="payment-title">Payment summary</h2>
-                <strong className={styles.amount}>₱{amount}</strong>
-                <span className={styles.amountCaption}>Registration fee</span>
-                <dl className={styles.summaryList}>
-                  <div><dt>Payment method</dt><dd>{paymentMethodLabel(registration.payment_method)}</dd></div>
-                  <div><dt>Payment status</dt><dd>{paymentStatusLabel(registration.payment_status)}</dd></div>
-                  {registration.payment_sender_name ? <div><dt>GCash sender</dt><dd>{registration.payment_sender_name}</dd></div> : null}
-                  {registration.payment_phone_number ? <div><dt>Payment phone</dt><dd>{registration.payment_phone_number}</dd></div> : null}
-                  {registration.reference_number ? <div><dt>Reference number</dt><dd>{registration.reference_number}</dd></div> : null}
-                  {registration.reviewed_at ? <div><dt>Last reviewed</dt><dd>{dateOnly(registration.reviewed_at)}</dd></div> : null}
-                </dl>
-                {registration.rejection_reason ? (
-                  <div className={styles.rejection}><strong>Payment review note</strong><p>{registration.rejection_reason}</p></div>
-                ) : null}
-                {registration.status === "registered" && registration.payment_status !== "paid" ? (
-                  <Link href={"/event-payment/" + encodeURIComponent(registration.registration_code)} className={styles.primaryLink}>View payment instructions</Link>
-                ) : null}
+              <section className={styles.ticketSection} aria-labelledby="ticket-title">
+                <div className={styles.sectionHeading}>
+                  <div>
+                    <p className={styles.eyebrow}>YOUR ENTRY PASS</p>
+                    <h2 id="ticket-title">Complete e-ticket</h2>
+                  </div>
+                  <span className={styles.ticketHint}>Keep this ready on event day</span>
+                </div>
+                <EventTicketCard registration={registration} />
               </section>
-            </aside>
-          </div>
 
-          <section className={styles.ticketSection} aria-labelledby="ticket-title">
-            <div className={styles.ticketHeading}>
-              <div>
-                <p className={styles.eyebrow}>YOUR ENTRY PASS</p>
-                <h2 id="ticket-title">E-ticket</h2>
+              <div className={styles.bottomActions}>
+                <Link href="/profile?tab=events" className={styles.secondaryLink}>Back to My Events</Link>
+                {event?.slug ? <Link href={"/events/" + encodeURIComponent(event.slug)} className={styles.secondaryLink}>View public event page</Link> : null}
               </div>
-              <span className={styles.ticketStatus}>{isCancelled ? "Cancelled" : registration.payment_status === "paid" ? "Confirmed" : "Payment pending"}</span>
             </div>
-            <div className={styles.ticketPreview}>
-              <div className={styles.ticketMark} aria-hidden="true">LNR</div>
-              <div className={styles.ticketCopy}>
-                <strong>{event?.title ?? "Event registration"}</strong>
-                <span>{registration.rider_name} · {registration.registration_code}</span>
-                <small>{dateTime(event?.event_date)} · {event?.location ?? "Venue to be announced"}</small>
-              </div>
-              <Link href={ticketHref} className={styles.ticketButton}>View E-Ticket</Link>
-            </div>
-          </section>
-
-          <div className={styles.bottomActions}>
-            <Link href="/profile?tab=events" className={styles.secondaryLink}>Back to My Events</Link>
-            {event?.slug ? <Link href={"/events/" + encodeURIComponent(event.slug)} className={styles.secondaryLink}>View public event page</Link> : null}
-          </div>
+          </article>
         </div>
       </main>
       <CustomerFooter />
