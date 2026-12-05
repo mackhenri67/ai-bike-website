@@ -93,6 +93,28 @@ export async function getGcashOrderForCustomer(
   return lookup.data as GcashOrderLookup;
 }
 
+export async function getGcashPaymentForOrder(
+  orderId: string,
+): Promise<GcashPaymentRow | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+
+  const { data } = await supabase
+    .from("gcash_payments")
+    .select(
+      "id, order_id, sender_name, phone_number, reference_number, screenshot_url, status, rejection_reason, created_at, reviewed_at, reviewed_by",
+    )
+    .eq("order_id", orderId)
+    .maybeSingle();
+
+  if (!data) return null;
+  const payment = data as GcashPaymentRow;
+  return {
+    ...payment,
+    screenshot_url: await paymentProofUrl(payment.screenshot_url),
+  };
+}
+
 export type SubmitGcashPaymentInput = {
   orderId: string;
   customerId: string;
