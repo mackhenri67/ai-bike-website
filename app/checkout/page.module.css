@@ -215,17 +215,122 @@
 }
 
 .paymentOption {
+  display: block;
+  min-width: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafafa;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.paymentChoice {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fafafa;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+}
+
+.fulfillmentPicker {
+  margin: 0 16px 14px 40px;
+  padding-top: 12px;
+  border-top: 1px solid #ececec;
+}
+
+.fulfillmentPrompt {
+  margin: 0 0 9px;
+  color: #4b5563;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.fulfillmentMiniOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fulfillmentMiniButton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dedede;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+
+.fulfillmentMiniButton:hover {
+  border-color: #d4ad1f;
+  background: #fffdf3;
+}
+
+.fulfillmentMiniTitle {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fulfillmentMiniDesc {
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.selectedFulfillment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.selectedFulfillmentLabel {
+  display: block;
+  margin-bottom: 2px;
+  color: #8a6d0b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+
+.selectedFulfillmentTitle {
+  color: #111827;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.changeFulfillmentButton {
+  flex: 0 0 auto;
+  padding: 4px 0 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #8a6d0b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fulfillmentDetails {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.detailsTitle {
+  margin: 0 0 10px;
+  color: #111827;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 700;
 }
 
 .paymentOption:has(input:checked) {
