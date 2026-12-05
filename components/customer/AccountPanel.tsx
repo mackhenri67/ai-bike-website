@@ -15,7 +15,20 @@ import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import styles from "./AccountPanel.module.css";
 const money=(v:number)=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(v);
 const date=(v:string)=>new Date(v).toLocaleString("en-PH",{timeZone:"Asia/Manila",dateStyle:"medium",timeStyle:"short"});
-const ORDER_STAGE_LABELS:Record<string,string>={order_placed:"Order placed",to_pack:"Approved · To pack",packing:"Packing",ready_for_dispatch:"Ready for dispatch",out_for_delivery:"Out for delivery",parts_preparation:"Parts preparation",assembly:"Bike assembly",quality_check:"Quality check",delivered:"Delivered",cancelled:"Cancelled"};
+const ORDER_STAGE_LABELS:Record<string,string>={order_placed:"Order placed",to_pack:"Approved · To pack",packing:"Packing",ready_for_dispatch:"Ready for dispatch",out_for_delivery:"Out for delivery",parts_preparation:"Parts preparation",assembly:"Bike assembly",quality_check:"Quality check",ready_for_pickup:"Ready for pickup",picked_up:"Picked up",delivered:"Delivered",cancelled:"Cancelled"};
+function currentOrderStage(order:OrderRow):string{
+  if(order.status==="completed")return order.fulfillment_method==="pickup"?"picked_up":"delivered";
+  if(order.status==="cancelled")return "cancelled";
+  return order.fulfillment_stage??"order_placed";
+}
+function orderStageStartedAt(order:OrderRow,stage:string):string|null{
+  const entries=(order.fulfillment_history??[])
+    .filter(entry=>entry.stage===stage)
+    .sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+  const latest=entries[entries.length-1];
+  if(latest?.created_at)return latest.created_at;
+  return stage==="order_placed"?order.created_at:null;
+}
 function Modal({ title, children, onClose, busy=false, ticketStyle=false }: { title: string; children: ReactNode; onClose:()=>void; busy?:boolean; ticketStyle?:boolean }) {
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous;};},[]);
@@ -40,18 +53,21 @@ function PaymentReceipt({ order }: { order: OrderRow }) {
     {!receipt && order.status === "pending" && order.payment_method === "gcash" ? <Link href={`/gcash-payment/${encodeURIComponent(order.order_number)}`} className={styles.textLink}>Continue payment</Link> : null}
   </>;
 }
-function OrderItemPreview({item,onClick}:{item:NonNullable<OrderRow["order_items"]>[number];onClick:()=>void}) {
+function OrderItemPreview({item}:{item:NonNullable<OrderRow["order_items"]>[number]}) {
   const image=item.product?.product_images?.find(candidate=>candidate.is_primary)?.url??item.product?.product_images?.[0]?.url??PRODUCT_PLACEHOLDER_SRC;
   const options=[item.size,item.color].filter(value=>value&&!["One Size","Default","Standard"].includes(value)).join(" · ");
-  return <button type="button" className={styles.orderItemPreview} onClick={onClick} aria-label={`View details for ${item.product_name}`}>
+  const content=<>
     <img src={image} alt="" />
     <span className={styles.orderItemCopy}>
       <strong>{item.product_name}</strong>
       <span>Quantity: {item.quantity}</span>
       {options?<small className={styles.orderItemOptions}>{options}</small>:null}
-      <small className={styles.itemDetailsHint}>View item details</small>
+      <small className={styles.itemDetailsHint}>{item.product_id?"View item details":"Product page unavailable"}</small>
     </span>
-  </button>;
+  </>;
+  return item.product_id
+    ? <Link href={`/products/by-id/${encodeURIComponent(item.product_id)}`} className={styles.orderItemPreview} aria-label={`View ${item.product_name} product page`}>{content}</Link>
+    : <div className={styles.orderItemPreview}>{content}</div>;
 }
 export default function AccountPanel({ kind, orders=[], registrations=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[];eventAnnouncements?:EventAnnouncementRow[]; initialTicketCode?:string }) {
   const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
@@ -67,7 +83,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
   const [notice,setNotice]=useState("");
   const [returnOrder,setReturnOrder]=useState<OrderRow|null>(null);
   const [returnItem,setReturnItem]=useState<{order:OrderRow;item:NonNullable<OrderRow["order_items"]>[number]}|null>(null);
-  const [selectedOrderItem,setSelectedOrderItem]=useState<{order:OrderRow;item:NonNullable<OrderRow["order_items"]>[number]}|null>(null);
   useEffect(() => {
     if (kind !== "orders") return;
     const supabase = getBrowserClient();
@@ -119,7 +134,9 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
     {kind==='orders'&&filter==='returns'&&returnsLoading?<p role="status">Loading returns…</p>:null}
     {kind==='orders'&&filter==='returns'&&returnsError?<p className={styles.error} role="alert">{returnsError} <button type="button" onClick={()=>setReloadReturns(v=>v+1)}>Try again</button></p>:null}
     {kind==='orders'?(visibleOrders.length?<ul className={`${styles.list} ${styles.orderList}`}>{visibleOrders.map((order) => {
-      const stageLabel=order.status==="completed"?"Delivered":order.status==="cancelled"?"Cancelled":ORDER_STAGE_LABELS[order.fulfillment_stage??"order_placed"]??"Order placed";
+      const stage=currentOrderStage(order);
+      const stageLabel=ORDER_STAGE_LABELS[stage]??"Order placed";
+      const stageStartedAt=orderStageStartedAt(order,stage);
       const items=order.order_items??[];
       return <li
         key={order.id}
@@ -133,15 +150,15 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
         <div className={styles.orderPreviewMain}>
           {order.custom_build_id?<span className={styles.buildLabel}>Custom Build</span>:null}
           <div className={styles.orderPreviewItems}>
-            {items.length?items.map(item=><OrderItemPreview key={item.id} item={item} onClick={()=>setSelectedOrderItem({order,item})}/>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
+            {items.length?items.map(item=><OrderItemPreview key={item.id} item={item}/>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
           </div>
           <div className={styles.orderPreviewMeta}>
             <strong>{order.order_number}</strong>
-            <span>{date(order.created_at)}</span>
+            <span>Order Date: {date(order.created_at)}</span>
           </div>
           <div className={styles.orderProgressStrip}>
             <strong>{stageLabel}</strong>
-            <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
+            <span className={styles.orderStageTime}>{stageStartedAt? `As of ${date(stageStartedAt)}`:"Status timestamp unavailable"}</span>
           </div>
           {order.status === "completed" && order.custom_build_id ? <BuildReviewForm orderId={order.id} review={order.build_review ?? null}/> : null}
         </div>
@@ -149,7 +166,8 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
           <strong>{money(Number(order.total))}</strong>
           <span>{order.payment_method==="gcash"?"GCash":order.payment_method==="cod"?"Cash on Delivery":"Cash"}</span>
           <span>Payment: {accountPaymentLabel(order)}</span>
-          <span className={`${styles.badge} ${order.status==="completed"?styles.confirmed:order.status==="shipping"?styles.shipping:order.status==="cancelled"?styles.cancelled:styles.waiting}`}>{({pending:"Processing",shipping:"Shipping",completed:"Delivered",cancelled:"Cancelled"} as Record<string,string>)[order.status]??order.status}</span>
+          <span className={`${styles.badge} ${styles.confirmed}`}>{order.fulfillment_method==="pickup"?"Store Pickup":"Delivery"}</span>
+          <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
           {order.payment_method==="gcash"?<button type="button" onClick={() => setReceiptOrder(order)} className={styles.receiptButton}>View Payment</button>:null}
         </div>
         <OrderMenu order={order} onReturn={()=>openReturn(order)} onCancel={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}/>
@@ -175,17 +193,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
       </li>;
     })}</ul>:<p className={styles.empty}>{registrations.length?"No event registrations match this filter.":"No registrations yet."} <Link href="/events">Browse events</Link>.</p>)}
   </section>
-  {selectedOrderItem?<Modal title="Purchased item details" onClose={()=>setSelectedOrderItem(null)}>
-    <h2 className={styles.confirmTitle}>{selectedOrderItem.item.product_name}</h2>
-    <p className={styles.confirmText}>{selectedOrderItem.order.order_number}</p>
-    <div className={styles.itemDetailsGrid}>
-      <div><span>Quantity</span><strong>{selectedOrderItem.item.quantity}</strong></div>
-      {selectedOrderItem.item.size?<div><span>Size</span><strong>{selectedOrderItem.item.size}</strong></div>:null}
-      {selectedOrderItem.item.color?<div><span>Color</span><strong>{selectedOrderItem.item.color}</strong></div>:null}
-      <div><span>Unit price</span><strong>{money(Number(selectedOrderItem.item.unit_price))}</strong></div>
-      <div><span>Line total</span><strong>{money(Number(selectedOrderItem.item.line_total))}</strong></div>
-    </div>
-  </Modal>:null}
   {returnOrder?<Modal title="Choose an item to return" onClose={()=>setReturnOrder(null)}><h2 className={styles.confirmTitle}>Choose an item</h2><p className={styles.confirmText}>Select the product to request a return/refund or check its review status.</p><div className={styles.returnPicker}>{returnOrder.order_items?.map(item=><button type="button" key={item.id} onClick={()=>{setReturnItem({order:returnOrder,item});setReturnOrder(null);}}>{item.product_name}<span>Quantity: {item.quantity}</span></button>)}</div></Modal>:null}
   {returnItem?<ReturnItemDialog key={returnItem.item.id} order={returnItem.order} item={returnItem.item} onClose={()=>setReturnItem(null)}/>:null}
   {ticket?<Modal title="Event entry pass" ticketStyle onClose={()=>setTicket(null)}><div className={styles.ticketSurface}><EventTicketCard registration={ticket}/></div></Modal>:null}

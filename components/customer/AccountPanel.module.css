@@ -124,3 +124,258 @@
 .eventDetailsLink:hover{background:#ffefae;border-color:#c9aa36}
 .eventDetailsLink:focus-visible{outline:3px solid #b18b12;outline-offset:2px}
 @media(max-width:800px){.actions{justify-content:flex-start}}
+
+
+/* Refined My Orders card: product information, payment summary and status update. */
+.orderList .orderRow {
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 190px) 24px;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 22px;
+  border-radius: 12px;
+  border-color: #e3e7ed;
+  box-shadow: 0 2px 6px #10182808;
+}
+
+.orderPreviewMain {
+  gap: 10px;
+}
+
+.orderPreviewItems {
+  gap: 10px;
+}
+
+.orderItemPreview {
+  align-items: center;
+  gap: 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.orderItemPreview > img {
+  width: 118px;
+  height: 118px;
+  flex-basis: 118px;
+}
+
+.orderItemCopy {
+  gap: 5px;
+}
+
+.orderItemCopy strong {
+  color: #202b3b;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.orderItemCopy > span,
+.orderItemOptions {
+  color: #657187;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.itemDetailsHint {
+  margin-top: 3px;
+  color: #876a14;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.orderItemPreview:hover .itemDetailsHint {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.orderPreviewMeta {
+  gap: 10px;
+  color: #747f90;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.orderPreviewMeta strong {
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.orderProgressStrip {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border: 1px solid #e5e8ee;
+  border-radius: 13px;
+  background: #fbfcfd;
+}
+
+.orderProgressStrip > strong {
+  color: #755f1f;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.orderStageTime {
+  flex-shrink: 0;
+  color: #344054;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.orderList .orderRow > .amount {
+  align-self: stretch;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8px;
+  padding-right: 2px;
+  text-align: right;
+}
+
+.orderList .orderRow > .amount > strong {
+  color: #171f2d;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.orderList .orderRow > .amount > span:not(.badge) {
+  color: #697586;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.orderList .orderRow > .amount > .badge {
+  margin-top: 2px;
+  padding: 6px 13px;
+  color: #067647;
+  background: #e4f6ec;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.orderDetailsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  color: #755d16;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.orderDetailsLink:hover {
+  color: #57440d;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.orderList .orderRow > .menu {
+  align-self: start;
+  justify-self: end;
+  z-index: 4;
+}
+
+@media (max-width: 900px) {
+  .orderList .orderRow {
+    grid-template-columns: minmax(0, 1fr) minmax(145px, 170px) 22px;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .orderItemPreview > img {
+    width: 96px;
+    height: 96px;
+    flex-basis: 96px;
+  }
+
+  .orderItemCopy strong {
+    font-size: 14px;
+  }
+
+  .orderProgressStrip {
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 650px) {
+  .orderList .orderRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .orderPreviewMain {
+    grid-column: 1 / -1;
+  }
+
+  .orderItemPreview {
+    gap: 12px;
+  }
+
+  .orderItemPreview > img {
+    width: 76px;
+    height: 76px;
+    flex-basis: 76px;
+  }
+
+  .orderItemCopy strong {
+    font-size: 13px;
+  }
+
+  .orderItemCopy > span,
+  .orderItemOptions {
+    font-size: 12px;
+  }
+
+  .orderPreviewMeta {
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .orderProgressStrip {
+    min-height: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+  }
+
+  .orderStageTime {
+    text-align: left;
+    font-size: 11px;
+  }
+
+  .orderList .orderRow > .amount {
+    grid-column: 1;
+    grid-row: 2;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 0;
+  }
+
+  .orderList .orderRow > .amount > strong {
+    font-size: 19px;
+  }
+
+  .orderList .orderRow > .menu {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    align-self: start;
+  }
+
+  .orderDetailsLink {
+    white-space: normal;
+  }
+}
