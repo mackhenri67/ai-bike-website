@@ -7,7 +7,7 @@ import type { EventAnnouncementRow, EventRegistrationRow, EventRow, QueryResult 
 import { missingServiceRoleMessage, toFriendlyDbError } from "@/lib/data/admin/errors";
 
 const EVENT_SELECT = `id, event_code, slug, title, category, description, event_date, end_date, location, banner_image_url, price, registration_categories, early_bird_enabled, early_bird_registration_limit, early_bird_deadline, early_bird_registrations_used, capacity, slots_booked, organizer, status, created_at, updated_at`;
-const REGISTRATION_SELECT = `id, registration_code, event_id, customer_id, customer_name, customer_email, customer_phone, rider_name, plate_number, emergency_contact, emergency_contact_name, emergency_contact_phone, category, amount_paid, payment_method, payment_status, status, proof_screenshot_url, reference_number, payment_sender_name, payment_phone_number, rejection_reason, reviewed_at, reviewed_by, created_at, updated_at, event:events(id, slug, title, category, event_date, location, banner_image_url)`;
+const REGISTRATION_SELECT = `id, registration_code, event_id, customer_id, customer_name, customer_email, customer_phone, rider_name, plate_number, emergency_contact, emergency_contact_name, emergency_contact_phone, category, amount_paid, payment_method, payment_status, status, proof_screenshot_url, reference_number, payment_sender_name, payment_phone_number, rejection_reason, reviewed_at, reviewed_by, created_at, updated_at, event:events(${EVENT_SELECT})`;
 
 export async function listPublishedEvents(upcomingOnly = false): Promise<QueryResult<EventRow[]>> {
   const supabase = await createClient(); if (!supabase) return { data: null, error: null };
@@ -39,6 +39,26 @@ export async function listMyEventRegistrations(customerId: string): Promise<Quer
   const { data, error } = await supabase.from("event_registrations").select(REGISTRATION_SELECT).eq("customer_id", customerId).order("created_at", { ascending: false });
   if (error) return { data: null, error: toFriendlyDbError(error) };
   return { data: await Promise.all(((data as unknown as EventRegistrationRow[]) ?? []).map(signedRegistration)), error: null };
+}
+
+
+export async function getMyEventRegistrationById(
+  registrationId: string,
+  customerId: string,
+): Promise<QueryResult<EventRegistrationRow | null>> {
+  const supabase = await createClient();
+  if (!supabase) return { data: null, error: null };
+  const { data, error } = await supabase
+    .from("event_registrations")
+    .select(REGISTRATION_SELECT)
+    .eq("id", registrationId)
+    .eq("customer_id", customerId)
+    .maybeSingle();
+  if (error) return { data: null, error: toFriendlyDbError(error) };
+  return {
+    data: data ? await signedRegistration(data as unknown as EventRegistrationRow) : null,
+    error: null,
+  };
 }
 
 export async function listEventAnnouncements(eventIds: string[]): Promise<QueryResult<EventAnnouncementRow[]>> {

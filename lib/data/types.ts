@@ -88,7 +88,7 @@ export type EventRegistrationRow = {
   proof_screenshot_url: string | null; reference_number?: string | null; payment_sender_name?: string | null;
   payment_phone_number?: string | null; rejection_reason: string | null; reviewed_at: string | null; reviewed_by: string | null;
   created_at: string; updated_at: string;
-  event?: Pick<EventRow, "id" | "slug" | "title" | "category" | "event_date" | "location" | "banner_image_url"> | null;
+  event?: EventRow | null;
 };
 export type CustomerProfileWithEvents = {
   customer: CustomerRow;

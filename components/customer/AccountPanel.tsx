@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import type { EventAnnouncementRow, EventRegistrationRow, OrderRow } from "@/lib/data/types";
+import type { EventRegistrationRow, OrderRow } from "@/lib/data/types";
 import { cancelAccountItem } from "@/app/profile/account-actions";
 import { accountPaymentLabel } from "@/lib/account-payment";
 import EventTicketCard from "./EventTicketCard";
@@ -53,7 +53,7 @@ function OrderItemPreview({item,onClick}:{item:NonNullable<OrderRow["order_items
     </span>
   </button>;
 }
-export default function AccountPanel({ kind, orders=[], registrations=[], eventAnnouncements=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[];eventAnnouncements?:EventAnnouncementRow[]; initialTicketCode?:string }) {
+export default function AccountPanel({ kind, orders=[], registrations=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[]; initialTicketCode?:string }) {
   const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
   const [receiptOrder, setReceiptOrder] = useState<OrderRow | null>(null);
   const [filter,setFilter]=useState<AccountOrderFilter>("all");
@@ -155,7 +155,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         <OrderMenu order={order} onReturn={()=>openReturn(order)} onCancel={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}/>
       </li>;
     })}</ul>:<p className={styles.empty}>{orders.length?"No orders match this filter or search.":"No orders yet."} <Link href="/products">Browse products</Link>.</p>):(visibleRegistrations.length?<ul className={styles.list}>{visibleRegistrations.map(reg=>{
-      const updates=eventAnnouncements.filter(item=>item.event_id===reg.event_id).slice(0,4);
       return <li key={reg.id} className={styles.row}>
         <img src={reg.event?.banner_image_url??PRODUCT_PLACEHOLDER_SRC} alt={reg.event?.title??'Event'} className={styles.eventImage}/>
         <div className={styles.eventInfo}>
@@ -163,19 +162,13 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           <p>{reg.event?date(reg.event.event_date):'Date to be announced'}</p>
           <p>Rider: {reg.rider_name}</p>
           <p className={styles.meta}>{reg.registration_code}</p>
-          {updates.length?<section className={styles.eventAnnouncements} aria-label={`Updates for ${reg.event?.title??"event"}`}>
-            <strong className={styles.eventAnnouncementsTitle}>Event updates</strong>
-            {updates.map(update=><article className={styles.eventAnnouncement} key={update.id}>
-              <div><strong>{update.title}</strong><time dateTime={update.created_at}>{new Date(update.created_at).toLocaleString("en-PH",{timeZone:"Asia/Manila",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</time></div>
-              <p>{update.message}</p>
-            </article>)}
-          </section>:null}
         </div>
         <div className={styles.amount}>
           <strong>{money(Number(reg.amount_paid))}</strong>
           <span className={`${styles.badge} ${reg.status==='cancelled'?styles.cancelled:reg.payment_status==='paid'?styles.confirmed:styles.waiting}`}>{reg.status==='cancelled'?'Cancelled':reg.payment_status==='paid'?'Confirmed':reg.payment_status==='rejected'?'Payment rejected':reg.proof_screenshot_url?'Awaiting review':'Awaiting payment'}</span>
         </div>
         <div className={styles.actions}>
+          <Link href={`/profile/events/${encodeURIComponent(reg.id)}`} className={styles.eventDetailsLink}>View Event Details</Link>
           <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View Ticket</button>
           {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
         </div>

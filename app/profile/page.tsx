@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { getCustomerProfile } from "@/lib/data/customer/profile";
-import { listEventAnnouncements, listMyEventRegistrations } from "@/lib/data/customer/events";
+import { listMyEventRegistrations } from "@/lib/data/customer/events";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import AccountNav from "@/components/customer/AccountNav";
@@ -20,9 +20,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   if(!profile)return <><CustomerHeader/><main className={styles.page}><div className={styles.container}><p>We couldn&apos;t load your account. Please try again later.</p></div></main><CustomerFooter/></>;
   const {customer,location,orders}=profile;
   const eventsResult=active==='events'?await listMyEventRegistrations(customer.id):null;
-  const announcementsResult=active==="events"&&eventsResult?.data?.length
-    ?await listEventAnnouncements(eventsResult.data.map(registration=>registration.event_id))
-    :null;
   return <><CustomerHeader/><main className={styles.page}><div className={styles.container}>
     <div className={styles.headRow}><div><h1 className={styles.title}>Account Overview</h1><p className={styles.subtitle}>Hi, {customer.full_name}</p></div></div>
     <AccountNav active={active}/>
@@ -74,6 +71,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </div>
 
 
-    </> : active==='orders'?<div id="orders-title"><AccountPanel kind="orders" orders={orders}/></div>:<>{eventsResult?.error?<p className={styles.error} role="alert">{eventsResult.error}</p>:null}<AccountPanel key={ticket ?? "events"} kind="events" registrations={eventsResult?.data??[]} eventAnnouncements={announcementsResult?.data??[]} initialTicketCode={ticket}/></>}
+    </> : active==='orders'?<div id="orders-title"><AccountPanel kind="orders" orders={orders}/></div>:<>{eventsResult?.error?<p className={styles.error} role="alert">{eventsResult.error}</p>:null}<AccountPanel key={ticket ?? "events"} kind="events" registrations={eventsResult?.data??[]} initialTicketCode={ticket}/></>}
   </div></main><CustomerFooter/></>;
 }

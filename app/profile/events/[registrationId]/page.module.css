@@ -1,0 +1,63 @@
+.page{min-height:calc(100vh - 180px);padding:34px 20px 68px;background:#f5f6f4;color:#202820;font-family:var(--font-inter),Arial,sans-serif}
+.container{width:min(1120px,100%);margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.backLink{display:inline-flex;align-items:center;gap:8px;width:fit-content;color:#687263;font-size:12px;font-weight:650;text-decoration:none}
+.backLink:hover{color:#806817}
+.hero{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:250px;overflow:hidden;border:1px solid #e4e8df;border-radius:16px;background:#262b22;color:#fff;box-shadow:0 3px 12px #1f2a200d}
+.heroImage,.heroShade{position:absolute;inset:0;width:100%;height:100%}
+.heroImage{z-index:-2;object-fit:cover}
+.heroShade{z-index:-1;background:linear-gradient(90deg,#101810df 0%,#172017a8 54%,#17201730 100%),linear-gradient(0deg,#10181075,transparent 70%)}
+.heroCopy{max-width:760px;padding:30px 32px}
+.eyebrow{margin:0 0 7px;color:#8c9589;font-size:9px;font-weight:800;line-height:1.4;letter-spacing:.13em}
+.hero .eyebrow{color:#f1d66e}
+.hero h1{margin:0;color:#fff;font-size:clamp(26px,4vw,38px);font-weight:780;line-height:1.13;letter-spacing:-.035em;overflow-wrap:anywhere}
+.heroMeta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;color:#f1f2ed;font-size:12px;line-height:1.5}
+.heroMeta span{display:inline-flex;align-items:center;gap:6px}
+.heroStatus{position:absolute;right:20px;top:20px;max-width:calc(100% - 40px);padding:8px 12px;border:1px solid #ffffff4a;border-radius:999px;background:#101810a8;color:#fff;font-size:11px;font-weight:750}
+.alert{padding:13px 16px;border:1px solid #e8c9a5;border-radius:10px;background:#fff5e9;color:#86521d;font-size:13px;line-height:1.6}
+.columns{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.85fr);align-items:start;gap:18px}
+.mainColumn,.sideColumn{display:grid;gap:18px;min-width:0}
+.panel,.ticketSection{min-width:0;padding:22px;border:1px solid #e5e9e2;border-radius:14px;background:#fff;box-shadow:0 2px 8px #1e2a1e09}
+.sectionHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.sectionHeading h2,.panel>h2{margin:0;color:#273127;font-size:17px;font-weight:760;letter-spacing:-.02em}
+.categoryTag,.count,.registrationCode{display:inline-flex;align-items:center;flex:0 0 auto;padding:6px 9px;border:1px solid #e9dda9;border-radius:7px;background:#fff9e5;color:#6e5918;font-size:11px;font-weight:750}
+.count{min-width:27px;justify-content:center}
+.description{margin:0 0 20px;color:#596456;font-size:13px;line-height:1.8;white-space:pre-wrap}
+.muted{margin:0;color:#778174;font-size:13px;line-height:1.7}
+.detailGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px;margin:0}
+.detail{min-width:0}
+.detail dt,.summaryList dt{margin:0 0 5px;color:#8a9286;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.detail dd,.summaryList dd{margin:0;color:#293429;font-size:13px;font-weight:650;line-height:1.55;overflow-wrap:anywhere}
+.announcements{display:grid;gap:12px}
+.announcement{padding:14px 15px;border:1px solid #eee4bf;border-radius:10px;background:#fffcf2}
+.announcementHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.announcement h3{margin:0;color:#30382b;font-size:13px;font-weight:750}
+.announcement time{flex-shrink:0;color:#818779;font-size:10px}
+.announcement p{margin:9px 0 0;color:#4c5547;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.reminderNote{margin-top:15px;padding:13px 14px;border-left:3px solid #d7b73a;border-radius:0 8px 8px 0;background:#fff9e7}
+.reminderNote strong{color:#5d4d18;font-size:12px}
+.reminderNote p{margin:5px 0 0;color:#6e6543;font-size:12px;line-height:1.6}
+.paidPill,.pendingPill,.cancelledPill{display:inline-flex;margin-top:12px;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:750}
+.paidPill{background:#e7f5eb;color:#286d45}
+.pendingPill{background:#fff3d2;color:#806010}
+.cancelledPill{background:#fceaea;color:#a83e3e}
+.summaryList{display:grid;gap:12px;margin:18px 0 0}
+.summaryList>div{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:10px;border-bottom:1px solid #eff1ed}
+.summaryList>div:last-child{padding-bottom:0;border-bottom:0}
+.summaryList dt{margin:0;flex:0 0 42%}
+.summaryList dd{text-align:right}
+.amount{display:block;margin-top:14px;color:#273127;font-size:28px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.rejection{margin-top:14px;padding:12px;border-radius:9px;background:#fff0f0;color:#9b3737}
+.rejection strong{font-size:11px}
+.rejection p{margin:5px 0 0;font-size:12px;line-height:1.6}
+.primaryLink,.secondaryLink{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:750;text-decoration:none}
+.primaryLink{border:1px solid #d8bb40;background:#f5df7e;color:#403711}
+.primaryLink:hover{background:#f0d15b}
+.secondaryLink{border:1px solid #e1e5df;background:#fff;color:#485246}
+.secondaryLink:hover{border-color:#c5b05e;background:#fffdf5}
+.panel .primaryLink{width:100%;margin-top:16px}
+.ticketSection{display:grid;gap:16px}
+.ticketSection .sectionHeading{margin-bottom:0}
+.ticketHint{color:#7b8577;font-size:11px;text-align:right}
+.bottomActions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px}
+@media(max-width:820px){.columns{grid-template-columns:1fr}.sideColumn{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{min-height:225px}}
+@media(max-width:600px){.page{padding:22px 14px 48px}.hero{min-height:230px}.heroCopy{padding:24px 20px}.heroStatus{top:12px;right:12px}.panel,.ticketSection{padding:18px}.sideColumn{grid-template-columns:1fr}.detailGrid{grid-template-columns:1fr;gap:13px}.sectionHeading{align-items:flex-start}.announcementHeading{flex-direction:column;gap:5px}.ticketHint{text-align:left}.ticketSection .sectionHeading{flex-direction:column}.bottomActions{justify-content:stretch}.bottomActions a{flex:1}.summaryList>div{gap:10px}}

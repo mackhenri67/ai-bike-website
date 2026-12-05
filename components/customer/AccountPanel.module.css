@@ -119,3 +119,8 @@
 .eventAnnouncement time{flex-shrink:0;color:#64748b;font-size:10px}
 .eventAnnouncement p{margin:0;color:#4b5563;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:800px){.eventAnnouncements{flex-basis:100%}}
+
+.eventDetailsLink{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:10px 13px;border:1px solid #dec45b;border-radius:8px;background:#fff8d9;color:#5c4b12;font-size:12px;font-weight:750;text-decoration:none;white-space:nowrap}
+.eventDetailsLink:hover{background:#ffefae;border-color:#c9aa36}
+.eventDetailsLink:focus-visible{outline:3px solid #b18b12;outline-offset:2px}
+@media(max-width:800px){.actions{justify-content:flex-start}}
