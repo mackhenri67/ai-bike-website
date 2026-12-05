@@ -425,30 +425,3 @@
   }
 }
 
-
-
-.stepEyebrow {
-  margin: 0 0 6px;
-  color: #9a7a10;
-  font-size: 10px;
-  line-height: 1.3;
-  font-weight: 800;
-  letter-spacing: .09em;
-}
-
-.stepIntro {
-  margin: -7px 0 16px;
-  color: #6b7280;
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.summaryHint {
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: #fffae8;
-  color: #78621c;
-  font-size: 12px;
-  line-height: 1.5;
-}
