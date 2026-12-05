@@ -131,11 +131,12 @@
   max-width: none;
   width: 100%;
   margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  padding: 28px;
+  border: 1px solid #eceef1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 8px #10182804;
+  box-sizing: border-box;
 }
 
 .orderList {
