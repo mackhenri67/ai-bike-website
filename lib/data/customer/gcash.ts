@@ -66,15 +66,31 @@ export async function getGcashOrderForCustomer(
   const supabase = await createClient();
   if (!supabase) return null;
 
-  const { data } = await supabase
+  let { data, error } = await supabase
     .from("orders")
     .select(GCASH_ORDER_SELECT)
     .eq("order_number", orderNumber)
     .eq("customer_id", customerId)
     .maybeSingle();
 
-  if (!data) return null;
-  return data as GcashOrderLookup;
+  // Keep existing GCash orders readable while the fulfillment migration is
+  // being applied. Older schemas do not yet have fulfillment_method.
+  if (error) {
+    const fallback = await supabase
+      .from("orders")
+      .select("id, order_number, customer_id, total, payment_method, payment_status, status")
+      .eq("order_number", orderNumber)
+      .eq("customer_id", customerId)
+      .maybeSingle();
+    data = fallback.data;
+    error = fallback.error;
+  }
+
+  if (error || !data) return null;
+  return {
+    ...(data as GcashOrderLookup),
+    fulfillment_method: (data as GcashOrderLookup).fulfillment_method ?? "delivery",
+  };
 }
 
 /**
