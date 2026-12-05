@@ -167,11 +167,11 @@
   box-shadow: 0 4px 12px #10182810;
 }
 
-.orderPreviewMain {
+ .orderPreviewMain {
   grid-area: main;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 15px;
   min-width: 0;
 }
 
@@ -285,9 +285,12 @@
 
 .orderList .orderRow > .amount {
   grid-area: summary;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
   align-self: stretch;
+  gap: 14px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -295,12 +298,9 @@
 }
 
 .amountSummary {
-  grid-row: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  justify-self: end;
-  align-self: center;
   gap: 7px;
   min-width: 0;
   max-width: 100%;
@@ -329,15 +329,13 @@
 }
 
 .amountActions {
-  grid-row: 3;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  justify-self: end;
-  align-self: end;
+  align-self: flex-end;
   gap: 6px;
   max-width: 100%;
-  margin: 0 0 5px;
+  margin: 0;
 }
 
 .orderDetailsLink {
