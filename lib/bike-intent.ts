@@ -107,19 +107,25 @@ export function inferBikeIntent(prompt: string, modelIntent?: unknown): BikeBuil
     ? model.pricePreference
     : "none";
   const surprise = hasAny(text, [/\bsurprise me\b/, /\byou decide\b/, /\byou choose\b/, /\bpick for me\b/, /\bchoose for me\b/]);
-  const pricePreference = explicitPrice(text) ?? (surprise ? "none" : modelPricePreference);
+  const explicitPricePreference = explicitPrice(text);
+  const budgetCeilingOnly = extractPromptBudget(prompt) !== null && explicitPricePreference === null;
+  const pricePreference = explicitPricePreference ??
+    (surprise || budgetCeilingOnly ? "none" : modelPricePreference);
   const detectedPriorities = explicitPriorities(text);
   const style = explicitStyle(text) ?? (surprise ? "all_round" : modelStyle);
   // A vague "surprise me" cannot be reinterpreted by the model as "buy the cheapest".
   const priorities = [...new Set([
     ...detectedPriorities,
-    ...modelPriorities.filter((priority) => !(surprise && pricePreference === "none" && priority === "value")),
+    ...modelPriorities.filter((priority) =>
+      !((surprise || budgetCeilingOnly) && pricePreference === "none" && priority === "value")
+    ),
   ])].slice(0, 5);
   let selectionMode: BikeSelectionMode;
   if (pricePreference === "lowest_cost") selectionMode = "economy";
   else if (pricePreference === "best_value") selectionMode = "value";
   else if (pricePreference === "premium") selectionMode = "premium";
-  else if (surprise && detectedPriorities.length === 0) selectionMode = "balanced";
+  else if ((surprise || budgetCeilingOnly) && detectedPriorities.length === 0 &&
+    priorities.length === 0) selectionMode = "balanced";
   else if (detectedPriorities.includes("performance")) selectionMode = "performance";
   else if (detectedPriorities.includes("comfort")) selectionMode = "comfort";
   else if (detectedPriorities.includes("durability")) selectionMode = "durability";

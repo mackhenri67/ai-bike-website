@@ -343,3 +343,17 @@ test("best value is not forced to the lowest-priced product", () => {
   assert.ok(result);
   assert.equal(result.selections[0].product.id, "value-middle");
 });
+
+
+test("a numeric budget ceiling does not become a cheapest or best-value instruction", () => {
+  const intent = bikeIntent.inferBikeIntent("Build a road bike under PHP 90,000", {
+    ridingStyle: "road",
+    priorities: ["value"],
+    selectionMode: "economy",
+    pricePreference: "lowest_cost",
+  });
+  assert.equal(intent.ridingStyle, "road");
+  assert.equal(intent.pricePreference, "none");
+  assert.equal(intent.selectionMode, "balanced");
+  assert.ok(!intent.priorities.includes("value"));
+});
