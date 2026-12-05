@@ -25,11 +25,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .summaryCard {
-  height: 100%;
+  align-self: start;
+  height: auto;
   box-sizing: border-box;
 }
 
