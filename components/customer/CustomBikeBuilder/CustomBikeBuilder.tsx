@@ -46,6 +46,16 @@ type Selection = {
   reason?: string;
 };
 
+type AiCompatibilityReview = {
+  status: "compatible" | "best_match" | "unverified";
+  notice: string;
+  checks: Array<{
+    area: string;
+    status: "match" | "mismatch" | "unknown";
+    detail: string;
+  }>;
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -114,6 +124,7 @@ export default function CustomBikeBuilder({
   const [aiError, setAiError] = useState<string | null>(null);
   const [loginRequired, setLoginRequired] = useState(false);
   const [aiExplanation, setAiExplanation] = useState("");
+  const [aiCompatibility, setAiCompatibility] = useState<AiCompatibilityReview | null>(null);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -155,6 +166,8 @@ export default function CustomBikeBuilder({
       };
     }
     setAiGenerated(false);
+    setAiCompatibility(null);
+    setAiExplanation("");
     setAiError(null);
     setLoginRequired(false);
     setSelections(initial);
@@ -165,6 +178,9 @@ export default function CustomBikeBuilder({
 
   const changeAxis = (stepNumber: number, label: string, value: string) => {
     setAdded(false);
+    // Any customer edit invalidates the AI compatibility check for the
+    // original complete combination.
+    setAiCompatibility(null);
     setSelections((previous) => {
       const selection = previous[stepNumber];
       if (!selection) return previous;
@@ -183,6 +199,8 @@ export default function CustomBikeBuilder({
     if (aiLoading) return;
     setAiError(null);
     setLoginRequired(false);
+    setAiCompatibility(null);
+    setAiExplanation("");
     const riderPrompt = prompt.trim();
     if (riderPrompt.length < 3 || riderPrompt.length > 2_000) {
       setAiError(
@@ -286,8 +304,47 @@ export default function CustomBikeBuilder({
         };
       }
 
+      const selectedTotalCents = Object.values(suggested).reduce(
+        (sum, selection) => sum + Math.round(selection.product.price * 100),
+        0,
+      );
+      if (
+        typeof data.totalCents !== "number" ||
+        !Number.isSafeInteger(data.totalCents) ||
+        data.totalCents !== selectedTotalCents
+      ) {
+        throw new Error(
+          "The recommended build prices did not match the server total. Please request the build again.",
+        );
+      }
+
+      const allowedCompatibilityStatuses = ["compatible", "best_match", "unverified"];
+      if (
+        !allowedCompatibilityStatuses.includes(String(data.compatibilityStatus)) ||
+        typeof data.compatibilityNotice !== "string" ||
+        !Array.isArray(data.compatibilityChecks)
+      ) {
+        throw new Error(
+          "The compatibility review could not be verified. Please request the build again.",
+        );
+      }
+      const compatibilityChecks = data.compatibilityChecks.filter(
+        (check: unknown): check is AiCompatibilityReview["checks"][number] =>
+          isRecord(check) &&
+          typeof check.area === "string" &&
+          ["match", "mismatch", "unknown"].includes(String(check.status)) &&
+          typeof check.detail === "string",
+      );
+
       setSelections(suggested);
+      // This is a server-generated interpretation summary, not the model's
+      // free-form explanation, so it cannot invent totals or claim a cheapest build.
       setAiExplanation(typeof data.explanation === "string" ? data.explanation.slice(0, 1_000) : "");
+      setAiCompatibility({
+        status: data.compatibilityStatus as AiCompatibilityReview["status"],
+        notice: data.compatibilityNotice,
+        checks: compatibilityChecks,
+      });
       setAiGenerated(true);
 
       setCurrentStep(0);
@@ -534,6 +591,7 @@ export default function CustomBikeBuilder({
       const first = product.variants?.find((row) => row.available && row.stock > 0);
       if (first) product = { ...product, price: first.price, stock: Math.min(product.catalogueStock ?? product.stock, first.stock) };
       setAiExplanation("");
+      setAiCompatibility(null);
       setSelections((prev) => ({
         ...prev,
         [step.stepNumber]: {
@@ -801,8 +859,40 @@ export default function CustomBikeBuilder({
             <h2 className={styles.optionsTitle}>Suggested parts for your request</h2>
             {aiExplanation ? <p className={styles.aiDesc}>{aiExplanation}</p> : null}
             <p className={styles.aiDesc}>
-              AI has preselected available sizes and variations from your prompt. Review them below and change anything you want before buying or adding your build to the cart.
+              AI interpreted your request and selected available parts and variations. Review them below and change anything you want before buying or adding your build to the cart.
             </p>
+          </section>
+        ) : null}
+
+        {aiGenerated && aiCompatibility ? (
+          <section className={styles.optionsCard} aria-label="Parts compatibility review">
+            <h2 className={styles.optionsTitle}>Parts compatibility</h2>
+            <p className={styles.compatibilityStatus}>
+              {aiCompatibility.status === "compatible"
+                ? "Catalogue checks: compatible"
+                : aiCompatibility.status === "best_match"
+                  ? "Catalogue checks: closest available match"
+                  : "Catalogue checks: some connections unverified"}
+            </p>
+            <p className={styles.aiDesc}>{aiCompatibility.notice}</p>
+            <details className={styles.compatibilityDetails}>
+              <summary>View {aiCompatibility.checks.length} compatibility checks</summary>
+              <ul className={styles.compatibilityChecks}>
+                {aiCompatibility.checks.map((check, index) => (
+                  <li className={styles.compatibilityCheck} key={check.area + "-" + index}>
+                    <span className={styles.compatibilityArea}>{check.area}</span>
+                    <span className={styles.compatibilityDetail}>{check.detail}</span>
+                    <span className={styles.compatibilityStatus}>
+                      {check.status === "match"
+                        ? "Match"
+                        : check.status === "mismatch"
+                          ? "Conflict"
+                          : "Not verified"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </section>
         ) : null}
 

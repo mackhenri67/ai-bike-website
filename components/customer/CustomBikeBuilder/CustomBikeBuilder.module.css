@@ -1125,3 +1125,70 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* ---- AI intent and compatibility review -------------------------------- */
+.compatibilityDetails {
+  margin-top: 14px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+}
+
+.compatibilityDetails summary {
+  color: #374151;
+  cursor: pointer;
+  font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.compatibilityChecks {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.compatibilityCheck {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.7fr) minmax(0, 2fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f1f3;
+}
+
+.compatibilityArea {
+  color: #111827;
+  font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.compatibilityDetail {
+  color: #4b5563;
+  font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.compatibilityStatus {
+  color: #6b7280;
+  font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .compatibilityCheck {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .compatibilityDetail {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

@@ -20,9 +20,11 @@ const productOptions = compile('lib/product-options.ts');
 const builderOptions = compile('lib/builder-options.ts', {
   '@/lib/product-options': productOptions
 });
+const bikeIntent = compile('lib/bike-intent.ts');
 const bikeCompatibility = compile('lib/bike-compatibility.ts', {
   '@/lib/product-options': productOptions,
-  '@/lib/builder-options': builderOptions
+  '@/lib/builder-options': builderOptions,
+  '@/lib/bike-intent': bikeIntent
 });
 function route({ user = async () => ({ id: 'test' }), catalogue, generate } = {}) {
   let calls = 0;
@@ -32,6 +34,7 @@ function route({ user = async () => ({ id: 'test' }), catalogue, generate } = {}
     '@/lib/product-options': productOptions,
     '@/lib/builder-options': builderOptions,
     '@/lib/bike-compatibility': bikeCompatibility,
+    '@/lib/bike-intent': bikeIntent,
     '@/lib/ai-request-deadline': { ...deadline,
       withAiDeadline: work => deadline.withAiDeadline(work, 100) },
     'next/server': { NextResponse: { json: (body, options) => ({ body, ...options }) } },
@@ -41,10 +44,15 @@ function route({ user = async () => ({ id: 'test' }), catalogue, generate } = {}
     assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
     assert.equal(options.headers.Authorization, 'Bearer test-only');
     if (generate) return generate(JSON.parse(options.body), options);
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', intent: { ridingStyle: 'road', priorities: ['performance'], selectionMode: 'balanced', pricePreference: 'none' }, selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
   });
 }
-function request() { return new Request('https://example.test/api/bike-recommendation', { method: 'POST', body: JSON.stringify({ prompt: 'Road bicycle', budget: 1000 }) }); }
+function request(prompt = 'Road bicycle', budget = 1000) {
+  return new Request('https://example.test/api/bike-recommendation', {
+    method: 'POST',
+    body: JSON.stringify({ prompt, budget })
+  });
+}
 test('deadline aborts hung work and returns a typed error', async () => {
   let signal;
   await assert.rejects(deadline.withAiDeadline(s => { signal = s; return new Promise(() => {}); }, 15), { name: 'AiDeadlineError' });
@@ -61,12 +69,16 @@ test('Groq request uses strict schema and database prices', async () => {
   const result = await route({ generate: async (params, options) => {
     assert.equal(params.model, 'openai/gpt-oss-20b');
     assert.equal(params.response_format.json_schema.strict, true);
+    assert.ok(params.response_format.json_schema.schema.required.includes('intent'));
     assert.equal(params.reasoning_effort, 'low');
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(JSON.parse(params.messages[1].content).catalogue[0].products[0].id, 'frame');
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', intent: { ridingStyle: 'road', priorities: ['performance'], selectionMode: 'balanced', pricePreference: 'none' }, selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
   } }).POST(request());
-  assert.equal(result.status, 200); assert.equal(result.body.total, 500);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.total, 500);
+  assert.equal(result.body.totalCents, 50000);
+  assert.notEqual(result.body.explanation, 'Suitable');
 });
 test('Groq timeout returns structured timeout', async () => {
   const result = await route({ generate: async () => { const error = new Error(); error.name = 'TimeoutError'; throw error; } }).POST(request());
@@ -113,4 +125,41 @@ test('large catalogue stays bounded with every step and cheapest options retaine
 test('impossibly small payload budget declines instead of omitting steps', () => {
   const { compactAiCatalogue } = compile('lib/ai-catalogue.ts');
   assert.equal(compactAiCatalogue([{ stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'x', name: 'Frame', price: 10, variants: [] }] }], 'road', 1), null);
+});
+
+
+test('surprise me overrides a model attempt to force a cheapest build', async () => {
+  const result = await route({
+    generate: async () => ({
+      ok: true,
+      json: async () => ({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              status: 'ok',
+              explanation: 'This is the cheapest set of parts.',
+              intent: {
+                ridingStyle: 'unspecified',
+                priorities: ['value'],
+                selectionMode: 'economy',
+                pricePreference: 'lowest_cost'
+              },
+              selections: [{
+                stepNumber: 1,
+                productId: 'frame',
+                reason: 'Available catalogue option',
+                variantOptions: []
+              }]
+            })
+          }
+        }]
+      })
+    })
+  }).POST(request('Surprise me', 900000));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.intent.ridingStyle, 'all_round');
+  assert.equal(result.body.intent.selectionMode, 'balanced');
+  assert.equal(result.body.intent.pricePreference, 'none');
+  assert.match(result.body.explanation, /balanced selection approach/i);
+  assert.equal(result.body.totalCents, 50000);
 });

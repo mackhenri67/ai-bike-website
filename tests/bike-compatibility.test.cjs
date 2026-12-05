@@ -31,9 +31,11 @@ const productOptions = moduleFrom("lib/product-options.ts");
 const builderOptions = moduleFrom("lib/builder-options.ts", {
   "@/lib/product-options": productOptions,
 });
+const bikeIntent = moduleFrom("lib/bike-intent.ts");
 const compatibility = moduleFrom("lib/bike-compatibility.ts", {
   "@/lib/product-options": productOptions,
   "@/lib/builder-options": builderOptions,
+  "@/lib/bike-intent": bikeIntent,
 });
 
 function product(id, name, specs = [], extra = {}) {
@@ -243,4 +245,64 @@ test("height-based frame sizing keeps only available variants", () => {
   );
   assert.ok(result);
   assert.equal(result.selections.find((item) => item.stepNumber === 1).axisValues.Size, "XS");
+});
+
+
+test("open-ended surprise me is balanced, all-round, and never silently becomes cheapest", () => {
+  const intent = bikeIntent.inferBikeIntent("Surprise me", {
+    ridingStyle: "unspecified",
+    priorities: ["value"],
+    selectionMode: "economy",
+    pricePreference: "lowest_cost",
+  });
+  assert.equal(intent.ridingStyle, "all_round");
+  assert.equal(intent.selectionMode, "balanced");
+  assert.equal(intent.pricePreference, "none");
+  assert.ok(!intent.priorities.includes("value"));
+});
+
+test("natural-language riding goals become structured intent", () => {
+  const intent = bikeIntent.inferBikeIntent(
+    "I need a lightweight mountain bike for cross-country racing, with durable parts for wet trails",
+    { ridingStyle: "unspecified", priorities: [], selectionMode: "balanced", pricePreference: "none" },
+  );
+  assert.equal(intent.ridingStyle, "mountain");
+  assert.ok(intent.priorities.includes("lightweight"));
+  assert.ok(intent.priorities.includes("performance"));
+  assert.ok(intent.priorities.includes("durability"));
+  assert.ok(intent.priorities.includes("wet_weather"));
+});
+
+test("balanced surprise recommendations do not default to the cheapest item in each category", () => {
+  const steps = [{
+    stepNumber: 1,
+    name: "Frameset",
+    axes: [],
+    products: [
+      product("surprise-cheapest", "Basic Frameset", [], { price: 1000 }),
+      product("surprise-middle", "All-round Frameset", [], { price: 5000 }),
+      product("surprise-expensive", "Premium Frameset", [], { price: 10000 }),
+    ],
+  }];
+  const preferred = new Map([[1, {
+    productId: "surprise-cheapest",
+    variantOptions: {},
+    reason: "Model's first suggestion",
+  }]]);
+  const intent = bikeIntent.inferBikeIntent("Surprise me", {
+    ridingStyle: "unspecified",
+    priorities: [],
+    selectionMode: "balanced",
+    pricePreference: "none",
+  });
+  const result = compatibility.resolveCompatibleBikeBuild(
+    steps,
+    preferred,
+    "Surprise me",
+    null,
+    null,
+    intent,
+  );
+  assert.ok(result);
+  assert.equal(result.selections[0].product.id, "surprise-middle");
 });

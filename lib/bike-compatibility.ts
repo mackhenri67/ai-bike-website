@@ -1,6 +1,7 @@
 import { builderAxes } from "@/lib/builder-options";
 import { legacyOptions, optionKey } from "@/lib/product-options";
 import type { BuilderProduct, BuilderStep } from "@/lib/data/customer/bike-builder";
+import { bikeIntentSearchTerms, inferBikeIntent, type BikeBuildIntent } from "@/lib/bike-intent";
 
 export type PreferredBikeSelection = {
   productId: string;
@@ -128,33 +129,47 @@ function chooseAxisValues(
   }
   return result;
 }
+function balancedPriceScore(product: BuilderProduct, products: BuilderProduct[], intent: BikeBuildIntent): number {
+  if (intent.selectionMode !== "balanced" || intent.pricePreference !== "none" || products.length < 3) return 0;
+  const prices = products.map((item) => item.price).sort((a, b) => a - b);
+  const min = prices[0];
+  const max = prices[prices.length - 1];
+  if (max <= min) return 0;
+  const percentile = (product.price - min) / (max - min);
+  // A mild middle-tier tie-breaker avoids treating "surprise me" as "cheapest".
+  // Price is not treated as proof of quality.
+  return Math.max(0, 8 - Math.abs(percentile - 0.5) * 12);
+}
+
 function makeCandidates(
   step: BuilderStep,
   preferred: PreferredBikeSelection | undefined,
   prompt: string,
   pricePriority: "cheapest" | "most_expensive" | null,
+  intent: BikeBuildIntent,
 ): Candidate[] {
   const terms = promptTerms(prompt);
+  const intentTerms = bikeIntentSearchTerms(intent);
   const height = parseRiderHeightCm(prompt);
-  const hasRidingIntent = terms.length > 0 || height !== null;
   const products = step.products.filter(
     (product) => product.stock > 0 && Number.isFinite(product.price) && product.price >= 0,
   );
-  const rankedProducts = [...products].sort((a, b) => {
-    if (pricePriority && !hasRidingIntent) return pricePriority === "cheapest" ? a.price - b.price || a.id.localeCompare(b.id) : b.price - a.price || a.id.localeCompare(b.id);
-    const aPreferred = a.id === preferred?.productId ? 1 : 0;
-    const bPreferred = b.id === preferred?.productId ? 1 : 0;
-    if (aPreferred !== bPreferred) return bPreferred - aPreferred;
-    const aScore = textMatchScore(productText(a), terms);
-    const bScore = textMatchScore(productText(b), terms);
-    return bScore - aScore || a.price - b.price || a.id.localeCompare(b.id);
-  });
+  const scoreProduct = (product: BuilderProduct) =>
+    textMatchScore(productText(product), terms) * 4 +
+    textMatchScore(productText(product), intentTerms) * 8 +
+    (product.id === preferred?.productId ? 3 : 0) +
+    balancedPriceScore(product, products, intent);
+  const rankedProducts = [...products].sort((a, b) =>
+    scoreProduct(b) - scoreProduct(a) || a.id.localeCompare(b.id),
+  );
   const selectedProducts = rankedProducts.slice(0, 18);
   const preferredProduct = products.find((product) => product.id === preferred?.productId);
-  const priceExtremeProduct = [...products].sort(
-    (a, b) => pricePriority === "most_expensive" ? b.price - a.price || a.id.localeCompare(b.id) : a.price - b.price || a.id.localeCompare(b.id),
-  )[0];
-  for (const requiredProduct of [pricePriority ? priceExtremeProduct : preferredProduct, pricePriority ? preferredProduct : priceExtremeProduct]) {
+  const priceExtremeProduct = pricePriority
+    ? [...products].sort((a, b) => pricePriority === "most_expensive"
+        ? b.price - a.price || a.id.localeCompare(b.id)
+        : a.price - b.price || a.id.localeCompare(b.id))[0]
+    : undefined;
+  for (const requiredProduct of [preferredProduct, priceExtremeProduct]) {
     if (requiredProduct && !selectedProducts.some((product) => product.id === requiredProduct.id)) {
       selectedProducts.push(requiredProduct);
     }
@@ -164,8 +179,10 @@ function makeCandidates(
   for (const product of selectedProducts) {
     const isPreferredProduct = product.id === preferred?.productId;
     const basePreference =
-      (isPreferredProduct ? 10_000 : textMatchScore(productText(product), terms) * 25) -
-      (pricePriority && hasRidingIntent ? 0 : Math.min(10, product.price / 100_000));
+      textMatchScore(productText(product), terms) * 4 +
+      textMatchScore(productText(product), intentTerms) * 8 +
+      (isPreferredProduct ? 3 : 0) +
+      balancedPriceScore(product, products, intent);
     const availableVariants = (product.variants ?? []).filter(
       (variant) => variant.available && variant.stock > 0,
     );
@@ -176,14 +193,16 @@ function makeCandidates(
         (variant) => optionKey(legacyOptions(variant)) === optionKey(preferredOptions),
       );
       const rankedVariants = [...availableVariants].sort((a, b) => {
-        if (pricePriority && !hasRidingIntent) return pricePriority === "cheapest" ? a.price - b.price || a.id.localeCompare(b.id) : b.price - a.price || a.id.localeCompare(b.id);
+        if (pricePriority === "cheapest") return a.price - b.price || a.id.localeCompare(b.id);
+        if (pricePriority === "most_expensive") return b.price - a.price || a.id.localeCompare(b.id);
         const aOptions = legacyOptions(a);
         const bOptions = legacyOptions(b);
         const aPreferred = optionKey(aOptions) === optionKey(preferredOptions) && isPreferredProduct ? 1 : 0;
         const bPreferred = optionKey(bOptions) === optionKey(preferredOptions) && isPreferredProduct ? 1 : 0;
-        if (aPreferred !== bPreferred) return bPreferred - aPreferred;
-        let aFit = textMatchScore(Object.values(aOptions).join(" "), terms);
-        let bFit = textMatchScore(Object.values(bOptions).join(" "), terms);
+        let aFit = textMatchScore(Object.values(aOptions).join(" "), terms) * 3 +
+          textMatchScore(Object.values(aOptions).join(" "), intentTerms) * 6 + aPreferred * 3;
+        let bFit = textMatchScore(Object.values(bOptions).join(" "), terms) * 3 +
+          textMatchScore(Object.values(bOptions).join(" "), intentTerms) * 6 + bPreferred * 3;
         if (step.stepNumber === 1 && height !== null) {
           const sizeKey = Object.keys(aOptions).find((key) => /size|frame/i.test(key));
           if (sizeKey) {
@@ -194,7 +213,7 @@ function makeCandidates(
             if (bRank !== null) bFit += Math.max(0, 10 - Math.abs(bRank - target) * 4);
           }
         }
-        return bFit - aFit || a.price - b.price;
+        return bFit - aFit || a.id.localeCompare(b.id);
       });
       // Keep representative variants for each technical standard, not only
       // the cheapest few. Compatibility may depend on a less common clamp,
@@ -246,7 +265,7 @@ function makeCandidates(
           stepNumber: step.stepNumber,
           product: selectedProduct,
           axisValues,
-          preference: basePreference + (isPreferredVariant ? 100 : 0),
+          preference: basePreference + (isPreferredVariant ? 3 : 0),
           preferredProduct: isPreferredProduct,
           preferredVariant: isPreferredVariant,
           reason: isPreferredProduct
@@ -270,15 +289,9 @@ function makeCandidates(
     }
   }
   return candidates.sort((a, b) => {
-    if (pricePriority && !hasRidingIntent) {
-      return (pricePriority === "cheapest" ? a.product.price - b.product.price : b.product.price - a.product.price)
-        || b.preference - a.preference;
-    }
-    if (pricePriority && hasRidingIntent) {
-      return b.preference - a.preference
-        || (pricePriority === "cheapest" ? a.product.price - b.product.price : b.product.price - a.product.price);
-    }
-    return b.preference - a.preference;
+    if (pricePriority === "cheapest") return a.product.price - b.product.price || b.preference - a.preference;
+    if (pricePriority === "most_expensive") return b.product.price - a.product.price || b.preference - a.preference;
+    return b.preference - a.preference || a.product.id.localeCompare(b.product.id);
   }).slice(0, 48);
 }
 function selectedText(candidate: Candidate): string {
@@ -666,6 +679,7 @@ export function resolveCompatibleBikeBuild(
   prompt: string,
   budgetCents: number | null,
   pricePriority: "cheapest" | "most_expensive" | null = null,
+  intent: BikeBuildIntent = inferBikeIntent(prompt),
 ): {
   selections: ResolvedBikeSelection[];
   totalCents: number;
@@ -677,7 +691,7 @@ export function resolveCompatibleBikeBuild(
   }];
 
   for (const step of orderedSteps) {
-    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt, pricePriority);
+    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt, pricePriority, intent);
     if (!candidates.length) return null;
     const expanded: PartialBuild[] = [];
     for (const partial of beam) {
@@ -696,7 +710,6 @@ export function resolveCompatibleBikeBuild(
       }
     }
     if (!expanded.length) return null;
-    const hasRidingIntent = promptTerms(prompt).length > 0 || parseRiderHeightCm(prompt) !== null;
     expanded.sort((a, b) => {
       const compatibilityOrder =
         a.conflicts - b.conflicts ||
@@ -704,15 +717,15 @@ export function resolveCompatibleBikeBuild(
         b.matches - a.matches;
       if (compatibilityOrder !== 0) return compatibilityOrder;
 
-      if (pricePriority && !hasRidingIntent) {
-        return (pricePriority === "cheapest" ? a.totalCents - b.totalCents : b.totalCents - a.totalCents)
-          || b.preference - a.preference;
+      // Compatibility is the first constraint. Explicit price optimization
+      // only applies after comparing builds in the same compatibility tier.
+      if (pricePriority === "cheapest") {
+        return a.totalCents - b.totalCents || b.preference - a.preference;
       }
-      if (pricePriority && hasRidingIntent) {
-        return b.preference - a.preference
-          || (pricePriority === "cheapest" ? a.totalCents - b.totalCents : b.totalCents - a.totalCents);
+      if (pricePriority === "most_expensive") {
+        return b.totalCents - a.totalCents || b.preference - a.preference;
       }
-      return b.preference - a.preference;
+      return b.preference - a.preference || a.totalCents - b.totalCents;
     });
     beam = expanded.slice(0, 96);
   }
