@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import type { EventRegistrationRow, OrderRow } from "@/lib/data/types";
+import type { EventAnnouncementRow, EventRegistrationRow, OrderRow } from "@/lib/data/types";
 import { cancelAccountItem } from "@/app/profile/account-actions";
 import { accountPaymentLabel } from "@/lib/account-payment";
 import EventTicketCard from "./EventTicketCard";
@@ -53,7 +53,7 @@ function OrderItemPreview({item,onClick}:{item:NonNullable<OrderRow["order_items
     </span>
   </button>;
 }
-export default function AccountPanel({ kind, orders=[], registrations=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[]; initialTicketCode?:string }) {
+export default function AccountPanel({ kind, orders=[], registrations=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[];eventAnnouncements?:EventAnnouncementRow[]; initialTicketCode?:string }) {
   const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
   const [receiptOrder, setReceiptOrder] = useState<OrderRow | null>(null);
   const [filter,setFilter]=useState<AccountOrderFilter>("all");
