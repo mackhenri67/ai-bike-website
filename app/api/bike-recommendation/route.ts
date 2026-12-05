@@ -1,5 +1,5 @@
 import { compactAiCatalogue } from "@/lib/ai-catalogue";
-import { describeBikeIntent, inferBikeIntent } from "@/lib/bike-intent";
+import { describeBikeIntent, extractPromptBudget, inferBikeIntent } from "@/lib/bike-intent";
 import { resolveCompatibleBikeBuild, type PreferredBikeSelection } from "@/lib/bike-compatibility";
 import { withAiDeadline, AiDeadlineError } from "@/lib/ai-request-deadline";
 import { NextResponse } from "next/server";
@@ -34,7 +34,7 @@ function detectPricePriority(prompt: string): "cheapest" | "most_expensive" | nu
   if (/\b(?:most expensive|highest[- ]priced|highest price|maximum[- ]price|priciest)\b/.test(text)) {
     return "most_expensive";
   }
-  if (/\b(?:cheapest|most affordable|lowest[- ]priced|lowest price|minimum[- ]price|least expensive|as cheap as possible)\b/.test(text)) {
+  if (/\b(?:cheapest|as cheap as possible|lowest[- ]priced|lowest price|minimum[- ]price|least expensive|minimi[sz]e cost)\b/.test(text)) {
     return "cheapest";
   }
   return null;
@@ -92,11 +92,12 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       return reply({ error: "Your prompt must contain 3 to 2,000 characters." }, 400);
     }
 
-    // A separate numeric budget allows the server to enforce the PHP limit.
-    // A budget mentioned only in the prompt remains guidance for the model.
-    const budget = body.budget === undefined || body.budget === null
+    // A separately entered budget takes precedence. Otherwise, parse a PHP
+    // ceiling stated naturally in the customer's prompt and enforce it here.
+    const suppliedBudget = body.budget === undefined || body.budget === null
       ? null
       : body.budget;
+    const budget = suppliedBudget ?? extractPromptBudget(prompt);
     if (
       budget !== null &&
       (typeof budget !== "number" ||

@@ -129,16 +129,34 @@ function chooseAxisValues(
   }
   return result;
 }
-function balancedPriceScore(product: BuilderProduct, products: BuilderProduct[], intent: BikeBuildIntent): number {
-  if (intent.selectionMode !== "balanced" || intent.pricePreference !== "none" || products.length < 3) return 0;
+function selectionTierScore(product: BuilderProduct, products: BuilderProduct[], intent: BikeBuildIntent): number {
+  if (products.length < 3) return 0;
   const prices = products.map((item) => item.price).sort((a, b) => a - b);
   const min = prices[0];
   const max = prices[prices.length - 1];
   if (max <= min) return 0;
   const percentile = (product.price - min) / (max - min);
-  // A mild middle-tier tie-breaker avoids treating "surprise me" as "cheapest".
-  // Price is not treated as proof of quality.
-  return Math.max(0, 8 - Math.abs(percentile - 0.5) * 12);
+
+  if (intent.selectionMode === "balanced" && intent.pricePreference === "none") {
+    // A mild middle-tier tie-breaker avoids treating "surprise me" as "cheapest".
+    // Price is not treated as proof of quality.
+    return Math.max(0, 8 - Math.abs(percentile - 0.5) * 12);
+  }
+
+  if (intent.selectionMode === "value" || intent.pricePreference === "best_value") {
+    // Best value is not the same as lowest price: favour a capable middle tier
+    // and give a modest bonus to a genuine catalogue sale.
+    const tier = Math.max(0, 10 - Math.abs(percentile - 0.35) * 20);
+    const discount = product.compareAtPrice && product.compareAtPrice > product.price
+      ? Math.min(3, ((product.compareAtPrice - product.price) / product.compareAtPrice) * 6)
+      : 0;
+    return tier + discount;
+  }
+
+  if (intent.selectionMode === "premium" || intent.pricePreference === "premium") {
+    return percentile * 5;
+  }
+  return 0;
 }
 
 function makeCandidates(
@@ -158,7 +176,7 @@ function makeCandidates(
     textMatchScore(productText(product), terms) * 4 +
     textMatchScore(productText(product), intentTerms) * 8 +
     (product.id === preferred?.productId ? 3 : 0) +
-    balancedPriceScore(product, products, intent);
+    selectionTierScore(product, products, intent);
   const rankedProducts = [...products].sort((a, b) =>
     scoreProduct(b) - scoreProduct(a) || a.id.localeCompare(b.id),
   );
@@ -182,7 +200,7 @@ function makeCandidates(
       textMatchScore(productText(product), terms) * 4 +
       textMatchScore(productText(product), intentTerms) * 8 +
       (isPreferredProduct ? 3 : 0) +
-      balancedPriceScore(product, products, intent);
+      selectionTierScore(product, products, intent);
     const availableVariants = (product.variants ?? []).filter(
       (variant) => variant.available && variant.stock > 0,
     );
@@ -686,12 +704,14 @@ export function resolveCompatibleBikeBuild(
   compatibility: BikeBuildCompatibility;
 } | null {
   const orderedSteps = [...steps].sort((a, b) => a.stepNumber - b.stepNumber);
+  const effectivePricePriority = pricePriority ??
+    (intent.pricePreference === "lowest_cost" ? "cheapest" : null);
   let beam: PartialBuild[] = [{
     items: [], conflicts: 0, unknowns: 0, matches: 0, preference: 0, totalCents: 0,
   }];
 
   for (const step of orderedSteps) {
-    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt, pricePriority, intent);
+    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt, effectivePricePriority, intent);
     if (!candidates.length) return null;
     const expanded: PartialBuild[] = [];
     for (const partial of beam) {
@@ -719,10 +739,10 @@ export function resolveCompatibleBikeBuild(
 
       // Compatibility is the first constraint. Explicit price optimization
       // only applies after comparing builds in the same compatibility tier.
-      if (pricePriority === "cheapest") {
+      if (effectivePricePriority === "cheapest") {
         return a.totalCents - b.totalCents || b.preference - a.preference;
       }
-      if (pricePriority === "most_expensive") {
+      if (effectivePricePriority === "most_expensive") {
         return b.totalCents - a.totalCents || b.preference - a.preference;
       }
       return b.preference - a.preference || a.totalCents - b.totalCents;

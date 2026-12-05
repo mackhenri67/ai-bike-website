@@ -306,3 +306,40 @@ test("balanced surprise recommendations do not default to the cheapest item in e
   assert.ok(result);
   assert.equal(result.selections[0].product.id, "surprise-middle");
 });
+
+
+test("prompt budgets are parsed as PHP amounts and natural-language value requests stay distinct from cheapest", () => {
+  assert.equal(bikeIntent.extractPromptBudget("Build a commuter bike under PHP 75,000"), 75000);
+  assert.equal(bikeIntent.extractPromptBudget("My budget is around ₱90k"), 90000);
+  assert.equal(bikeIntent.extractPromptBudget("Use a PHP 50,000 budget"), 50000);
+
+  const valueIntent = bikeIntent.inferBikeIntent(
+    "I want the best value for money for everyday rides",
+    { ridingStyle: "commuting", priorities: [], selectionMode: "balanced", pricePreference: "none" },
+  );
+  assert.equal(valueIntent.pricePreference, "best_value");
+  assert.equal(valueIntent.selectionMode, "value");
+});
+
+test("best value is not forced to the lowest-priced product", () => {
+  const products = [
+    product("value-cheap", "Basic commuter frame", [], { price: 1000 }),
+    product("value-middle", "Reliable commuter frame", [], { price: 5000 }),
+    product("value-premium", "Premium commuter frame", [], { price: 10000 }),
+  ];
+  const steps = [{ stepNumber: 1, name: "Frameset", axes: [], products }];
+  const intent = bikeIntent.inferBikeIntent(
+    "Choose the best value commuter build",
+    { ridingStyle: "commuting", priorities: ["value"], selectionMode: "value", pricePreference: "best_value" },
+  );
+  const preferred = new Map([[1, {
+    productId: "value-cheap",
+    variantOptions: {},
+    reason: "Model preferred the low-priced frame",
+  }]]);
+  const result = compatibility.resolveCompatibleBikeBuild(
+    steps, preferred, "Choose the best value commuter build", null, null, intent,
+  );
+  assert.ok(result);
+  assert.equal(result.selections[0].product.id, "value-middle");
+});

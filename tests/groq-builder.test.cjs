@@ -163,3 +163,12 @@ test('surprise me overrides a model attempt to force a cheapest build', async ()
   assert.match(result.body.explanation, /balanced selection approach/i);
   assert.equal(result.body.totalCents, 50000);
 });
+
+
+test('a budget written in the prompt is extracted and enforced server-side', async () => {
+  const result = await route().POST(request('Road bicycle build under PHP 75,000', null));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.budget, 75000);
+  assert.equal(result.body.total, 500);
+  assert.ok(result.body.total <= result.body.budget);
+});

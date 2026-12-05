@@ -55,9 +55,41 @@ function explicitPriorities(text: string): BikeBuildPriority[] {
   return result;
 }
 function explicitPrice(text: string): BikePricePreference | null {
-  if (hasAny(text, [/\bcheapest\b/, /\bas cheap as possible\b/, /\blowest[- ]priced\b/, /\blowest price\b/, /\bleast expensive\b/, /\bminimi[sz]e cost\b/])) return "lowest_cost";
-  if (hasAny(text, [/\bbest value\b/, /\bvalue for money\b/, /\bbudget[- ]friendly\b/, /\bon a tight budget\b/, /\baffordable\b/, /\bcost[- ]effective\b/])) return "best_value";
-  if (hasAny(text, [/\bpremium\b/, /\bhigh[- ]end\b/, /\btop[- ]tier\b/, /\bbest components? regardless of price\b/, /\bmoney is no object\b/])) return "premium";
+  if (hasAny(text, [
+    /\bcheapest\b/, /\bcheap\b/, /\bas cheap as possible\b/,
+    /\blow[- ]cost\b/, /\blowest[- ]priced\b/, /\blowest price\b/,
+    /\bleast expensive\b/, /\bminimi[sz]e cost\b/,
+  ])) return "lowest_cost";
+  if (hasAny(text, [
+    /\bbest[- ]value\b/, /\bvalue for money\b/, /\bbudget[- ]friendly\b/,
+    /\bon a tight budget\b/, /\baffordable\b/, /\bcost[- ]effective\b/,
+  ])) return "best_value";
+  if (hasAny(text, [
+    /\bpremium\b/, /\bhigh[- ]end\b/, /\btop[- ]tier\b/,
+    /\bbest components? regardless of price\b/, /\bmoney is no object\b/,
+  ])) return "premium";
+  return null;
+}
+
+export function extractPromptBudget(prompt: string): number | null {
+  const text = prompt.toLowerCase().replace(/,/g, "");
+  const patterns = [
+    /\bbudget(?:\s+(?:of|is|around|about|approximately|approx\.?|up to|under))?\s*(?:₱|php|p)?\s*(\d+(?:\.\d+)?)\s*(k|m)?\b/i,
+    /\b(?:under|below|up to|within|max(?:imum)?)\s*(?:₱|php|p)?\s*(\d{4,}(?:\.\d+)?)\s*(k|m)?\b/i,
+    /(?:₱|php|p)\s*(\d+(?:\.\d+)?)\s*(k|m)?\b/i,
+    /\b(\d+(?:\.\d+)?)\s*(k|m)?\s*(?:php|pesos?)\b/i,
+  ];
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (!match) continue;
+    const multiplier = match[2]?.toLowerCase() === "m" ? 1_000_000
+      : match[2]?.toLowerCase() === "k" ? 1_000
+      : 1;
+    const amount = Number(match[1]) * multiplier;
+    if (Number.isFinite(amount) && amount > 0 && Number.isSafeInteger(Math.round(amount * 100))) {
+      return amount;
+    }
+  }
   return null;
 }
 
@@ -71,8 +103,11 @@ export function inferBikeIntent(prompt: string, modelIntent?: unknown): BikeBuil
     ? model.priorities.filter((value): value is BikeBuildPriority => isOneOf(value, BIKE_BUILD_PRIORITIES))
     : [];
   const modelMode = isOneOf(model.selectionMode, BIKE_SELECTION_MODES) ? model.selectionMode : "balanced";
+  const modelPricePreference = isOneOf(model.pricePreference, BIKE_PRICE_PREFERENCES)
+    ? model.pricePreference
+    : "none";
   const surprise = hasAny(text, [/\bsurprise me\b/, /\byou decide\b/, /\byou choose\b/, /\bpick for me\b/, /\bchoose for me\b/]);
-  const pricePreference = explicitPrice(text) ?? "none";
+  const pricePreference = explicitPrice(text) ?? (surprise ? "none" : modelPricePreference);
   const detectedPriorities = explicitPriorities(text);
   const style = explicitStyle(text) ?? (surprise ? "all_round" : modelStyle);
   // A vague "surprise me" cannot be reinterpreted by the model as "buy the cheapest".
@@ -123,9 +158,15 @@ const PRIORITY_TERMS: Record<BikeBuildPriority, string[]> = {
 };
 
 export function bikeIntentSearchTerms(intent: BikeBuildIntent): string[] {
+  const priceTerms = intent.pricePreference === "best_value"
+    ? ["good value", "sale", "discount", "reliable", "durable", "efficient"]
+    : intent.pricePreference === "premium"
+      ? ["premium", "high end", "professional", "carbon", "titanium", "hydraulic"]
+      : [];
   return [...new Set([
     ...STYLE_TERMS[intent.ridingStyle],
     ...intent.priorities.flatMap((priority) => PRIORITY_TERMS[priority]),
+    ...priceTerms,
   ].map((term) => term.toLowerCase()))];
 }
 
