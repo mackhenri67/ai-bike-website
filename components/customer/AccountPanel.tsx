@@ -110,14 +110,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     else setNotice("The order items could not be loaded. Refresh this page or contact the shop.");
   }
 
-  function askAboutEvent(registration: EventRegistrationRow) {
-    const draft = `Event inquiry
-Event: ${registration.event?.title ?? "Event"}
-Registration: ${registration.registration_code}
 
-`;
-    window.dispatchEvent(new CustomEvent("lnr:open-chat", { detail: { draft } }));
-  }
   async function confirmCancellation(){if(!cancel||pending)return;setPending(true);setError(null);try{const result=await cancelAccountItem(kind==='orders'?'order':'event',cancel.id);if(result.error)setError(result.error);else{setCancelledIds(old=>new Set([...old,cancel.id]));setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');setCancel(null);router.refresh();}}catch{setError('Cancellation could not be completed. Please try again.');}finally{setPending(false);}}
   return <><section className={styles.card}><h2 className={styles.cardTitle}>{kind==='orders'?'Order history':'Event registrations'}</h2>
     {notice?<p className={styles.notice} role="status">{notice}</p>:null}
@@ -184,7 +177,6 @@ Registration: ${registration.registration_code}
         </div>
         <div className={styles.actions}>
           <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View Ticket</button>
-          {reg.status!=='cancelled'?<button type="button" className={styles.inquiryButton} onClick={()=>askAboutEvent(reg)}>Ask management</button>:null}
           {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
         </div>
       </li>;
