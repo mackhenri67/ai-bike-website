@@ -57,7 +57,7 @@ export default async function EventRegisterPage({
                   </div>
                 </section>
               : active.error?<section className={styles.card}><h2 className={styles.heading}>Registration unavailable</h2><p className={styles.error} role="alert">{active.error}</p><Link href={`/events/${event.slug}/register`} className={styles.back}>Try again</Link></section>:active.data?<section className={`${styles.card} ${styles.existingRegistrationCard}`} aria-label="Existing registration"><h2 className={styles.heading}>You’re already registered</h2><p className={styles.existingMessage}>You can only have one active ticket for this event. View your existing registration in My Events, or cancel it there before signing up again.</p><p className={styles.registrationCode}>Registration: <strong>{active.data.registrationCode}</strong></p><div className={styles.existingActions}><Link href={`/profile?tab=events&ticket=${encodeURIComponent(active.data.registrationCode)}`} className={styles.existingPrimary}>View my ticket</Link><Link href="/profile?tab=events" className={styles.existingPrimary}>Go to My Events</Link></div></section>:<><EventSteps current={1} />
-            <RegisterView event={event} email={user.email} fullName={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : undefined} /></>}
+            <RegisterView event={event} email={user?.email} fullName={user && typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : undefined} /></>}
         </div>
       </main>
       <CustomerFooter />
