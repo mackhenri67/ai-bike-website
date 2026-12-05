@@ -53,7 +53,7 @@ function PaymentReceipt({ order }: { order: OrderRow }) {
     {!receipt && order.status === "pending" && order.payment_method === "gcash" ? <Link href={`/gcash-payment/${encodeURIComponent(order.order_number)}`} className={styles.textLink}>Continue payment</Link> : null}
   </>;
 }
-function OrderItemPreview({item}:{item:NonNullable<OrderRow["order_items"]>[number]}) {
+function OrderItemPreview({item,orderDate}:{item:NonNullable<OrderRow["order_items"]>[number];orderDate?:string}) {
   const image=item.product?.product_images?.find(candidate=>candidate.is_primary)?.url??item.product?.product_images?.[0]?.url??PRODUCT_PLACEHOLDER_SRC;
   const options=[item.size,item.color].filter(value=>value&&!["One Size","Default","Standard"].includes(value)).join(" · ");
   const content=<>
@@ -62,6 +62,7 @@ function OrderItemPreview({item}:{item:NonNullable<OrderRow["order_items"]>[numb
       <strong>{item.product_name}</strong>
       <span>Quantity: {item.quantity}</span>
       {options?<small className={styles.orderItemOptions}>{options}</small>:null}
+      {orderDate?<small className={styles.orderDateLine}>Order Date: {orderDate}</small>:null}
       <small className={styles.itemDetailsHint}>{item.product_id?"View item details":"Product page unavailable"}</small>
     </span>
   </>;
@@ -158,10 +159,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
         <div className={styles.orderPreviewMain}>
           {order.custom_build_id?<span className={styles.buildLabel}>Custom Build</span>:null}
           <div className={styles.orderPreviewItems}>
-            {items.length?items.map(item=><OrderItemPreview key={item.id} item={item}/>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
-          </div>
-          <div className={styles.orderPreviewMeta}>
-            <span>Order Date: {date(order.created_at)}</span>
+            {items.length?items.map((item,index)=><OrderItemPreview key={item.id} item={item} orderDate={index===0?date(order.created_at):undefined}/>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
           </div>
           <div className={styles.orderProgressStrip}>
             <strong>{stageLabel}</strong>

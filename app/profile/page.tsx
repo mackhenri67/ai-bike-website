@@ -17,7 +17,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const next = `/profile?tab=${active}${ticket ? `&ticket=${encodeURIComponent(ticket)}` : ""}`;
   const user=await getUser();if(!user)redirect(`/login?next=${encodeURIComponent(next)}`);
   const profile=await getCustomerProfile(user.id);
-  if(!profile)return <><CustomerHeader/><main className={styles.page}><div className={styles.container}><p>We couldn&apos;t load your account. Please try again later.</p></div></main><CustomerFooter/></>;
+  if(!profile)return <><CustomerHeader/><main className={styles.page}><div className={`${styles.container} ${active==='orders'?styles.ordersContainer:""}`}><p>We couldn&apos;t load your account. Please try again later.</p></div></main><CustomerFooter/></>;
   const {customer,location,orders}=profile;
   const eventsResult=active==='events'?await listMyEventRegistrations(customer.id):null;
   return <><CustomerHeader/><main className={styles.page}><div className={styles.container}>
