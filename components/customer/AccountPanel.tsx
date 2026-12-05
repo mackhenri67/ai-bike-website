@@ -43,16 +43,7 @@ function OrderMenu({ order, onCancel, onReturn }: { order: OrderRow; onCancel: (
     if (menu.open && !["pending", "completed"].includes(order.status)) timer.current = setTimeout(() => { menu.open = false; }, 3000);
   }}><summary aria-label={`Actions for ${order.order_number}`}>⋮</summary><div>{order.status === "pending" ? <button type="button" className={styles.cancelAction} onClick={(event) => { const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; onCancel(); }}>Cancel order</button> : order.status === "completed" ? <button type="button" className={styles.returnAction} onClick={(event) => { const menu=event.currentTarget.closest("details"); if(menu)menu.open=false; onReturn(); }}>Return / refund</button> : <p role="status">Orders can only be cancelled while still processing.</p>}</div></details>;
 }
-function PaymentReceipt({ order }: { order: OrderRow }) {
-  const [failed, setFailed] = useState(false);
-  const receipt = order.payment_receipt;
-  return <><h2 className={styles.confirmTitle}>Payment receipt</h2><p className={styles.confirmText}>{order.order_number} · {money(Number(order.total))}</p><p className={styles.confirmText}>Payment status: {accountPaymentLabel(order)}</p>
-    {receipt?.sender ? <p className={styles.confirmText}>Sender: {receipt.sender}</p> : null}
-    <p className={styles.confirmText}>Reference: {receipt?.reference || order.payment_reference || "Not supplied"}</p>
-    {receipt?.url && !failed ? <img src={receipt.url} alt="Your submitted payment receipt" className={styles.receiptImage} onError={() => setFailed(true)} /> : <p className={styles.confirmText}>{receipt?.url ? "The receipt could not be loaded. Refresh the page and try again." : "No submitted receipt is available for this order."}</p>}
-    {!receipt && order.status === "pending" && order.payment_method === "gcash" ? <Link href={`/gcash-payment/${encodeURIComponent(order.order_number)}`} className={styles.textLink}>Continue payment</Link> : null}
-  </>;
-}
+
 function OrderItemPreview({item,orderDate}:{item:NonNullable<OrderRow["order_items"]>[number];orderDate?:string}) {
   const image=item.product?.product_images?.find(candidate=>candidate.is_primary)?.url??item.product?.product_images?.[0]?.url??PRODUCT_PLACEHOLDER_SRC;
   const options=[item.size,item.color].filter(value=>value&&!["One Size","Default","Standard"].includes(value)).join(" · ");
@@ -72,7 +63,6 @@ function OrderItemPreview({item,orderDate}:{item:NonNullable<OrderRow["order_ite
 }
 export default function AccountPanel({ kind, orders=[], registrations=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[];eventAnnouncements?:EventAnnouncementRow[]; initialTicketCode?:string }) {
   const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
-  const [receiptOrder, setReceiptOrder] = useState<OrderRow | null>(null);
   const [filter,setFilter]=useState<AccountOrderFilter>("all");
   const [query,setQuery]=useState("");
   const [eventFilter,setEventFilter]=useState<AccountEventFilter>("all");
@@ -176,7 +166,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
           </div>
           <div className={styles.amountActions}>
             <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
-            {order.payment_method==="gcash"?<button type="button" onClick={() => setReceiptOrder(order)} className={styles.receiptButton}>View Payment</button>:null}
           </div>
         </div>
         <OrderMenu order={order} onReturn={()=>openReturn(order)} onCancel={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}/>
@@ -205,7 +194,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
   {returnOrder?<Modal title="Choose an item to return" onClose={()=>setReturnOrder(null)}><h2 className={styles.confirmTitle}>Choose an item</h2><p className={styles.confirmText}>Select the product to request a return/refund or check its review status.</p><div className={styles.returnPicker}>{returnOrder.order_items?.map(item=><button type="button" key={item.id} onClick={()=>{setReturnItem({order:returnOrder,item});setReturnOrder(null);}}>{item.product_name}<span>Quantity: {item.quantity}</span></button>)}</div></Modal>:null}
   {returnItem?<ReturnItemDialog key={returnItem.item.id} order={returnItem.order} item={returnItem.item} onClose={()=>setReturnItem(null)}/>:null}
   {ticket?<Modal title="Event entry pass" ticketStyle onClose={()=>setTicket(null)}><div className={styles.ticketSurface}><EventTicketCard registration={ticket}/></div></Modal>:null}
-  {receiptOrder?<Modal title="Payment receipt" onClose={()=>setReceiptOrder(null)}><PaymentReceipt key={receiptOrder.id} order={receiptOrder}/></Modal>:null}
   {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. If you already paid, contact the shop to arrange any applicable refund.</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
   </>;
 }

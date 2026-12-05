@@ -126,7 +126,7 @@
 @media(max-width:800px){.actions{justify-content:flex-start}}
 
 
-/* My Orders layout follows the provided reference at desktop widths. */
+/* My Orders layout: reference alignment, with the previous card scale retained. */
 .card:has(.orderList) {
   max-width: none;
   width: 100%;
@@ -149,10 +149,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(170px, 190px) 28px;
   grid-template-areas: "main summary menu";
-  column-gap: clamp(24px, 3.4vw, 44px);
-  row-gap: 14px;
+  column-gap: clamp(20px, 2.2vw, 32px);
+  row-gap: 10px;
   align-items: stretch;
-  padding: 20px 30px;
+  padding: 20px 22px;
   border: 1px solid #e3e7ed;
   border-radius: 12px;
   background: #fff;
@@ -170,20 +170,20 @@
   grid-area: main;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   min-width: 0;
 }
 
 .orderPreviewItems {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
 .orderItemPreview {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 18px;
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -197,9 +197,9 @@
 }
 
 .orderItemPreview > img {
-  width: 140px;
-  height: 140px;
-  flex: 0 0 140px;
+  width: 118px;
+  height: 118px;
+  flex: 0 0 118px;
   object-fit: contain;
   background: #fff;
 }
@@ -215,29 +215,29 @@
 
 .orderItemCopy strong {
   color: #202b3b;
-  font-size: 20px;
-  line-height: 1.35;
+  font-size: 16px;
+  line-height: 1.4;
   font-weight: 700;
 }
 
 .orderItemCopy > span,
 .orderItemOptions {
   color: #657187;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
 .orderDateLine {
   margin-top: 1px;
   color: #747f90;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .itemDetailsHint {
-  margin-top: 2px;
+  margin-top: 3px;
   color: #876a14;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.4;
   font-weight: 700;
   text-decoration: none;
@@ -255,12 +255,12 @@
 }
 
 .orderProgressStrip {
-  min-height: 62px;
+  min-height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 22px;
+  gap: 14px;
+  padding: 14px 18px;
   border: 1px solid #e5e8ee;
   border-radius: 13px;
   background: #fbfcfd;
@@ -268,7 +268,7 @@
 
 .orderProgressStrip > strong {
   color: #755f1f;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.35;
   font-weight: 700;
 }
@@ -276,7 +276,7 @@
 .orderStageTime {
   flex-shrink: 0;
   color: #344054;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.4;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -307,7 +307,7 @@
 
 .amountSummary > strong {
   color: #171f2d;
-  font-size: 22px;
+  font-size: 21px;
   line-height: 1.25;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -315,7 +315,7 @@
 
 .amountSummary > span:not(.badge) {
   color: #697586;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -344,7 +344,7 @@
   align-items: center;
   gap: 4px;
   color: #755d16;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.45;
   font-weight: 700;
   text-decoration: none;
@@ -375,50 +375,37 @@
   line-height: 1;
 }
 
-@media (max-width: 1050px) {
+@media (max-width: 900px) {
   .orderList .orderRow {
-    grid-template-columns: minmax(0, 1fr) minmax(155px, 175px) 28px;
-    column-gap: 22px;
-    padding: 18px 20px;
-  }
-
-  .orderItemPreview {
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) minmax(130px, 165px) 22px;
+    column-gap: 16px;
+    padding: 18px;
   }
 
   .orderItemPreview > img {
-    width: 116px;
-    height: 116px;
-    flex-basis: 116px;
+    width: 96px;
+    height: 96px;
+    flex-basis: 96px;
   }
 
   .orderItemCopy strong {
-    font-size: 17px;
-  }
-
-  .orderItemCopy > span,
-  .orderItemOptions {
     font-size: 14px;
-  }
-
-  .orderStageTime {
-    font-size: 13px;
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 650px) {
   .orderList .orderRow {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "main menu"
       "summary menu";
     column-gap: 12px;
-    row-gap: 14px;
+    row-gap: 12px;
     padding: 16px;
   }
 
   .orderPreviewMain {
-    gap: 13px;
+    gap: 10px;
   }
 
   .orderItemPreview {
@@ -427,24 +414,17 @@
   }
 
   .orderItemPreview > img {
-    width: 82px;
-    height: 82px;
-    flex-basis: 82px;
-  }
-
-  .orderItemCopy {
-    max-width: none;
+    width: 76px;
+    height: 76px;
+    flex-basis: 76px;
   }
 
   .orderItemCopy strong {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .orderItemCopy > span,
-  .orderItemOptions {
-    font-size: 12px;
-  }
-
+  .orderItemOptions,
   .orderDateLine,
   .itemDetailsHint {
     font-size: 12px;
@@ -458,12 +438,8 @@
     padding: 12px;
   }
 
-  .orderProgressStrip > strong {
-    font-size: 14px;
-  }
-
   .orderStageTime {
-    font-size: 12px;
+    font-size: 11px;
     text-align: left;
     white-space: normal;
   }
@@ -496,10 +472,6 @@
 
   .amountSummary > span:not(.badge) {
     font-size: 12px;
-  }
-
-  .amountActions {
-    gap: 8px;
   }
 
   .orderDetailsLink {
