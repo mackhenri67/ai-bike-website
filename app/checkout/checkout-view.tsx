@@ -104,39 +104,6 @@ export default function CheckoutView({
       <input type="hidden" name="fulfillment_method" value={fulfillmentMethod} />
 
       <div className={styles.grid}>
-        <section className={styles.card + " " + styles.summaryCard} aria-labelledby="summary-title">
-          <h2 className={styles.cardTitle} id="summary-title">Order Summary</h2>
-          <ul className={styles.lineList}>
-            {selectedItems.map((item) => (
-              <li key={item.key} className={styles.line}>
-                <img className={styles.lineImage} src={item.image} alt={item.name} />
-                <div className={styles.lineCopy}>
-                  <span className={styles.lineName}>{item.name}</span>
-                  <span className={styles.lineMeta}>
-                    {[item.color, item.size].filter(Boolean).join(" · ") || "Standard"}
-                  </span>
-                  <span className={styles.lineMeta}>× {item.quantity}</span>
-                  <span className={styles.linePrice}>{formatCurrency(item.price * item.quantity)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <dl className={styles.totals}>
-            <div className={styles.totalRow}>
-              <dt>Subtotal</dt>
-              <dd>{formatCurrency(subtotal)}</dd>
-            </div>
-            <div className={styles.totalRow}>
-              <dt>{fulfillmentMethod === "delivery" ? "Shipping" : "Store Pickup"}</dt>
-              <dd>{fulfillmentMethod === "delivery" ? formatCurrency(shippingCharge) : "No shipping fee"}</dd>
-            </div>
-            <div className={styles.totalRow + " " + styles.grand}>
-              <dt>Total</dt>
-              <dd>{formatCurrency(total)}</dd>
-            </div>
-          </dl>
-        </section>
-
         <section className={styles.card} aria-label="Delivery, fulfillment, and payment details">
           <div className={styles.contactBlock}>
             {fulfillmentMethod === "delivery" ? (
@@ -244,6 +211,39 @@ export default function CheckoutView({
               <p className={styles.note}>GCash is currently the available online payment method for Store Pickup.</p>
             ) : null}
           </section>
+        </section>
+
+        <section className={styles.card + " " + styles.summaryCard} aria-labelledby="summary-title">
+          <h2 className={styles.cardTitle} id="summary-title">Order Summary</h2>
+          <ul className={styles.lineList}>
+            {selectedItems.map((item) => (
+              <li key={item.key} className={styles.line}>
+                <img className={styles.lineImage} src={item.image} alt={item.name} />
+                <div className={styles.lineCopy}>
+                  <span className={styles.lineName}>{item.name}</span>
+                  <span className={styles.lineMeta}>
+                    {[item.color, item.size].filter(Boolean).join(" · ") || "Standard"}
+                  </span>
+                  <span className={styles.lineMeta}>× {item.quantity}</span>
+                  <span className={styles.linePrice}>{formatCurrency(item.price * item.quantity)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <dl className={styles.totals}>
+            <div className={styles.totalRow}>
+              <dt>Subtotal</dt>
+              <dd>{formatCurrency(subtotal)}</dd>
+            </div>
+            <div className={styles.totalRow}>
+              <dt>{fulfillmentMethod === "delivery" ? "Shipping" : "Store Pickup"}</dt>
+              <dd>{fulfillmentMethod === "delivery" ? formatCurrency(shippingCharge) : "No shipping fee"}</dd>
+            </div>
+            <div className={styles.totalRow + " " + styles.grand}>
+              <dt>Total</dt>
+              <dd>{formatCurrency(total)}</dd>
+            </div>
+          </dl>
         </section>
       </div>
 
