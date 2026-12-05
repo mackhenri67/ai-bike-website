@@ -17,11 +17,75 @@
   margin-bottom: 24px;
 }
 
+.checkoutForm {
+  width: 100%;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
+}
+
+.summaryCard {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.contactBlock {
+  min-width: 0;
+}
+
+.choiceBlock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sectionDivider {
+  width: 100%;
+  height: 1px;
+  margin: 22px 0;
+  background: #e5e7eb;
+}
+
+.submitButton {
+  width: min(346px, 100%);
+  height: 44px;
+  margin: 34px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #a88b12;
+  border-radius: 6px;
+  background: #e9c332;
+  color: #050505;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+
+.submitButton:hover:not(:disabled) {
+  background: #dcb425;
+}
+
+.submitButton:disabled {
+  opacity: .7;
+  cursor: not-allowed;
+}
+
+.formError {
+  max-width: 520px;
+  margin: 18px auto 0;
+  padding: 11px 13px;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  text-align: center;
+  font-size: 13px;
 }
 
 .stack {
@@ -210,11 +274,19 @@
 
 .line {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 0;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
   border-top: 1px solid #f3f4f6;
+}
+
+.lineImage {
+  width: 84px;
+  height: 84px;
+  flex: 0 0 84px;
+  object-fit: contain;
+  background: #fff;
 }
 
 .line:first-child {
@@ -223,8 +295,10 @@
 
 .lineCopy {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -241,9 +315,8 @@
 }
 
 .linePrice {
-  flex-shrink: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   color: #111827;
 }
 
@@ -319,6 +392,10 @@
   .grid {
     grid-template-columns: 1fr;
   }
+
+  .summaryCard {
+    height: auto;
+  }
 }
 
 @media (max-width: 640px) {
@@ -329,6 +406,21 @@
   .card,
   .emptyCard {
     padding: 20px;
+  }
+
+  .sectionDivider {
+    margin: 18px 0;
+  }
+
+  .lineImage {
+    width: 70px;
+    height: 70px;
+    flex-basis: 70px;
+  }
+
+  .submitButton {
+    width: 100%;
+    margin-top: 24px;
   }
 }
 

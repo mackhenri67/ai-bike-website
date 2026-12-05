@@ -96,156 +96,161 @@ export default function CheckoutView({
   );
 
   return (
-    <div className={styles.grid}>
-      <div className={styles.stack}>
-        <section className={styles.card} aria-labelledby="fulfillment-title">
-          <h2 className={styles.cardTitle} id="fulfillment-title">
-            1. Choose Fulfillment Method
-          </h2>
-          <div className={styles.fulfillmentOptions}>
-            <label className={styles.fulfillmentOption}>
-              <input
-                type="radio"
-                name="fulfillment_choice"
-                value="delivery"
-                checked={fulfillmentMethod === "delivery"}
-                onChange={() => setFulfillmentMethod("delivery")}
-                className={styles.radio}
-              />
-              <span className={styles.fulfillmentCopy}>
-                <span className={styles.fulfillmentTitle}>Delivery</span>
-                <span className={styles.fulfillmentDesc}>Have your order delivered to your saved address.</span>
-              </span>
-            </label>
-            <label className={styles.fulfillmentOption}>
-              <input
-                type="radio"
-                name="fulfillment_choice"
-                value="pickup"
-                checked={fulfillmentMethod === "pickup"}
-                onChange={() => {
-                  setFulfillmentMethod("pickup");
-                  setPaymentMethod("gcash");
-                }}
-                className={styles.radio}
-              />
-              <span className={styles.fulfillmentCopy}>
-                <span className={styles.fulfillmentTitle}>Store Pickup</span>
-                <span className={styles.fulfillmentDesc}>Collect your order at LNR Cycle Center when it is ready.</span>
-              </span>
-            </label>
-          </div>
+    <form className={styles.checkoutForm} action={formAction} noValidate>
+      <input type="hidden" name="shipping_fee" value={shippingCharge} />
+      <input type="hidden" name="checkout_mode" value={direct ? "buy-now" : "cart"} />
+      <input type="hidden" name="items" value={itemsJson} />
+      <input type="hidden" name="payment_method" value={paymentMethod} />
+      <input type="hidden" name="fulfillment_method" value={fulfillmentMethod} />
+
+      <div className={styles.grid}>
+        <section className={styles.card + " " + styles.summaryCard} aria-labelledby="summary-title">
+          <h2 className={styles.cardTitle} id="summary-title">Order Summary</h2>
+          <ul className={styles.lineList}>
+            {selectedItems.map((item) => (
+              <li key={item.key} className={styles.line}>
+                <img className={styles.lineImage} src={item.image} alt={item.name} />
+                <div className={styles.lineCopy}>
+                  <span className={styles.lineName}>{item.name}</span>
+                  <span className={styles.lineMeta}>
+                    {[item.color, item.size].filter(Boolean).join(" · ") || "Standard"}
+                  </span>
+                  <span className={styles.lineMeta}>× {item.quantity}</span>
+                  <span className={styles.linePrice}>{formatCurrency(item.price * item.quantity)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <dl className={styles.totals}>
+            <div className={styles.totalRow}>
+              <dt>Subtotal</dt>
+              <dd>{formatCurrency(subtotal)}</dd>
+            </div>
+            <div className={styles.totalRow}>
+              <dt>{fulfillmentMethod === "delivery" ? "Shipping" : "Store Pickup"}</dt>
+              <dd>{fulfillmentMethod === "delivery" ? formatCurrency(shippingCharge) : "No shipping fee"}</dd>
+            </div>
+            <div className={styles.totalRow + " " + styles.grand}>
+              <dt>Total</dt>
+              <dd>{formatCurrency(total)}</dd>
+            </div>
+          </dl>
         </section>
 
-        {fulfillmentMethod === "delivery" ? (
-          <section className={styles.card} aria-labelledby="delivery-title">
-            <h2 className={styles.cardTitle} id="delivery-title">Delivery Details</h2>
-            <p className={styles.deliveryName}>{customerName}</p>
-            {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
-            {location ? (
-              <p className={styles.deliveryAddress}>{location.address}</p>
+        <section className={styles.card} aria-label="Delivery, fulfillment, and payment details">
+          <div className={styles.contactBlock}>
+            {fulfillmentMethod === "delivery" ? (
+              <>
+                <h2 className={styles.cardTitle} id="delivery-title">Delivery Details</h2>
+                <p className={styles.deliveryName}>{customerName}</p>
+                {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
+                {location ? (
+                  <p className={styles.deliveryAddress}>{location.address}</p>
+                ) : (
+                  <p className={styles.error}>Add a delivery address before choosing delivery.</p>
+                )}
+                <Link href={"/location?next=" + encodeURIComponent(direct ? "/checkout/buy-now" : "/checkout")} className={styles.editLink}>
+                  {location ? "Change delivery location" : "Add delivery location"}
+                </Link>
+              </>
             ) : (
-              <p className={styles.error}>Add a delivery address before choosing delivery.</p>
+              <>
+                <h2 className={styles.cardTitle} id="pickup-title">Store Pickup Details</h2>
+                <p className={styles.deliveryName}>{STORE_INFO.name}</p>
+                <p className={styles.deliveryAddress}>
+                  {[STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")}
+                </p>
+                <p className={styles.text}>
+                  We&apos;ll notify you when your order is ready. Please wait for the pickup notification before visiting the store.
+                </p>
+                <a className={styles.editLink} href={STORE_INFO.directionsUrl} target="_blank" rel="noreferrer">
+                  View store directions
+                </a>
+              </>
             )}
-            <Link href={"/location?next=" + encodeURIComponent(direct ? "/checkout/buy-now" : "/checkout")} className={styles.editLink}>
-              {location ? "Change delivery location" : "Add delivery location"}
-            </Link>
-          </section>
-        ) : (
-          <section className={styles.card} aria-labelledby="pickup-title">
-            <h2 className={styles.cardTitle} id="pickup-title">Store Pickup Details</h2>
-            <p className={styles.deliveryName}>{STORE_INFO.name}</p>
-            <p className={styles.deliveryAddress}>
-              {[STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")}
-            </p>
-            <p className={styles.text}>
-              We&apos;ll notify you when your order is ready. Please wait for the pickup notification before visiting the store.
-            </p>
-            <a className={styles.editLink} href={STORE_INFO.directionsUrl} target="_blank" rel="noreferrer">
-              View store directions
-            </a>
-          </section>
-        )}
+          </div>
 
-        <section className={styles.card} aria-labelledby="payment-title">
-          <h2 className={styles.cardTitle} id="payment-title">2. Choose Payment Method</h2>
-          <div className={styles.paymentOptions}>
-            {PAYMENT_METHODS.filter((method) => fulfillmentMethod === "delivery" || method.value === "gcash").map((method) => (
-              <label key={method.value} className={styles.paymentOption}>
+          <div className={styles.sectionDivider} />
+
+          <section className={styles.choiceBlock} aria-labelledby="fulfillment-title">
+            <h2 className={styles.cardTitle} id="fulfillment-title">1. Choose Fulfillment Method</h2>
+            <div className={styles.fulfillmentOptions}>
+              <label className={styles.fulfillmentOption}>
                 <input
                   type="radio"
-                  name="payment_choice"
-                  value={method.value}
-                  checked={paymentMethod === method.value}
-                  onChange={() => setPaymentMethod(method.value)}
+                  name="fulfillment_choice"
+                  value="delivery"
+                  checked={fulfillmentMethod === "delivery"}
+                  onChange={() => setFulfillmentMethod("delivery")}
                   className={styles.radio}
                 />
-                <span className={styles.paymentCopy}>
-                  <span className={styles.paymentTitle}>{method.title}</span>
-                  <span className={styles.paymentDesc}>{method.description}</span>
+                <span className={styles.fulfillmentCopy}>
+                  <span className={styles.fulfillmentTitle}>Delivery</span>
+                  <span className={styles.fulfillmentDesc}>Have your order delivered to your saved address.</span>
                 </span>
               </label>
-            ))}
-          </div>
-          {paymentMethod === "gcash" ? (
-            <p className={styles.note}>
-              After confirming your order, you&apos;ll be taken to a payment page where you can scan the GCash QR code and upload your payment proof. LNR Cycle Center verifies the payment before fulfillment.
-            </p>
-          ) : (
-            <p className={styles.note}>
-              Pay the rider in cash when your delivery arrives. Cash on Delivery is only available for delivery orders.
-            </p>
-          )}
-          {fulfillmentMethod === "pickup" ? (
-            <p className={styles.note}>GCash is currently the available online payment method for Store Pickup.</p>
-          ) : null}
+              <label className={styles.fulfillmentOption}>
+                <input
+                  type="radio"
+                  name="fulfillment_choice"
+                  value="pickup"
+                  checked={fulfillmentMethod === "pickup"}
+                  onChange={() => {
+                    setFulfillmentMethod("pickup");
+                    setPaymentMethod("gcash");
+                  }}
+                  className={styles.radio}
+                />
+                <span className={styles.fulfillmentCopy}>
+                  <span className={styles.fulfillmentTitle}>Store Pickup</span>
+                  <span className={styles.fulfillmentDesc}>Collect your order at LNR Cycle Center when it is ready.</span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <div className={styles.sectionDivider} />
+
+          <section className={styles.choiceBlock} aria-labelledby="payment-title">
+            <h2 className={styles.cardTitle} id="payment-title">2. Choose Payment Method</h2>
+            <div className={styles.paymentOptions}>
+              {PAYMENT_METHODS.filter((method) => fulfillmentMethod === "delivery" || method.value === "gcash").map((method) => (
+                <label key={method.value} className={styles.paymentOption}>
+                  <input
+                    type="radio"
+                    name="payment_choice"
+                    value={method.value}
+                    checked={paymentMethod === method.value}
+                    onChange={() => setPaymentMethod(method.value)}
+                    className={styles.radio}
+                  />
+                  <span className={styles.paymentCopy}>
+                    <span className={styles.paymentTitle}>{method.title}</span>
+                    <span className={styles.paymentDesc}>{method.description}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {paymentMethod === "gcash" ? (
+              <p className={styles.note}>
+                After confirming your order, you&apos;ll be taken to a payment page where you can scan the GCash QR code and upload your payment proof. LNR Cycle Center verifies the payment before fulfillment.
+              </p>
+            ) : (
+              <p className={styles.note}>
+                Pay the rider in cash when your delivery arrives. Cash on Delivery is only available for delivery orders.
+              </p>
+            )}
+            {fulfillmentMethod === "pickup" ? (
+              <p className={styles.note}>GCash is currently the available online payment method for Store Pickup.</p>
+            ) : null}
+          </section>
         </section>
       </div>
 
-      <section className={styles.card} aria-labelledby="summary-title">
-        <h2 className={styles.cardTitle} id="summary-title">Order Summary</h2>
-        <ul className={styles.lineList}>
-          {selectedItems.map((item) => (
-            <li key={item.key} className={styles.line}>
-              <div className={styles.lineCopy}>
-                <span className={styles.lineName}>{item.name}</span>
-                <span className={styles.lineMeta}>
-                  {item.size}
-                  {item.size && item.color ? " · " : ""}
-                  {item.color} × {item.quantity}
-                </span>
-              </div>
-              <span className={styles.linePrice}>{formatCurrency(item.price * item.quantity)}</span>
-            </li>
-          ))}
-        </ul>
-        <dl className={styles.totals}>
-          <div className={styles.totalRow}>
-            <dt>Subtotal</dt>
-            <dd>{formatCurrency(subtotal)}</dd>
-          </div>
-          <div className={styles.totalRow}>
-            <dt>{fulfillmentMethod === "delivery" ? "Shipping" : "Store Pickup"}</dt>
-            <dd>{fulfillmentMethod === "delivery" ? formatCurrency(shippingCharge) : "No shipping fee"}</dd>
-          </div>
-          <div className={styles.totalRow + " " + styles.grand}>
-            <dt>Total</dt>
-            <dd>{formatCurrency(total)}</dd>
-          </div>
-        </dl>
-
-        <form action={formAction} noValidate>
-          <input type="hidden" name="shipping_fee" value={shippingCharge} />
-          <input type="hidden" name="checkout_mode" value={direct ? "buy-now" : "cart"} />
-          <input type="hidden" name="items" value={itemsJson} />
-          <input type="hidden" name="payment_method" value={paymentMethod} />
-          <input type="hidden" name="fulfillment_method" value={fulfillmentMethod} />
-          {state.error ? <p role="alert" className={styles.error}>{state.error}</p> : null}
-          <button type="submit" className={styles.button} disabled={isPlacing || needsDeliveryLocation}>
-            {isPlacing ? "Placing order…" : "Confirm Order"}
-          </button>
-        </form>
-      </section>
-    </div>
+      {state.error ? <p role="alert" className={styles.formError}>{state.error}</p> : null}
+      <button type="submit" className={styles.submitButton} disabled={isPlacing || needsDeliveryLocation}>
+        {isPlacing ? "Placing order…" : "Confirm Order"}
+      </button>
+    </form>
   );
 }
