@@ -153,7 +153,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
             {items.length?items.map(item=><OrderItemPreview key={item.id} item={item}/>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
           </div>
           <div className={styles.orderPreviewMeta}>
-            <strong>{order.order_number}</strong>
             <span>Order Date: {date(order.created_at)}</span>
           </div>
           <div className={styles.orderProgressStrip}>
@@ -163,12 +162,21 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
           {order.status === "completed" && order.custom_build_id ? <BuildReviewForm orderId={order.id} review={order.build_review ?? null}/> : null}
         </div>
         <div className={styles.amount}>
-          <strong>{money(Number(order.total))}</strong>
-          <span>{order.payment_method==="gcash"?"GCash":order.payment_method==="cod"?"Cash on Delivery":"Cash"}</span>
-          <span>Payment: {accountPaymentLabel(order)}</span>
-          <span className={`${styles.badge} ${styles.confirmed}`}>{order.fulfillment_method==="pickup"?"Store Pickup":"Delivery"}</span>
-          <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
-          {order.payment_method==="gcash"?<button type="button" onClick={() => setReceiptOrder(order)} className={styles.receiptButton}>View Payment</button>:null}
+          <div className={styles.amountSummary}>
+            <strong>{money(Number(order.total))}</strong>
+            <span>{order.payment_method==="gcash"?"GCash":order.payment_method==="cod"?"Cash on Delivery":"Cash"}</span>
+            <span>Payment: {accountPaymentLabel(order)}</span>
+            <span className={`${styles.badge} ${order.status==="cancelled"?styles.cancelled:styles.confirmed}`}>
+              {order.status==="completed"
+                ? order.fulfillment_method==="pickup"?"Picked Up":"Delivered"
+                : order.status==="cancelled"?"Cancelled"
+                  : order.status==="shipping"?"In Progress":"Processing"}
+            </span>
+          </div>
+          <div className={styles.amountActions}>
+            <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
+            {order.payment_method==="gcash"?<button type="button" onClick={() => setReceiptOrder(order)} className={styles.receiptButton}>View Payment</button>:null}
+          </div>
         </div>
         <OrderMenu order={order} onReturn={()=>openReturn(order)} onCancel={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}/>
       </li>;

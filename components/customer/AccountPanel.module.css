@@ -230,11 +230,23 @@
 
 .orderList .orderRow > .amount {
   align-self: stretch;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0 2px 0 0;
+  text-align: right;
+}
+
+.amountSummary,
+.amountActions {
+  display: flex;
+  flex-direction: column;
   align-items: flex-end;
   gap: 8px;
-  padding-right: 2px;
-  text-align: right;
+}
+
+.amountActions {
+  margin-top: auto;
 }
 
 .orderList .orderRow > .amount > strong {
@@ -362,6 +374,15 @@
     justify-content: flex-start;
     text-align: left;
     padding: 0;
+  }
+
+  .amountSummary,
+  .amountActions {
+    align-items: flex-start;
+  }
+
+  .amountActions {
+    margin-top: 6px;
   }
 
   .orderList .orderRow > .amount > strong {
