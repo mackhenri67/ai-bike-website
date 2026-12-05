@@ -137,6 +137,14 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
       const stage=currentOrderStage(order);
       const stageLabel=ORDER_STAGE_LABELS[stage]??"Order placed";
       const stageStartedAt=orderStageStartedAt(order,stage);
+      const amountStatusLabel=order.status==="completed"
+        ? order.fulfillment_method==="pickup"?"Picked Up":"Delivered"
+        : order.status==="cancelled"?"Cancelled"
+          : order.status==="shipping"?"In Progress":"Processing";
+      const amountStatusClass=order.status==="completed"
+        ? styles.confirmed
+        : order.status==="cancelled"?styles.cancelled
+          : order.status==="shipping"?styles.shipping:styles.waiting;
       const items=order.order_items??[];
       return <li
         key={order.id}
@@ -166,12 +174,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
             <strong>{money(Number(order.total))}</strong>
             <span>{order.payment_method==="gcash"?"GCash":order.payment_method==="cod"?"Cash on Delivery":"Cash"}</span>
             <span>Payment: {accountPaymentLabel(order)}</span>
-            <span className={`${styles.badge} ${order.status==="cancelled"?styles.cancelled:styles.confirmed}`}>
-              {order.status==="completed"
-                ? order.fulfillment_method==="pickup"?"Picked Up":"Delivered"
-                : order.status==="cancelled"?"Cancelled"
-                  : order.status==="shipping"?"In Progress":"Processing"}
-            </span>
+            <span className={`${styles.badge} ${amountStatusClass}`}>{amountStatusLabel}</span>
           </div>
           <div className={styles.amountActions}>
             <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
