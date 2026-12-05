@@ -43,7 +43,7 @@ export async function updateFulfillmentStageAction(
   note?: string | null,
 ): Promise<{ error: string | null }> {
   const user = await requireAdmin();
-  const allowed = ["packing", "ready_for_dispatch", "out_for_delivery", "assembly", "quality_check"];
+  const allowed = ["packing", "ready_for_dispatch", "out_for_delivery", "assembly", "quality_check", "ready_for_pickup", "picked_up"];
   if (!allowed.includes(stage)) return { error: "Invalid fulfillment stage." };
   const { getAdminClient } = await import("@/lib/supabase/admin");
   const admin = getAdminClient();

@@ -34,10 +34,11 @@ export default async function CheckoutSuccessPage({ searchParams }: Props) {
     <section className={styles.container} aria-labelledby="confirmation-title">
       <div className={styles.icon} aria-hidden="true">✓</div>
       <h1 id="confirmation-title" className={styles.title}>{title}</h1>
-      <p className={styles.text}>{active ? "Your order has been received. Check My Orders for delivery and status updates." : "View the latest status and details of this order in My Orders."}</p>
+      <p className={styles.text}>{active ? "Your order has been received. Check My Orders for pickup or delivery status updates." : "View the latest status and details of this order in My Orders."}</p>
       <dl className={styles.summary}>
         <div><dt>Order number</dt><dd>{order.order_number}</dd></div>
         <div><dt>Amount</dt><dd><strong>{formatPeso(Number(order.total))}</strong></dd></div>
+        <div><dt>Fulfillment</dt><dd>{order.fulfillment_method === "pickup" ? "Store Pickup" : "Delivery"}</dd></div>
         <div><dt>Payment</dt><dd>{order.payment_method === "cod" ? "Cash on Delivery" : "GCash"}</dd></div>
         {order.payment_method === "gcash" ? <div><dt>Payment status</dt><dd>{paymentStatus}</dd></div> : null}
       </dl>

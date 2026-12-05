@@ -32,11 +32,12 @@ export type GcashOrderLookup = {
   payment_method: string;
   payment_status: string;
   status: string;
+  fulfillment_method?: "delivery" | "pickup";
 };
 
 const GCASH_ORDER_SELECT = `
   id, order_number, customer_id, total,
-  payment_method, payment_status, status
+  payment_method, payment_status, status, fulfillment_method
 `;
 
 /** Merchant GCash QR + number configured by the admin (null when unconfigured). */

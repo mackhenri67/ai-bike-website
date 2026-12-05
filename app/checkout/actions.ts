@@ -44,17 +44,24 @@ export async function placeOrder(
     };
   }
 
-  const location = await getCustomerDefaultLocation(customer.id);
-  if (!location) {
-    return {
-      error:
-        "You need a saved delivery location before you can check out. Please set one and come back.",
-    };
+  const fulfillmentMethod = String(formData.get("fulfillment_method") ?? "delivery");
+  if (fulfillmentMethod !== "delivery" && fulfillmentMethod !== "pickup") {
+    return { error: "Please choose a fulfillment method." };
   }
 
-  const paymentMethod = String(formData.get("payment_method") ?? "cod");
+  const paymentMethod = String(formData.get("payment_method") ?? "gcash");
   if (paymentMethod !== "gcash" && paymentMethod !== "cod") {
     return { error: "Please choose a payment method." };
+  }
+  if (fulfillmentMethod === "pickup" && paymentMethod !== "gcash") {
+    return { error: "Store pickup currently requires GCash payment." };
+  }
+
+  if (fulfillmentMethod === "delivery") {
+    const location = await getCustomerDefaultLocation(customer.id);
+    if (!location) {
+      return { error: "Add a delivery location before placing a delivery order." };
+    }
   }
 
   let items: CheckoutLineInput[];
@@ -101,15 +108,14 @@ export async function placeOrder(
 
   const expectedShippingFee = parseShippingFee(formData.get("shipping_fee"));
   if (expectedShippingFee === null) return { error: "Refresh checkout to load the current shipping fee." };
+  if (fulfillmentMethod === "pickup" && expectedShippingFee !== 0) {
+    return { error: "Refresh checkout to review the pickup total." };
+  }
   const result = await createCustomerOrder({
     expectedShippingFee,
-    customerId: customer.id,
-    customerName: customer.full_name,
-    customerEmail: customer.email,
-    customerPhone: customer.phone,
-    location,
     items,
     paymentMethod,
+    fulfillmentMethod,
   });
 
   if (result.error || !result.data) {

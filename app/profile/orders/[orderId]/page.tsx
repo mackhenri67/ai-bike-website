@@ -7,7 +7,7 @@ import { getCustomerByAuthUserId } from "@/lib/data/customer/customers";
 import { listCustomerOrders } from "@/lib/data/customer/profile";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
-import { PRODUCT_PLACEHOLDER_SRC } from "@/components/customer/data";
+import { PRODUCT_PLACEHOLDER_SRC, STORE_INFO } from "@/components/customer/data";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -61,10 +61,10 @@ function paymentLabel(status: OrderRow["payment_status"]): string {
   }
 }
 
-function statusLabel(status: OrderRow["status"]): string {
-  switch (status) {
+function statusLabel(order: OrderRow): string {
+  switch (order.status) {
     case "shipping": return "In progress";
-    case "completed": return "Delivered";
+    case "completed": return order.fulfillment_method === "pickup" ? "Picked up" : "Delivered";
     case "cancelled": return "Cancelled";
     default: return "Processing";
   }
@@ -72,6 +72,24 @@ function statusLabel(status: OrderRow["status"]): string {
 
 function progressSteps(order: OrderRow): ProgressStep[] {
   const placed: ProgressStep = { stage: "order_placed", label: "Order placed" };
+  if (order.fulfillment_method === "pickup") {
+    const preparation: ProgressStep[] = order.custom_build_id
+      ? [
+          { stage: "parts_preparation", label: "Parts ready" },
+          { stage: "assembly", label: "Assembly" },
+          { stage: "quality_check", label: "Quality check" },
+        ]
+      : [
+          { stage: "to_pack", label: "Preparing" },
+          { stage: "packing", label: "Packing" },
+        ];
+    return [
+      placed,
+      ...preparation,
+      { stage: "ready_for_pickup", label: "Ready for pickup" },
+      { stage: "picked_up", label: "Picked up" },
+    ];
+  }
   if (order.custom_build_id) {
     return [
       placed,
@@ -103,6 +121,8 @@ function stageLabel(stage: OrderFulfillmentStage): string {
     parts_preparation: "Preparing bike parts",
     assembly: "Bike assembly",
     quality_check: "Quality check",
+    ready_for_pickup: "Ready for pickup",
+    picked_up: "Picked up",
     delivered: "Delivered",
     cancelled: "Cancelled",
   };
@@ -115,7 +135,7 @@ function OrderProgress({ order }: { order: OrderRow }) {
   const historyByStage = new Map(history.map((entry) => [entry.stage, entry]));
   const fallbackStage: OrderFulfillmentStage =
     order.status === "completed"
-      ? "delivered"
+      ? (order.fulfillment_method === "pickup" ? "picked_up" : "delivered")
       : order.status === "cancelled"
         ? "cancelled"
         : order.fulfillment_stage ??
@@ -143,7 +163,7 @@ function OrderProgress({ order }: { order: OrderRow }) {
           <p className={styles.eyebrow}>ORDER STATUS</p>
           <h2 id="progress-title">
             {order.status === "completed"
-              ? "Your order has arrived"
+              ? order.fulfillment_method === "pickup" ? "Your order has been picked up" : "Your order has arrived"
               : order.status === "cancelled"
                 ? "This order was cancelled"
                 : stageLabel(activeStep.stage)}
@@ -294,7 +314,7 @@ export default async function CustomerOrderDetailsPage({
             </div>
             <span className={`${styles.statusPill} ${statusClass}`}>
               <span className={styles.statusDot} aria-hidden="true" />
-              {statusLabel(order.status)}
+              {statusLabel(order)}
             </span>
           </header>
 
@@ -343,15 +363,19 @@ export default async function CustomerOrderDetailsPage({
 
                 <div className={styles.subsectionHeading}>
                   <div>
-                    <p className={styles.eyebrow}>DELIVERY</p>
-                    <h3>Delivery details</h3>
+                    <p className={styles.eyebrow}>{order.fulfillment_method === "pickup" ? "STORE PICKUP" : "DELIVERY"}</p>
+                    <h3>{order.fulfillment_method === "pickup" ? "Pickup details" : "Delivery details"}</h3>
                   </div>
                 </div>
                 <dl className={styles.detailGrid}>
                   <DetailRow label="Recipient" value={order.customer_name} />
                   <DetailRow label="Phone number" value={order.customer_phone} />
                   <DetailRow label="Email address" value={order.customer_email} />
-                  <DetailRow label="Delivery address" value={order.shipping_address || "Not provided"} wide />
+                  {order.fulfillment_method === "pickup" ? (
+                    <DetailRow label="Pickup location" value={[STORE_INFO.name, STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")} wide />
+                  ) : (
+                    <DetailRow label="Delivery address" value={order.shipping_address || "Not provided"} wide />
+                  )}
                 </dl>
 
                 {order.delivery_proof ? (
@@ -392,7 +416,7 @@ export default async function CustomerOrderDetailsPage({
 
                 <dl className={styles.summaryRows}>
                   <div><dt>Subtotal</dt><dd>{money(Number(order.subtotal))}</dd></div>
-                  <div><dt>Shipping fee</dt><dd>{Number(order.shipping_fee) === 0 ? "Free" : money(Number(order.shipping_fee))}</dd></div>
+                  <div><dt>{order.fulfillment_method === "pickup" ? "Store pickup" : "Shipping fee"}</dt><dd>{order.fulfillment_method === "pickup" ? "No shipping fee" : Number(order.shipping_fee) === 0 ? "Free" : money(Number(order.shipping_fee))}</dd></div>
                   {Number(order.discount) > 0 ? <div><dt>Discount</dt><dd className={styles.discountValue}>−{money(Number(order.discount))}</dd></div> : null}
                 </dl>
 

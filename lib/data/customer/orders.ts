@@ -2,7 +2,7 @@ import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/supabase/server";
 import type { QueryResult } from "@/lib/data/types";
-import type { CustomerLocation, CheckoutLineInput } from "./types";
+import type { CheckoutLineInput } from "./types";
 import { getBikeBuilderSteps } from "./bike-builder";
 import { builderAxes, builderVariant } from "@/lib/builder-options";
 import {
@@ -12,18 +12,15 @@ import {
 
 export type CreateCustomerOrderInput = {
   expectedShippingFee: number;
-  customerId: string;
-  customerName: string;
-  customerEmail: string | null;
-  customerPhone: string | null;
-  location: CustomerLocation;
   items: CheckoutLineInput[];
   paymentMethod: "gcash" | "cod";
+  fulfillmentMethod: "delivery" | "pickup";
 };
 export type CreateCustomerOrderResult = {
   orderNumber: string;
   total: number;
   paymentMethod: "gcash" | "cod";
+  fulfillmentMethod: "delivery" | "pickup";
 };
 export async function createCustomerOrder(
   input: CreateCustomerOrderInput,
@@ -106,11 +103,15 @@ export async function createCustomerOrder(
       });
     }
   }
-  const { data, error } = await admin.rpc("lnr_place_order", {
+  if (input.fulfillmentMethod === "pickup" && input.paymentMethod !== "gcash") {
+    return { data: null, error: "Store pickup currently requires GCash payment." };
+  }
+  const { data, error } = await admin.rpc("lnr_place_order_with_fulfillment", {
     p_user: user.id,
     p_items: lines,
     p_method: input.paymentMethod,
     p_expected_shipping: input.expectedShippingFee,
+    p_fulfillment: input.fulfillmentMethod,
   });
   return {
     data: error ? null : (data as CreateCustomerOrderResult),

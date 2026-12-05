@@ -33,6 +33,7 @@ type DisplayOrder = {
   date: string;
   status: OrderStatus;
   fulfillmentStage: string;
+  fulfillmentMethod: "delivery" | "pickup";
   /** Delivery address + coordinates snapshotted on the order. Null when the
    *  order was placed without a map location (e.g. walk-in / legacy orders). */
   address: string | null;
@@ -57,7 +58,7 @@ const PAYMENT_STATUS_LABELS: Record<string, { label: string; className: string }
 
 /* Table column widths: keep the action controls on one line while giving
    the order details columns as much room as practical. */
-const COLUMN_WIDTHS = [10, 16, 15, 9, 14, 9, 12, 15];
+const COLUMN_WIDTHS = [10, 15, 13, 8, 11, 11, 8, 9, 15];
 
 function formatPeso(value: number): string {
   return `₱${value.toLocaleString("en-US")}`;
@@ -177,16 +178,20 @@ export default function OrdersManager({
 
   const advanceFulfillment = async (order: DisplayOrder): Promise<boolean> => {
     const custom = Boolean(order.source.custom_build_id);
-    const next: Record<string, string> = custom
-      ? { parts_preparation: "assembly", assembly: "quality_check", quality_check: "ready_for_dispatch", ready_for_dispatch: "out_for_delivery" }
-      : { to_pack: "packing", packing: "ready_for_dispatch", ready_for_dispatch: "out_for_delivery" };
+    const next: Record<string, string> = order.fulfillmentMethod === "pickup"
+      ? custom
+        ? { parts_preparation: "assembly", assembly: "quality_check", quality_check: "ready_for_pickup", ready_for_pickup: "picked_up" }
+        : { to_pack: "packing", packing: "ready_for_pickup", ready_for_pickup: "picked_up" }
+      : custom
+        ? { parts_preparation: "assembly", assembly: "quality_check", quality_check: "ready_for_dispatch", ready_for_dispatch: "out_for_delivery" }
+        : { to_pack: "packing", packing: "ready_for_dispatch", ready_for_dispatch: "out_for_delivery" };
     const stage = next[order.fulfillmentStage];
     if (!stage) return false;
     const result = await updateFulfillmentStageAction(order.dbId, stage);
     if (result.error) { setActionError(result.error); return false; }
     setActionError(null);
     setOrders((current) => current.map((candidate) =>
-      candidate.dbId === order.dbId ? { ...candidate, fulfillmentStage: stage } : candidate
+      candidate.dbId === order.dbId ? { ...candidate, fulfillmentStage: stage, status: stage === "picked_up" ? "completed" : candidate.status } : candidate
     ));
     return true;
   };
@@ -207,6 +212,7 @@ export default function OrdersManager({
       assembly: { title: "Confirm assembly complete", message: "Do you confirm that the bike assembly is complete and ready for quality inspection?" },
       quality_check: { title: "Confirm quality check", message: "Do you confirm that the bike passed quality inspection and is ready for dispatch?" },
       ready_for_dispatch: { title: "Confirm out for delivery", message: "Do you confirm that this order has been handed over for delivery and is now out for delivery?" },
+      ready_for_pickup: { title: "Confirm customer pickup", message: "Do you confirm that the customer has collected this order from LNR Cycle Center?" },
     };
     return messages[order.fulfillmentStage] ?? { title: "Confirm status update", message: `Do you want to update this order to ${fulfillmentButtonLabel(order)}?` };
   };
@@ -215,7 +221,9 @@ export default function OrdersManager({
     const labels: Record<string, string> = {
       to_pack: "Start packing", packing: "Mark ready for dispatch",
       parts_preparation: "Start assembly", assembly: "Start quality check",
-      quality_check: "Mark ready for dispatch", ready_for_dispatch: "Out for delivery",
+      quality_check: order.fulfillmentMethod === "pickup" ? "Mark ready for pickup" : "Mark ready for dispatch",
+      ready_for_pickup: "Mark as picked up",
+      ready_for_dispatch: "Out for delivery",
     };
     return labels[order.fulfillmentStage] ?? "Update stage";
   };
@@ -224,8 +232,10 @@ export default function OrdersManager({
   // A custom bike skips the standalone packing stage, so show it after QC
   // when the completed build is released to ready-for-dispatch.
   const shouldShowShippingLabel = (order: DisplayOrder) =>
-    order.fulfillmentStage === "to_pack" ||
-    (Boolean(order.source.custom_build_id) && order.fulfillmentStage === "quality_check");
+    order.fulfillmentMethod === "delivery" && (
+      order.fulfillmentStage === "to_pack" ||
+      (Boolean(order.source.custom_build_id) && order.fulfillmentStage === "quality_check")
+    );
 
   const openReview = (order: DisplayOrder) => {
     setRejecting(false);
@@ -301,6 +311,7 @@ export default function OrdersManager({
         return {
           ...order,
           status: decision === "paid" ? "shipping" : order.status,
+          fulfillmentStage: decision === "paid" ? (order.source.custom_build_id ? "parts_preparation" : "to_pack") : order.fulfillmentStage,
           paymentStatus: decision,
           gcashPayment: order.gcashPayment
             ? {
@@ -358,6 +369,7 @@ export default function OrdersManager({
               <th>Items</th>
               <th>Total</th>
               <th>Payment Method</th>
+              <th>Fulfillment</th>
               <th>Sales channel</th>
               <th>Status</th>
               <th>Actions</th>
@@ -367,7 +379,7 @@ export default function OrdersManager({
             {visibleOrders.length > 0 ? (
               visibleOrders.map((order,index) => (
                 <Fragment key={order.dbId}>
-                {index===0||orderDay(order.source.created_at)!==orderDay(visibleOrders[index-1].source.created_at)?<tr className={styles.dateSection}><th colSpan={8} scope="rowgroup">{orderDateLabel(order.source.created_at)}</th></tr>:null}
+                {index===0||orderDay(order.source.created_at)!==orderDay(visibleOrders[index-1].source.created_at)?<tr className={styles.dateSection}><th colSpan={9} scope="rowgroup">{orderDateLabel(order.source.created_at)}</th></tr>:null}
                 <tr>
                   <td className={styles.cellId}>{order.id}</td>
                   <td>
@@ -382,27 +394,30 @@ export default function OrdersManager({
                   </td>
                   <td className={styles.cellTotal}>{formatPeso(order.total)}</td>
                   <td>{order.paymentMethod}</td>
+                  <td>{order.fulfillmentMethod === "pickup" ? "Store Pickup" : "Delivery"}</td>
                   <td><span className={styles.channelBadge} data-channel={order.source.sale_channel??"online"}>{orderSaleLabel(order.source)}</span></td>
                   <td>
                     <span
                       className={`${styles.badge} ${styles[`badge${STATUS_LABELS[order.status]}`]}`}
                     >
-                      {STATUS_LABELS[order.status]}
+                      {order.status === "shipping" && order.fulfillmentMethod === "pickup" ? "Processing" : STATUS_LABELS[order.status]}
                     </span>
                   </td>
                   <td>
                     <div className={styles.actionsCell}>
                       <div className={styles.actionUtilityRow}>
                         <RecordPreviewButton kind="order" record={{...order.source, status: order.status, payment_status: order.paymentStatus as OrderRow["payment_status"], gcash_payments: order.gcashPayment}}/>
-                        <button
-                          type="button"
-                          className={styles.mapButton}
-                          onClick={() => openLocation(order)}
-                          aria-label={`View delivery location for order ${order.id}`}
-                          title="View delivery location"
-                        >
-                          <MapPinIcon size={14} />
-                        </button>
+                        {order.fulfillmentMethod === "delivery" ? (
+                          <button
+                            type="button"
+                            className={styles.mapButton}
+                            onClick={() => openLocation(order)}
+                            aria-label={`View delivery location for order ${order.id}`}
+                            title="View delivery location"
+                          >
+                            <MapPinIcon size={14} />
+                          </button>
+                        ) : null}
                         {order.paymentMethod === "GCash" && (
                           <button
                             type="button"
@@ -435,7 +450,7 @@ export default function OrdersManager({
                       )}
                       {order.status === "shipping" && (
                         <div className={styles.actionStatusRow}>
-                          {order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => { setActionError(null); setShippingLabelPrintOpened(false); setConfirmingStage(order); }}>{fulfillmentButtonLabel(order)}</button>}
+                          {order.fulfillmentMethod === "delivery" && order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => { setActionError(null); setShippingLabelPrintOpened(false); setConfirmingStage(order); }}>{fulfillmentButtonLabel(order)}</button>}
                           <button
                             type="button"
                             className={styles.cancelButton}
@@ -451,7 +466,7 @@ export default function OrdersManager({
               ))
             ) : (
               <tr>
-                <td colSpan={8} className={styles.emptyCell}>
+                <td colSpan={9} className={styles.emptyCell}>
                   No orders found.
                 </td>
               </tr>

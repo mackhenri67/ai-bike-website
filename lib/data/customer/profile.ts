@@ -10,7 +10,7 @@ import type { CustomerLocation } from "./types";
 const ORDER_SELECT = `
   id, order_number, customer_id, customer_name, customer_email, customer_phone,
   custom_build_id, shipping_address, subtotal, shipping_fee, discount, total,
-  payment_method, payment_status, status, fulfillment_stage, payment_reference, notes,
+  payment_method, payment_status, status, fulfillment_stage, fulfillment_method, payment_reference, notes,
   created_at, updated_at,
   gcash_payments(screenshot_url,sender_name,reference_number,status),
   delivery_proof:order_delivery_proofs(note,photo_paths),
@@ -87,7 +87,8 @@ export async function listCustomerOrders(
     return {
       ...order,
       custom_build_id: order.custom_build_id ?? null,
-      fulfillment_stage: order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed"),
+      fulfillment_stage: order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? (order.fulfillment_method === "pickup" ? "picked_up" : "delivered") : order.status === "cancelled" ? "cancelled" : "order_placed"),
+      fulfillment_method: order.fulfillment_method ?? "delivery",
       fulfillment_history: order.fulfillment_history ?? [],
       build_review: reviewsByOrder.get(order.id) ?? null,
       gcash_payments: undefined,

@@ -12,7 +12,7 @@ const ORDER_SELECT = `
   id, order_number, customer_id, customer_name, customer_email, customer_phone,
   shipping_address, shipping_latitude, shipping_longitude,
   subtotal, shipping_fee, discount, total,
-  payment_method, payment_status, status, fulfillment_stage, payment_reference, notes,
+  payment_method, payment_status, status, fulfillment_stage, fulfillment_method, payment_reference, notes,
   created_at, updated_at, custom_build_id, sale_channel, recorded_by,
   order_items(id, product_id, product_variant_id, product_name, size, color,
               unit_price, quantity, line_total, is_custom_item),

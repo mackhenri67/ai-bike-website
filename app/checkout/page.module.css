@@ -100,6 +100,47 @@
   color: #9a7a10;
 }
 
+.fulfillmentOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fulfillmentOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafafa;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.fulfillmentOption:has(input:checked) {
+  border-color: #f0c52d;
+  background: #fffdf3;
+}
+
+.fulfillmentCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fulfillmentTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.fulfillmentDesc {
+  font-size: 13px;
+  line-height: 20px;
+  color: #6b7280;
+}
+
 /* ------------------------- Payment methods ------------------------- */
 
 .paymentOptions {

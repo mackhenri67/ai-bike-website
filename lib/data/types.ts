@@ -22,7 +22,7 @@ export type CustomerRow = {
   status: "active" | "inactive"; auth_user_id: string | null; created_at: string; updated_at: string;
 };
 export type OrderStatus = "pending" | "shipping" | "completed" | "cancelled";
-export type OrderFulfillmentStage = "order_placed" | "to_pack" | "packing" | "ready_for_dispatch" | "out_for_delivery" | "parts_preparation" | "assembly" | "quality_check" | "delivered" | "cancelled";
+export type OrderFulfillmentStage = "order_placed" | "to_pack" | "packing" | "ready_for_dispatch" | "out_for_delivery" | "parts_preparation" | "assembly" | "quality_check" | "ready_for_pickup" | "picked_up" | "delivered" | "cancelled";
 export type OrderFulfillmentHistoryRow = { id: string; order_id: string; stage: OrderFulfillmentStage; note: string | null; created_by: string | null; created_at: string };
 export type PaymentMethod = "gcash" | "cod" | "cash";
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded" | "rejected";
@@ -37,6 +37,7 @@ export type OrderRow = {
   payment_receipt?: { url: string | null; sender: string | null; reference: string | null; status: string } | null;
   custom_build_id?: string | null;
   fulfillment_stage?: OrderFulfillmentStage;
+  fulfillment_method?: "delivery" | "pickup";
   fulfillment_history?: OrderFulfillmentHistoryRow[];
   delivery_proof?: { note: string | null; photo_paths: string[] } | null;
   build_review?: { id: string; status: "pending" | "approved" | "rejected"; rating: number; review_text: string; image_url: string | null; admin_note: string | null } | null;
