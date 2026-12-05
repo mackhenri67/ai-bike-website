@@ -158,14 +158,16 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
           {order.status === "completed" && order.custom_build_id ? <BuildReviewForm orderId={order.id} review={order.build_review ?? null}/> : null}
         </div>
         <div className={styles.amount}>
-          <div className={styles.amountSummary}>
-            <strong>{money(Number(order.total))}</strong>
-            <span>{order.payment_method==="gcash"?"GCash":order.payment_method==="cod"?"Cash on Delivery":"Cash"}</span>
-            <span>Payment: {accountPaymentLabel(order)}</span>
-            <span className={`${styles.badge} ${amountStatusClass}`}>{amountStatusLabel}</span>
-          </div>
-          <div className={styles.amountActions}>
-            <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
+          <div className={styles.amountContent}>
+            <div className={styles.amountSummary}>
+              <strong>{money(Number(order.total))}</strong>
+              <span>{order.payment_method==="gcash"?"GCash":order.payment_method==="cod"?"Cash on Delivery":"Cash"}</span>
+              <span>Payment: {accountPaymentLabel(order)}</span>
+              <span className={`${styles.badge} ${amountStatusClass}`}>{amountStatusLabel}</span>
+            </div>
+            <div className={styles.amountActions}>
+              <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
+            </div>
           </div>
         </div>
         <OrderMenu order={order} onReturn={()=>openReturn(order)} onCancel={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}/>

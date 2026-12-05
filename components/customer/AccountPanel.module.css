@@ -297,11 +297,22 @@
   text-align: right;
 }
 
+.amountContent {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: max-content;
+  max-width: 100%;
+  margin-left: auto;
+  gap: 14px;
+}
+
 .amountSummary {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 7px;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
 }
@@ -330,7 +341,7 @@
 
 .amountActions {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
   align-self: stretch;
@@ -460,6 +471,14 @@
     text-align: left;
   }
 
+  .amountContent {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+    align-items: flex-start;
+    gap: 9px;
+  }
+
   .amountSummary,
   .amountActions {
     display: flex;
@@ -469,7 +488,12 @@
     align-self: auto;
     transform: none;
     max-width: 100%;
+    width: auto;
     margin: 0;
+  }
+
+  .amountActions {
+    justify-content: flex-start;
   }
 
   .amountSummary > strong {
