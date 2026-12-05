@@ -66,57 +66,31 @@ export async function getGcashOrderForCustomer(
   const supabase = await createClient();
   if (!supabase) return null;
 
-  let { data, error } = await supabase
+  const lookup = await supabase
     .from("orders")
     .select(GCASH_ORDER_SELECT)
     .eq("order_number", orderNumber)
     .eq("customer_id", customerId)
     .maybeSingle();
 
-  // Keep existing GCash orders readable while the fulfillment migration is
-  // being applied. Older schemas do not yet have fulfillment_method.
-  if (error) {
+  if (lookup.error) {
+    // Keep existing GCash orders readable while the fulfillment migration is
+    // being applied. Older schemas do not yet have fulfillment_method.
     const fallback = await supabase
       .from("orders")
       .select("id, order_number, customer_id, total, payment_method, payment_status, status")
       .eq("order_number", orderNumber)
       .eq("customer_id", customerId)
       .maybeSingle();
-    data = fallback.data;
-    error = fallback.error;
+    if (fallback.error || !fallback.data) return null;
+    return {
+      ...(fallback.data as Omit<GcashOrderLookup, "fulfillment_method">),
+      fulfillment_method: "delivery",
+    };
   }
 
-  if (error || !data) return null;
-  return {
-    ...(data as GcashOrderLookup),
-    fulfillment_method: (data as GcashOrderLookup).fulfillment_method ?? "delivery",
-  };
-}
-
-/**
- * The customer's own GCash submission for an order, if one exists.
- * RLS (`gcash_payments_select_own`) keeps this scoped to their own order.
- */
-export async function getGcashPaymentForOrder(
-  orderId: string,
-): Promise<GcashPaymentRow | null> {
-  const supabase = await createClient();
-  if (!supabase) return null;
-
-  const { data } = await supabase
-    .from("gcash_payments")
-    .select(
-      "id, order_id, sender_name, phone_number, reference_number, screenshot_url, status, rejection_reason, created_at, reviewed_at, reviewed_by",
-    )
-    .eq("order_id", orderId)
-    .maybeSingle();
-
-  if (!data) return null;
-  const payment = data as GcashPaymentRow;
-  return {
-    ...payment,
-    screenshot_url: await paymentProofUrl(payment.screenshot_url),
-  };
+  if (!lookup.data) return null;
+  return lookup.data as GcashOrderLookup;
 }
 
 export type SubmitGcashPaymentInput = {
