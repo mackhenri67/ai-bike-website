@@ -60,11 +60,11 @@ const STATUS_LABELS: Record<ProductStatus, string> = {
   archived: "Archived",
 };
 
-const STOCK_LEGEND: { status: StockStatus; label: string; range: string }[] = [
-  { status: "healthy", label: "Healthy", range: "10+" },
-  { status: "warning", label: "Warning", range: "5–9" },
-  { status: "low", label: "Low stock", range: "1–4" },
-  { status: "out", label: "Out of stock", range: "0" },
+const STOCK_LEGEND: { status: StockStatus; label: string }[] = [
+  { status: "healthy", label: "Healthy" },
+  { status: "warning", label: "Warning" },
+  { status: "low", label: "Low stock" },
+  { status: "out", label: "Out of stock" },
 ];
 
 /* Table column widths: Image 15% / Name 25% / Price 15% / Stock 15% /
@@ -418,7 +418,7 @@ export default function ProductsManager({
               className={styles.stockDot}
               data-stock-status={entry.status}
             />
-            <span>{entry.label} <small>{entry.range}</small></span>
+            <span>{entry.label}</span>
           </span>
         ))}
       </div>
