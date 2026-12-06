@@ -1,6 +1,7 @@
 "use client";
 import RecordPreviewButton from "@/components/admin/RecordPreviewButton";
 import type { RetailerReference } from "./retailer-options";
+import { getStockStatus, STOCK_STATUS_LABELS, type StockStatus } from "@/lib/order-stock-status";
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -58,6 +59,13 @@ const STATUS_LABELS: Record<ProductStatus, string> = {
   inactive: "Inactive",
   archived: "Archived",
 };
+
+const STOCK_LEGEND: { status: StockStatus; label: string; range: string }[] = [
+  { status: "healthy", label: "Healthy", range: "10+" },
+  { status: "warning", label: "Warning", range: "5–9" },
+  { status: "low", label: "Low stock", range: "1–4" },
+  { status: "out", label: "Out of stock", range: "0" },
+];
 
 /* Table column widths: Image 15% / Name 25% / Price 15% / Stock 15% /
    Status 15% / Actions 15%. */
@@ -401,6 +409,20 @@ export default function ProductsManager({
         </div>
       </div>
 
+      <div className={styles.stockLegend} aria-label="Product inventory stock status">
+        <span className={styles.stockLegendTitle}>Stock status:</span>
+        {STOCK_LEGEND.map((entry) => (
+          <span className={styles.stockLegendItem} key={entry.status}>
+            <span
+              aria-hidden="true"
+              className={styles.stockDot}
+              data-stock-status={entry.status}
+            />
+            <span>{entry.label} <small>{entry.range}</small></span>
+          </span>
+        ))}
+      </div>
+
       {/* --- Product table --- */}
       <div className={styles.tableWrapper}>
         <table className={styles.table}>
@@ -461,7 +483,18 @@ export default function ProductsManager({
                       </div>
                     </td>
                     <td className={styles.td}>{formatPeso(product.price)}</td>
-                    <td className={styles.td}>{product.stock}</td>
+                    <td className={styles.td}>
+                      <span className={styles.stockCell}>
+                        <span
+                          className={styles.stockDot}
+                          data-stock-status={getStockStatus(product.stock) ?? "out"}
+                          title={`Current stock: ${STOCK_STATUS_LABELS[getStockStatus(product.stock) ?? "out"]} (${product.stock} available)`}
+                          role="img"
+                          aria-label={`Current stock: ${STOCK_STATUS_LABELS[getStockStatus(product.stock) ?? "out"]}, ${product.stock} available`}
+                        />
+                        <span>{product.stock}</span>
+                      </span>
+                    </td>
                     <td className={styles.td}>
                       <span
                         className={`${styles.statusBadge} ${

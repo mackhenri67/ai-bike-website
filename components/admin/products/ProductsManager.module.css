@@ -837,3 +837,62 @@
 .sortOption:hover{background:#fffaf0;color:#1f2937}
 .sortOptionActive{background:#fff4cc;color:#765900;font-weight:700}
 @media(max-width:620px){.toolbar{align-items:stretch}.selectWrap,.sortControl{flex:1 1 100%}.categorySelect{width:100%}.sortButton{width:100%;justify-content:flex-start}.sortCurrent{margin-left:auto}.sortMenu{left:0;right:auto;width:100%}.search{max-width:none;min-width:100%}}
+
+
+/* Inventory availability indicator for the product stock column. */
+.stockLegend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-top: 1px solid #edf0eb;
+  border-bottom: 1px solid #edf0eb;
+  background: #fff;
+}
+
+.stockLegendTitle {
+  color: #667260;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.stockLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #596454;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.stockLegendItem small {
+  margin-left: 2px;
+  color: #8b9488;
+  font-size: 9px;
+}
+
+.stockCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.stockDot {
+  display: inline-block;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(38, 51, 38, .08);
+}
+
+.stockDot[data-stock-status="healthy"] { background: #27834b; }
+.stockDot[data-stock-status="warning"] { background: #d5a018; }
+.stockDot[data-stock-status="low"] { background: #d64040; }
+.stockDot[data-stock-status="out"] { background: #861f2b; }
+
+@media(max-width:620px) {
+  .stockLegend { gap: 8px 12px; padding: 10px 12px; }
+}
