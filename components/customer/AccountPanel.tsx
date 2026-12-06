@@ -34,14 +34,14 @@ function Modal({ title, children, onClose, busy=false, ticketStyle=false }: { ti
   useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous;};},[]);
   return <dialog ref={ref} className={`${styles.dialog} ${ticketStyle ? styles.ticketDialog : ""}`} aria-label={title} onCancel={(event)=>{event.preventDefault();if(!busy)onClose();}} onClose={()=>{if(!ref.current?.open)onClose();}} onClick={(event)=>{if(!busy&&event.target===event.currentTarget)onClose();}}><div className={styles.dialogContent}><button type="button" className={styles.close} onClick={onClose} disabled={busy} aria-label="Close dialog">×</button>{children}</div></dialog>;
 }
-function OrderMenu({ order, onCancel, onReturn }: { order: OrderRow; onCancel: () => void; onReturn: () => void }) {
+function OrderMenu({ order, onCancel }: { order: OrderRow; onCancel: () => void }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   return <details className={styles.menu} onToggle={(event) => {
     if (timer.current) clearTimeout(timer.current);
     const menu = event.currentTarget;
-    if (menu.open && !["pending", "completed"].includes(order.status)) timer.current = setTimeout(() => { menu.open = false; }, 3000);
-  }}><summary aria-label={`Actions for ${order.order_number}`}>⋮</summary><div>{order.status === "pending" ? <button type="button" className={styles.cancelAction} onClick={(event) => { const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; onCancel(); }}>Cancel order</button> : order.status === "completed" ? <button type="button" className={styles.returnAction} onClick={(event) => { const menu=event.currentTarget.closest("details"); if(menu)menu.open=false; onReturn(); }}>Return / refund</button> : <p role="status">Orders can only be cancelled while still processing.</p>}</div></details>;
+    if (menu.open && order.status !== "pending") timer.current = setTimeout(() => { menu.open = false; }, 3000);
+  }}><summary aria-label={`Actions for ${order.order_number}`}>⋮</summary><div>{order.status === "pending" ? <button type="button" className={styles.cancelAction} onClick={(event) => { const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; onCancel(); }}>Cancel order</button> : <p role="status">Orders can only be cancelled while still processing.</p>}</div></details>;
 }
 
 function OrderItemPreview({item,orderDate}:{item:NonNullable<OrderRow["order_items"]>[number];orderDate?:string}) {
@@ -74,6 +74,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
   const [notice,setNotice]=useState("");
   const [returnOrder,setReturnOrder]=useState<OrderRow|null>(null);
   const [returnItem,setReturnItem]=useState<{order:OrderRow;item:NonNullable<OrderRow["order_items"]>[number]}|null>(null);
+  const [expandedBuildReviews,setExpandedBuildReviews]=useState<Set<string>>(()=>new Set());
   useEffect(() => {
     if (kind !== "orders") return;
     const supabase = getBrowserClient();
@@ -117,6 +118,14 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
   }
 
 
+  function toggleBuildReview(orderId:string){
+    setExpandedBuildReviews(current=>{
+      const next=new Set(current);
+      if(next.has(orderId))next.delete(orderId);else next.add(orderId);
+      return next;
+    });
+  }
+
   async function confirmCancellation(){if(!cancel||pending)return;setPending(true);setError(null);try{const result=await cancelAccountItem(kind==='orders'?'order':'event',cancel.id);if(result.error)setError(result.error);else{setCancelledIds(old=>new Set([...old,cancel.id]));setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');setCancel(null);router.refresh();}}catch{setError('Cancellation could not be completed. Please try again.');}finally{setPending(false);}}
   return <><section className={`${styles.card} ${kind==='orders'?styles.orderHistoryPanel:""}`}><h2 className={styles.cardTitle}>{kind==='orders'?'Order history':'Event registrations'}</h2>
     {notice?<p className={styles.notice} role="status">{notice}</p>:null}
@@ -151,11 +160,39 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
           <div className={styles.orderPreviewItems}>
             {items.length?items.map((item,index)=><OrderItemPreview key={item.id} item={item} orderDate={index===0?date(order.created_at):undefined}/>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
           </div>
-          <div className={styles.orderProgressStrip}>
-            <strong>{stageLabel}</strong>
-            <span className={styles.orderStageTime}>{stageStartedAt? `As of ${date(stageStartedAt)}`:"Status timestamp unavailable"}</span>
+          <div className={styles.orderStatusActions}>
+            <div className={styles.orderProgressStrip}>
+              <strong>{stageLabel}</strong>
+              <span className={styles.orderStageTime}>{stageStartedAt? `As of ${date(stageStartedAt)}`:"Status timestamp unavailable"}</span>
+            </div>
+            <div className={styles.orderActionButtons}>
+              {order.status !== "cancelled" && items.length ? (
+                <button type="button" className={styles.orderReturnButton} onClick={()=>openReturn(order)}>
+                  Refund/Return
+                </button>
+              ) : null}
+              {order.custom_build_id ? (
+                <button
+                  type="button"
+                  className={styles.orderRateButton}
+                  disabled={order.status !== "completed"}
+                  title={order.status !== "completed" ? "Available after the order is picked up or delivered." : undefined}
+                  aria-expanded={expandedBuildReviews.has(order.id)}
+                  aria-controls={`build-review-${order.id}`}
+                  onClick={()=>toggleBuildReview(order.id)}
+                >
+                  {order.build_review?.status === "approved"
+                    ? expandedBuildReviews.has(order.id) ? "Hide review" : "View review"
+                    : order.build_review?.status === "rejected" ? "Update review" : "Rate"}
+                </button>
+              ) : null}
+            </div>
           </div>
-          {order.status === "completed" && order.custom_build_id ? <BuildReviewForm orderId={order.id} review={order.build_review ?? null}/> : null}
+          {order.status === "completed" && order.custom_build_id && expandedBuildReviews.has(order.id) ? (
+            <div id={`build-review-${order.id}`} className={styles.orderBuildReview}>
+              <BuildReviewForm orderId={order.id} review={order.build_review ?? null}/>
+            </div>
+          ) : null}
         </div>
         <div className={styles.amount}>
           <div className={styles.amountContent}>
@@ -170,7 +207,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
             </div>
           </div>
         </div>
-        <OrderMenu order={order} onReturn={()=>openReturn(order)} onCancel={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}/>
+        <OrderMenu order={order} onCancel={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}/>
       </li>;
     })}</ul>:<p className={styles.empty}>{orders.length?"No orders match this filter or search.":"No orders yet."} <Link href="/products">Browse products</Link>.</p>):(visibleRegistrations.length?<ul className={styles.list}>{visibleRegistrations.map(reg=>{
       return <li key={reg.id} className={styles.row}>
