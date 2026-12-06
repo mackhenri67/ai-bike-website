@@ -783,3 +783,10 @@
 .capacityFillWarning{background:linear-gradient(90deg,#d99a2b,#edc36d)}
 .capacityFillCritical{background:linear-gradient(90deg,#c74747,#e58b81)}
 .eventPanel .capacityTrack{background:#ece6f3}
+
+
+/* Ensure category-specific capacity colors take precedence over base track styles. */
+.capacityMeta .capacityStatus{font-size:9px;font-weight:800}
+.capacityTrack span.capacityFillGood{background:linear-gradient(90deg,#31945d,#74bd8c)}
+.capacityTrack span.capacityFillWarning{background:linear-gradient(90deg,#d99a2b,#edc36d)}
+.capacityTrack span.capacityFillCritical{background:linear-gradient(90deg,#c74747,#e58b81)}

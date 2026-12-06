@@ -606,3 +606,7 @@
 .attentionClear span{color:#568267}
 .attentionNeutral{border-color:#e4e8ed;background:#f7f8fa;color:#5f6c7b}
 .attentionNeutral span{color:#7d8794}
+
+
+.card.processingCard:hover{border-color:#bfd4eb}
+.card.inventoryCard:hover{border-color:#ead2a6}
