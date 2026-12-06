@@ -136,19 +136,6 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       }, 422);
     }
 
-    const minimumCents = steps.reduce(
-      (sum, step) =>
-        sum + Math.min(...step.products.map((product) => Math.round(product.price * 100))),
-      0
-    );
-    if (budgetCents !== null && minimumCents > budgetCents) {
-      return reply({
-        error: "The available parts cannot form a complete build within this budget.",
-        minimumTotal: minimumCents / 100,
-        currency: "PHP",
-      }, 422);
-    }
-
     const now = Date.now();
     for (const [id, expiry] of nextRequestAt) {
       if (expiry <= now) nextRequestAt.delete(id);
@@ -194,12 +181,12 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
           { role: "system", content: [
         "Interpret the rider's full natural-language request. Infer the riding purpose, terrain, rider fit, desired feel, and stated priorities instead of matching only isolated keywords.",
         "An open-ended request such as 'surprise me' means take initiative and create a balanced, coherent, well-rounded build. It does NOT mean choose the cheapest part in every category. Do not optimize for lowest price unless the rider explicitly asks for the cheapest or lowest-cost option.",
-        "A numeric budget is a maximum spending limit, not a target and not a request to minimize spend. Use it to keep the complete parts build within the limit while still matching the rider's goals.",
+        "A numeric budget is a preferred maximum, not a reason to stop the recommendation. First seek a complete in-stock build within the budget. If no complete build can fit, still return one complete build using available products; preserve the rider's fit, riding style, and compatibility needs, then prefer the closest available total with the smallest amount over budget. Never return unavailable or omit categories solely because the budget is too low.",
         "Return an intent object with ridingStyle, priorities, selectionMode, and pricePreference. Use the closest supported riding style and only priorities supported by the request. Use balanced/no_preference for open-ended requests unless a clear goal is stated.",
         "Recommend using only the supplied in-stock catalogue. Some specifications are abbreviated; never assume omitted specifications. Never invent products, prices, stock, variants, or specifications.",
         "For status ok, select exactly one existing product ID for every step and a reason under 20 words. Choose variantOptions only from that product's listed in-stock variants and return exact label/value pairs. Use the rider's height to choose the closest suitable available frame size.",
         "Consider the complete bike as a system. Prefer parts that suit the riding request and work together. Do not knowingly select incompatible parts. If specifications do not establish compatibility, mark the uncertainty in the explanation rather than pretending it is confirmed.",
-        "Respect budgetPHP when supplied; it covers parts only. Treat it as a ceiling rather than a target.",
+        "budgetPHP covers parts only. Stay within it when a complete suitable build is available; otherwise still recommend the closest complete suitable build and let the server clearly disclose any overage.",
         ...(pricePriority === "cheapest" ? ["The customer explicitly requested the lowest cost. Among complete builds with the best compatibility and riding fit, minimize the actual total using catalogue prices."] : []),
         ...(pricePriority === "most_expensive" ? ["The customer explicitly requested the highest price. Among complete builds with the best compatibility and riding fit, prefer the highest actual catalogue total."] : []),
         "Do not calculate, estimate, or mention a build total or any total price in your explanation. The server calculates the displayed total from the final selected catalogue items.",
@@ -377,7 +364,10 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     }
 
     const intent = inferBikeIntent(prompt, recommendation.intent);
-    const resolved = resolveCompatibleBikeBuild(
+    // First try a complete build at or below the customer's preferred budget.
+    // If the budget is too low, retry without the hard price cutoff so the AI
+    // can still return the closest complete, compatible in-stock build.
+    let resolved = resolveCompatibleBikeBuild(
       latestSteps,
       preferred,
       prompt,
@@ -385,13 +375,23 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       pricePriority,
       intent,
     );
+    if (!resolved && budgetCents !== null) {
+      resolved = resolveCompatibleBikeBuild(
+        latestSteps,
+        preferred,
+        prompt,
+        null,
+        pricePriority,
+        intent,
+      );
+    }
     if (!resolved) {
       return reply({
-        error: budgetCents !== null
-          ? "No complete in-stock build could be assembled within your parts budget. Increase the budget or try a different request."
-          : "No complete in-stock build could be assembled from the current catalogue. Please review the available parts.",
+        error: "A complete build could not be assembled from the current in-stock catalogue. Please review the available parts.",
       }, 422);
     }
+    const budgetExceeded = budgetCents !== null && resolved.totalCents > budgetCents;
+    const budgetOverageCents = budgetExceeded ? resolved.totalCents - budgetCents! : 0;
 
     return reply({
       selections: resolved.selections,
@@ -404,6 +404,8 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       total: resolved.totalCents / 100,
       currency: "PHP",
       budget,
+      budgetExceeded,
+      budgetOverageCents,
       compatibilityStatus: resolved.compatibility.status,
       compatibilityNotice: resolved.compatibility.notice,
       compatibilityChecks: resolved.compatibility.checks,

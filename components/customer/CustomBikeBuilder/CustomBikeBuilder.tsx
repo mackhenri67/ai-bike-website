@@ -120,6 +120,7 @@ export default function CustomBikeBuilder({
   const [added, setAdded] = useState(false);
   const [aiGenerated, setAiGenerated] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
+  const [aiBudget, setAiBudget] = useState<number | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [loginRequired, setLoginRequired] = useState(false);
@@ -166,6 +167,7 @@ export default function CustomBikeBuilder({
       };
     }
     setAiGenerated(false);
+    setAiBudget(null);
     setAiCompatibility(null);
     setAiExplanation("");
     setAiError(null);
@@ -201,6 +203,7 @@ export default function CustomBikeBuilder({
     setLoginRequired(false);
     setAiCompatibility(null);
     setAiExplanation("");
+    setAiBudget(null);
     const riderPrompt = prompt.trim();
     if (riderPrompt.length < 3 || riderPrompt.length > 2_000) {
       setAiError(
@@ -345,6 +348,11 @@ export default function CustomBikeBuilder({
         notice: data.compatibilityNotice,
         checks: compatibilityChecks,
       });
+      setAiBudget(
+        typeof data.budget === "number" && Number.isFinite(data.budget) && data.budget > 0
+          ? data.budget
+          : null,
+      );
       setAiGenerated(true);
 
       setCurrentStep(0);
@@ -862,6 +870,14 @@ export default function CustomBikeBuilder({
               AI interpreted your request and selected available parts and variations. Review them below and change anything you want before buying or adding your build to the cart.
             </p>
           </section>
+        ) : null}
+
+        {aiGenerated && aiBudget !== null && total > aiBudget ? (
+          <p className={styles.budgetNotice} role="status">
+            This complete build is {formatPeso(total - aiBudget)} above your {formatPeso(aiBudget)} budget.
+            No complete in-stock build could satisfy your request within that amount, so the AI selected
+            the closest available build instead of stopping. You can still review and change the parts below.
+          </p>
         ) : null}
 
         {aiGenerated && aiCompatibility ? (

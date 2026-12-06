@@ -165,10 +165,21 @@ test('surprise me overrides a model attempt to force a cheapest build', async ()
 });
 
 
-test('a budget written in the prompt is extracted and enforced server-side', async () => {
+test('a budget written in the prompt is treated as preferred maximum when a build fits', async () => {
   const result = await route().POST(request('Road bicycle build under PHP 75,000', null));
   assert.equal(result.status, 200);
   assert.equal(result.body.budget, 75000);
   assert.equal(result.body.total, 500);
-  assert.ok(result.body.total <= result.body.budget);
+  assert.equal(result.body.budgetExceeded, false);
+  assert.equal(result.body.budgetOverageCents, 0);
+});
+
+test('an insufficient budget still returns a complete closest available build', async () => {
+  const result = await route().POST(request('Road bicycle build for commuting, budget PHP 100', 100));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.selections.length, 1);
+  assert.equal(result.body.total, 500);
+  assert.equal(result.body.budget, 100);
+  assert.equal(result.body.budgetExceeded, true);
+  assert.equal(result.body.budgetOverageCents, 40000);
 });

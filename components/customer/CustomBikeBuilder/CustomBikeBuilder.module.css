@@ -1192,3 +1192,17 @@
     grid-row: 2;
   }
 }
+
+
+/* Clear disclosure when the closest complete in-stock AI build is over budget. */
+.budgetNotice{
+  margin:18px 0 0;
+  padding:13px 15px;
+  border:1px solid #ead49d;
+  border-radius:9px;
+  background:#fff9e9;
+  color:#785613;
+  font-family:var(--font-inter),"Inter","Segoe UI",Arial,sans-serif;
+  font-size:13px;
+  line-height:1.65;
+}
