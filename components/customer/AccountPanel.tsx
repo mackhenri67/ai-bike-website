@@ -9,7 +9,7 @@ import { accountPaymentLabel } from "@/lib/account-payment";
 import EventTicketCard from "./EventTicketCard";
 import BuildReviewForm from "./BuildReviewForm";
 import { ReturnItemDialog } from "./returns/ReturnOrderItem";
-import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter } from "@/lib/account-orders";
+import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, isOrderWithinReturnWindow } from "@/lib/account-orders";
 import { returnFetch } from "@/lib/returns/client";
 import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import styles from "./AccountPanel.module.css";
@@ -34,16 +34,6 @@ function Modal({ title, children, onClose, busy=false, ticketStyle=false }: { ti
   useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous;};},[]);
   return <dialog ref={ref} className={`${styles.dialog} ${ticketStyle ? styles.ticketDialog : ""}`} aria-label={title} onCancel={(event)=>{event.preventDefault();if(!busy)onClose();}} onClose={()=>{if(!ref.current?.open)onClose();}} onClick={(event)=>{if(!busy&&event.target===event.currentTarget)onClose();}}><div className={styles.dialogContent}><button type="button" className={styles.close} onClick={onClose} disabled={busy} aria-label="Close dialog">×</button>{children}</div></dialog>;
 }
-function OrderMenu({ order, onCancel }: { order: OrderRow; onCancel: () => void }) {
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  return <details className={styles.menu} onToggle={(event) => {
-    if (timer.current) clearTimeout(timer.current);
-    const menu = event.currentTarget;
-    if (menu.open && order.status !== "pending") timer.current = setTimeout(() => { menu.open = false; }, 3000);
-  }}><summary aria-label={`Actions for ${order.order_number}`}>⋮</summary><div>{order.status === "pending" ? <button type="button" className={styles.cancelAction} onClick={(event) => { const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; onCancel(); }}>Cancel order</button> : <p role="status">Orders can only be cancelled while still processing.</p>}</div></details>;
-}
-
 function OrderItemPreview({item,orderDate}:{item:NonNullable<OrderRow["order_items"]>[number];orderDate?:string}) {
   const image=item.product?.product_images?.find(candidate=>candidate.is_primary)?.url??item.product?.product_images?.[0]?.url??PRODUCT_PLACEHOLDER_SRC;
   const options=[item.size,item.color].filter(value=>value&&!["One Size","Default","Standard"].includes(value)).join(" · ");
@@ -151,7 +141,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
         className={`${styles.row} ${styles.orderRow}`}
         onClick={(event) => {
           const target = event.target;
-          if (target instanceof Element && target.closest("a, button, input, select, textarea, summary, details")) return;
+          if (target instanceof Element && target.closest("a, button, input, select, textarea, summary, details, [data-stop-order-navigation]")) return;
           router.push(`/profile/orders/${order.id}`);
         }}
       >
@@ -165,18 +155,29 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
               <strong>{stageLabel}</strong>
               <span className={styles.orderStageTime}>{stageStartedAt? `As of ${date(stageStartedAt)}`:"Status timestamp unavailable"}</span>
             </div>
-            <div className={styles.orderActionButtons}>
-              {order.status !== "cancelled" && items.length ? (
+            <div className={styles.orderActionButtons} data-stop-order-navigation>
+              {order.status === "pending" || order.status === "shipping" ? (
+                <button
+                  type="button"
+                  className={styles.orderCancelButton}
+                  disabled={!canCancelCustomerOrder(order)}
+                  title={!canCancelCustomerOrder(order) ? "Cancellation is unavailable after the order has been approved for fulfillment." : undefined}
+                  onClick={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}
+                >
+                  Cancel
+                </button>
+              ) : null}
+              {isOrderWithinReturnWindow(order) && items.length ? (
                 <button type="button" className={styles.orderReturnButton} onClick={()=>openReturn(order)}>
                   Refund/Return
                 </button>
               ) : null}
-              {order.custom_build_id ? (
+              {order.status === "completed" ? (
                 <button
                   type="button"
                   className={styles.orderRateButton}
-                  disabled={order.status !== "completed"}
-                  title={order.status !== "completed" ? "Available after the order is picked up or delivered." : undefined}
+                  disabled={!order.custom_build_id}
+                  title={!order.custom_build_id ? "Product reviews are not available yet; custom bike builds can be rated here." : undefined}
                   aria-expanded={expandedBuildReviews.has(order.id)}
                   aria-controls={`build-review-${order.id}`}
                   onClick={()=>toggleBuildReview(order.id)}
@@ -207,7 +208,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
             </div>
           </div>
         </div>
-        <OrderMenu order={order} onCancel={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}/>
+        
       </li>;
     })}</ul>:<p className={styles.empty}>{orders.length?"No orders match this filter or search.":"No orders yet."} <Link href="/products">Browse products</Link>.</p>):(visibleRegistrations.length?<ul className={styles.list}>{visibleRegistrations.map(reg=>{
       return <li key={reg.id} className={styles.row}>

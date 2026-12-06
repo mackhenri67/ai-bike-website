@@ -148,8 +148,8 @@
 
 .orderList .orderRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(155px, 175px) 26px;
-  grid-template-areas: "main summary menu";
+  grid-template-columns: minmax(0, 1fr) minmax(155px, 175px);
+  grid-template-areas: "main summary";
   column-gap: clamp(18px, 2vw, 28px);
   row-gap: 10px;
   align-items: stretch;
@@ -391,7 +391,7 @@
 
 @media (max-width: 900px) {
   .orderList .orderRow {
-    grid-template-columns: minmax(0, 1fr) minmax(125px, 155px) 22px;
+    grid-template-columns: minmax(0, 1fr) minmax(135px, 155px);
     column-gap: 14px;
     padding: 16px;
   }
@@ -409,10 +409,10 @@
 
 @media (max-width: 650px) {
   .orderList .orderRow {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "main menu"
-      "summary menu";
+      "main"
+      "summary";
     column-gap: 12px;
     row-gap: 12px;
     padding: 14px;
@@ -509,10 +509,6 @@
     white-space: normal;
   }
 
-  .orderList .orderRow > .menu {
-    grid-area: menu;
-    justify-self: end;
-  }
 }
 
 
@@ -531,7 +527,7 @@
   justify-content:flex-end;
   gap:8px;
 }
-.orderReturnButton,.orderRateButton{
+.orderCancelButton,.orderReturnButton,.orderRateButton{
   display:inline-flex;
   min-width:108px;
   min-height:52px;
@@ -549,14 +545,39 @@
   cursor:pointer;
   transition:background .15s ease,border-color .15s ease,color .15s ease;
 }
-.orderReturnButton:hover,.orderRateButton:hover:not(:disabled){
+.orderReturnButton:hover,.orderRateButton:hover:not(:disabled),.orderCancelButton:hover:not(:disabled){
   border-color:#d8c16c;
   background:#fffaf0;
   color:#665316;
 }
-.orderReturnButton:focus-visible,.orderRateButton:focus-visible{
+.orderCancelButton:focus-visible,.orderReturnButton:focus-visible,.orderRateButton:focus-visible{
   outline:3px solid #c9ac38;
   outline-offset:2px;
+}
+.orderCancelButton{
+  display:inline-flex;
+  min-width:108px;
+  min-height:52px;
+  align-items:center;
+  justify-content:center;
+  padding:0 15px;
+  border:1px solid #efcaca;
+  border-radius:11px;
+  background:#fff7f6;
+  color:#b33e3e;
+  font:inherit;
+  font-size:13px;
+  font-weight:650;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+.orderCancelButton:hover:not(:disabled){border-color:#e8abab;background:#fff0ee;color:#a52f2f}
+.orderCancelButton:disabled{
+  border-color:#e8ebef;
+  background:#f5f6f8;
+  color:#98a2b3;
+  cursor:not-allowed;
 }
 .orderRateButton:disabled{
   border-color:#e8ebef;
@@ -578,5 +599,12 @@
 @media(max-width:650px){
   .orderStatusActions{gap:9px}
   .orderActionButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .orderReturnButton,.orderRateButton{width:100%;min-width:0;min-height:44px;padding:0 9px;font-size:12px}
+  .orderCancelButton,.orderReturnButton,.orderRateButton{width:100%;min-width:0;min-height:44px;padding:0 9px;font-size:12px}
+}
+
+.orderActionButtons{flex-wrap:wrap}
+.orderCancelButton,.orderReturnButton,.orderRateButton{flex:0 1 116px}
+@media(max-width:650px){
+  .orderActionButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .orderCancelButton,.orderReturnButton,.orderRateButton{width:100%;min-width:0;min-height:44px;padding:0 9px;font-size:12px}
 }

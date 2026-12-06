@@ -9,7 +9,7 @@ import type { CustomerLocation } from "./types";
 
 const ORDER_SELECT = `
   id, order_number, customer_id, customer_name, customer_email, customer_phone,
-  custom_build_id, shipping_address, subtotal, shipping_fee, discount, total,
+  custom_build_id, completed_at, shipping_address, subtotal, shipping_fee, discount, total,
   payment_method, payment_status, status, fulfillment_stage, fulfillment_method, payment_reference, notes,
   created_at, updated_at,
   gcash_payments(screenshot_url,sender_name,reference_number,status),
@@ -21,7 +21,7 @@ const ORDER_SELECT = `
 
 const ORDER_SELECT_LEGACY = `
   id, order_number, customer_id, customer_name, customer_email, customer_phone,
-  custom_build_id, shipping_address, subtotal, shipping_fee, discount, total,
+  custom_build_id, completed_at, shipping_address, subtotal, shipping_fee, discount, total,
   payment_method, payment_status, status, payment_reference, notes,
   created_at, updated_at,
   gcash_payments(screenshot_url,sender_name,reference_number,status),

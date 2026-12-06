@@ -6,7 +6,7 @@ import ts from 'typescript';
 const unit={exports:{}};
 const source=ts.transpileModule(readFileSync(new URL('../lib/account-orders.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
 vm.runInThisContext('(function(exports){'+source+'})')(unit.exports);
-const {filterAccountOrders}=unit.exports;
+const {filterAccountOrders,isOrderWithinReturnWindow}=unit.exports;
 const orders=[
  {id:'a',order_number:'ORD-100',status:'pending',order_items:[{product_name:'Everyday Helmet'}]},
  {id:'b',order_number:'ORD-101',status:'shipping',order_items:[{product_name:'Wheelset'}]},
@@ -49,4 +49,19 @@ test('Customer order cancellation is available only while the order is still pla
  assert.equal(canCancel({status:'shipping',fulfillment_stage:'order_placed'}),false);
  assert.equal(canCancel({status:'completed',fulfillment_stage:'delivered'}),false);
  assert.equal(canCancel({status:'cancelled',fulfillment_stage:'cancelled'}),false);
+});
+
+test('Return button eligibility is limited to the 72 hours after completion',()=>{
+ const completedAt='2026-12-01T12:00:00.000Z';
+ const order={status:'completed',completed_at:completedAt};
+ const atCompletion=Date.parse(completedAt);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion),true);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion+71*60*60*1000),true);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion+72*60*60*1000-1),true);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion+72*60*60*1000),false);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion+4*24*60*60*1000),false);
+ assert.equal(isOrderWithinReturnWindow({...order,status:'shipping'},atCompletion),false);
+ assert.equal(isOrderWithinReturnWindow({...order,completed_at:null},atCompletion),false);
+ assert.equal(isOrderWithinReturnWindow({...order,completed_at:'not-a-date'},atCompletion),false);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion-1),false);
 });

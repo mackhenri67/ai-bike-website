@@ -30,3 +30,15 @@ export function canCancelCustomerOrder(order: Pick<OrderRow, "status" | "fulfill
  const stage = order.fulfillment_stage ?? "order_placed";
  return order.status === "pending" && stage === "order_placed";
 }
+
+
+/** Return/refund requests are allowed only during the exact 72 hours after order completion. */
+export function isOrderWithinReturnWindow(
+ order: Pick<OrderRow, "status" | "completed_at">,
+ now = Date.now(),
+): boolean {
+ if (order.status !== "completed" || !order.completed_at) return false;
+ const completedAt = Date.parse(order.completed_at);
+ const windowMs = 72 * 60 * 60 * 1000;
+ return Number.isFinite(completedAt) && now >= completedAt && now < completedAt + windowMs;
+}
