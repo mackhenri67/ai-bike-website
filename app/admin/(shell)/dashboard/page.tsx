@@ -141,7 +141,7 @@ export default async function AdminDashboardPage() {
             <>
               <NewOrdersStatCard initialCount={stats?.newOrders ?? 0} />
               {statsCards.map((stat) => {
-                const cardClass = stat.icon === "sales" ? styles.salesCard : styles.card;
+                const cardClass = stat.icon === "sales" ? styles.salesCard : `${styles.card} ${stat.icon === "inventory" ? styles.inventoryCard : styles.processingCard}`;
                 const content = (
                   <>
                     <div className={styles.cardTop}>
@@ -208,7 +208,7 @@ export default async function AdminDashboardPage() {
         </div>
 
         <div className={styles.operationsGrid}>
-          <article className={styles.operationCard}>
+          <article className={`${styles.operationCard} ${styles.priorityCard}`}>
             <div className={styles.operationHeader}>
               <div>
                 <span className={styles.panelEyebrow}>PRIORITY CHECK</span>
@@ -231,7 +231,7 @@ export default async function AdminDashboardPage() {
                   <strong>Event payments</strong>
                   <small>Registrations awaiting payment review</small>
                 </span>
-                <Link href="/admin/registrations" className={styles.attentionCount}>
+                <Link href="/admin/registrations" className={`${styles.attentionCount} ${(stats?.pendingSignups ?? 0) > 0 ? styles.attentionWarning : styles.attentionClear}`}>
                   {stats?.pendingSignups ?? 0} <span>riders</span>
                 </Link>
               </li>
@@ -240,7 +240,7 @@ export default async function AdminDashboardPage() {
                   <strong>Draft events</strong>
                   <small>Events not yet published to customers</small>
                 </span>
-                <Link href="/admin/events" className={styles.attentionCount}>
+                <Link href="/admin/events" className={`${styles.attentionCount} ${styles.attentionNeutral}`}>
                   {stats?.draftEvents ?? 0} <span>events</span>
                 </Link>
               </li>

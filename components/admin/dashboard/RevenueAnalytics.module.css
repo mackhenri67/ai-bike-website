@@ -552,3 +552,15 @@
 .comparisonUnavailable {
   color: #64748b !important;
 }
+
+
+/* Green is reserved for sales and revenue figures. */
+.analytics{border-top:3px solid #368553}
+.chartSummary{border-color:#d7e9dc;background:linear-gradient(110deg,#f5faf6 0%,#edf7f0 100%)}
+.summarySecondary{border-left-color:#d7e9dc}
+.summarySecondary strong{color:#28764d}
+.legendDot{background:#368553}
+.bar{background:linear-gradient(180deg,#69ad7c 0%,#28764d 100%);box-shadow:0 2px 5px #28764d20}
+.barPeak{background:linear-gradient(180deg,#8bc49a 0%,#236a43 100%);box-shadow:0 3px 8px #28764d26}
+.emptyChart{border-color:#d7e9dc;background:#f5faf6}
+.emptyChartMark{background:#e6f4ea;color:#27834d}

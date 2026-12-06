@@ -748,3 +748,38 @@
     margin-left: 41px;
   }
 }
+
+
+/* Category identity: amber for inventory, purple for community/events. */
+.inventoryPanel{border-top:3px solid #ca8c28}
+.inventoryPanel .panelEyebrow,.inventoryPanel .panelHeader a{color:#9a6d24}
+.inventoryPanel .rank{background:#fff3dc;color:#a86c12}
+.inventoryPanel .productTrack{background:#f5ead7}
+.inventoryPanel .productTrack span{background:linear-gradient(90deg,#c8892b,#e9bf73)}
+.inventoryPanel .stockStatusHealthy{border-color:#d5e8da;background:#f2f8f3}
+.inventoryPanel .stockStatusHealthy .stockStatusIcon{background:#e1f1e5;color:#28764d}
+.inventoryPanel .stockStatusHealthy strong{color:#28764d}
+.inventoryPanel .stockStatusAlert{border-color:#f0d0cd;background:#fff4f2}
+.inventoryPanel .stockStatusAlert .stockStatusIcon{background:#fbe2df;color:#bd4545}
+.inventoryPanel .stockStatusAlert strong{color:#b33f3f}
+.eventPanel{border-top:3px solid #8061b7}
+.eventPanel .panelEyebrow,.eventPanel .panelHeader a{color:#7955b8}
+.eventPanel .eventTotals>div{border-color:#e5dcf4;background:#f8f5fc}
+.eventPanel .eventMark{background:#f0eafe;color:#7955b8}
+.eventPanel .eventComparison{border-color:#e5dcf4;background:#f8f5fc}
+.eventPanel .eventComparison strong{color:#7955b8}
+.eventPanel .eventComparison small{color:#747080}
+.eventPanel .periodDot{background:#8061b7}
+
+/* Event capacity states are based on the percentage of available places used. */
+.capacityMeta{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
+.capacityMeta small{color:#64748b;font-size:9px;white-space:nowrap}
+.capacityStatus{display:inline-flex;padding:3px 7px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}
+.capacityGood{background:#e7f5ec;color:#28764d}
+.capacityWarning{background:#fff3d9;color:#956313}
+.capacityCritical{background:#fce9e7;color:#b33f3f}
+.capacityUnlimited{background:#f1f3f5;color:#667085}
+.capacityFillGood{background:linear-gradient(90deg,#31945d,#74bd8c)}
+.capacityFillWarning{background:linear-gradient(90deg,#d99a2b,#edc36d)}
+.capacityFillCritical{background:linear-gradient(90deg,#c74747,#e58b81)}
+.eventPanel .capacityTrack{background:#ece6f3}

@@ -86,3 +86,12 @@
   background: #c89f36;
   box-shadow: 0 0 0 3px #c89f361c;
 }
+
+
+/* Blue identifies the incoming-order workflow. */
+.card{border-color:#d8e5f3;border-top-color:#4d83c4;background:#fbfdff}
+.card:hover{border-color:#bfd4eb}
+.cardLabel{color:#3d628c}
+.cardIcon{border-color:#d9e6f4;background:#eaf2fc;color:#3478c8}
+.cardFoot{color:#637d99}
+.unreadDot{background:#3478c8;box-shadow:0 0 0 3px #3478c81c}

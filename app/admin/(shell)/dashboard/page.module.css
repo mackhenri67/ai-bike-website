@@ -581,3 +581,28 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Dashboard category accents: subtle, consistent cues rather than full-card color fills. */
+.processingCard{border-color:#d8e5f3;border-top-color:#4d83c4;background:#fbfdff}
+.processingCard .cardLabel{color:#3d628c}
+.processingCard .cardIcon{border-color:#d9e6f4;background:#eaf2fc;color:#3478c8}
+.processingCard .cardFoot{color:#637d99}
+.inventoryCard{border-color:#efe2c4;border-top-color:#ca8c28;background:#fffdf8}
+.inventoryCard .cardLabel{color:#8b641f}
+.inventoryCard .cardIcon{border-color:#f0dfbd;background:#fff3dc;color:#b77b16}
+.inventoryCard .cardFoot{color:#89734e}
+.salesCard{border-color:#d7e9dc;border-top-color:#368553;background:#f5faf6;box-shadow:0 3px 12px #2675460a}
+.salesCard:hover{border-color:#bcdcc6;box-shadow:0 10px 24px #26754612}
+.salesCard .cardLabel{color:#356347}
+.salesCard .cardIcon{border-color:#d1e7d8;background:#e6f4ea;color:#27834d}
+.salesCard .cardValue{color:#245338}
+.salesCard .cardFoot{color:#557561;font-weight:600}
+.priorityCard .panelEyebrow{color:#ad4949}
+.priorityCard .headerIcon{border-color:#f2d4d1;background:#fff0ee;color:#c44747}
+.attentionWarning{border-color:#f0d8a8;background:#fff5df;color:#8a5b11}
+.attentionWarning span{color:#98723a}
+.attentionClear{border-color:#d7e9dc;background:#f1f8f3;color:#28764d}
+.attentionClear span{color:#568267}
+.attentionNeutral{border-color:#e4e8ed;background:#f7f8fa;color:#5f6c7b}
+.attentionNeutral span{color:#7d8794}

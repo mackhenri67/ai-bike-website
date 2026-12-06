@@ -93,7 +93,7 @@ export function UpcomingEventCapacity({
   data: BusinessInsightsData;
 }) {
   return (
-    <article className={styles.panel} aria-label="Upcoming event capacity">
+    <article className={`${styles.panel} ${styles.eventPanel}`} aria-label="Upcoming event capacity">
       <div className={styles.panelHeader}>
         <div>
           <span className={styles.panelEyebrow}>EVENT SCHEDULE</span>
@@ -113,11 +113,42 @@ export function UpcomingEventCapacity({
             const percent = capacity
               ? Math.min(100, Math.round((booked / capacity) * 100))
               : 0;
+            const capacityState = !capacity
+              ? "unlimited"
+              : percent >= 100
+                ? "full"
+                : percent >= 90
+                  ? "critical"
+                  : percent >= 70
+                    ? "warning"
+                    : "good";
+            const capacityLabel =
+              capacityState === "full" ? "Full"
+                : capacityState === "critical" ? "Almost full"
+                  : capacityState === "warning" ? "Filling up"
+                    : capacityState === "good" ? "Plenty of slots" : "No limit";
+            const capacityStateClass =
+              capacityState === "full" || capacityState === "critical"
+                ? styles.capacityCritical
+                : capacityState === "warning"
+                  ? styles.capacityWarning
+                  : capacityState === "good"
+                    ? styles.capacityGood
+                    : styles.capacityUnlimited;
+            const capacityFillClass =
+              capacityState === "full" || capacityState === "critical"
+                ? styles.capacityFillCritical
+                : capacityState === "warning"
+                  ? styles.capacityFillWarning
+                  : styles.capacityFillGood;
             return (
               <div className={styles.capacityRow} key={event.id}>
                 <div className={styles.capacityTop}>
                   <strong title={event.title}>{event.title}</strong>
-                  <span>{booked}/{capacity || "—"} slots</span>
+                  <div className={styles.capacityMeta}>
+                    <span className={capacityStateClass}>{capacityLabel}</span>
+                    <small>{booked}/{capacity || "—"} slots</small>
+                  </div>
                 </div>
                 <div
                   className={styles.capacityTrack}
@@ -127,7 +158,7 @@ export function UpcomingEventCapacity({
                   aria-valuemax={100}
                   aria-valuenow={percent}
                 >
-                  <span style={{ width: percent + "%" }} />
+                  <span className={capacityFillClass} style={{ width: percent + "%" }} />
                 </div>
                 <div className={styles.capacityFoot}>
                   <small>{eventDate(event.eventDate)}</small>
@@ -180,7 +211,7 @@ export default function BusinessInsights({
         <p className={styles.error}>{data.error}</p>
       ) : (
         <div className={styles.grid}>
-          <article className={styles.panel}>
+          <article className={`${styles.panel} ${styles.inventoryPanel}`}>
             <div className={styles.panelHeader}>
               <div>
                 <span className={styles.panelEyebrow}>PRODUCTS &amp; STOCK</span>
@@ -236,11 +267,11 @@ export default function BusinessInsights({
               </div>
             ) : null}
 
-            <div className={styles.stockStatus}>
-              <span className={styles.stockStatusIcon} aria-hidden="true">×</span>
+            <div className={styles.stockStatus + " " + (data.inventory.outOfStock > 0 ? styles.stockStatusAlert : styles.stockStatusHealthy)}>
+              <span className={styles.stockStatusIcon} aria-hidden="true">{data.inventory.outOfStock > 0 ? "!" : "✓"}</span>
               <div>
                 <strong>{data.inventory.outOfStock}</strong>
-                <span>Products currently out of stock</span>
+                <span>{data.inventory.outOfStock > 0 ? "Products currently out of stock" : "No products currently out of stock"}</span>
               </div>
               <Link href="/admin/products">Review inventory <span aria-hidden="true">↗</span></Link>
             </div>
@@ -249,7 +280,7 @@ export default function BusinessInsights({
             </p>
           </article>
 
-          <article className={styles.panel}>
+          <article className={`${styles.panel} ${styles.eventPanel}`}>
             <div className={styles.panelHeader}>
               <div>
                 <span className={styles.panelEyebrow}>COMMUNITY</span>
