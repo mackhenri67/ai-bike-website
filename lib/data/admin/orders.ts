@@ -42,6 +42,70 @@ const ORDER_SELECT_LEGACY = `
               unit_price, quantity, line_total, is_custom_item)
 `;
 
+type CurrentProductInventory = {
+  id: string;
+  stock: number | null;
+  product_variants?: { id: string; stock: number | null }[] | null;
+};
+
+/** Adds live stock for the exact catalog product or selected variant in each order line. */
+async function attachCurrentInventoryStock(
+  orders: OrderRow[],
+  admin: NonNullable<ReturnType<typeof getAdminClient>>,
+): Promise<OrderRow[]> {
+  const productIds = Array.from(
+    new Set(
+      orders.flatMap((order) =>
+        (order.order_items ?? [])
+          .filter((item) => item.product_id && !item.is_custom_item)
+          .map((item) => item.product_id as string),
+      ),
+    ),
+  );
+
+  if (productIds.length === 0) return orders;
+
+  const { data, error } = await admin
+    .from("products")
+    .select("id, stock, product_variants(id, stock)")
+    .in("id", productIds);
+
+  // Stock is supplementary to order management. If inventory cannot be read,
+  // leave the indicator unrendered rather than presenting a stale/false value.
+  if (error || !data) return orders;
+
+  const inventory = new Map(
+    ((data as unknown as CurrentProductInventory[]) ?? []).map((product) => [
+      product.id,
+      product,
+    ]),
+  );
+
+  return orders.map((order) => ({
+    ...order,
+    order_items: (order.order_items ?? []).map((item) => {
+      if (!item.product_id || item.is_custom_item) {
+        return { ...item, inventory_stock: null };
+      }
+
+      const product = inventory.get(item.product_id);
+      if (!product) return { ...item, inventory_stock: null };
+
+      const stock = item.product_variant_id
+        ? product.product_variants?.find(
+            (variant) => variant.id === item.product_variant_id,
+          )?.stock
+        : product.stock;
+
+      return {
+        ...item,
+        inventory_stock:
+          typeof stock === "number" && Number.isFinite(stock) ? stock : null,
+      };
+    }),
+  }));
+}
+
 export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
   const admin = getAdminClient();
   if (!admin) return { data: null, error: missingServiceRoleMessage() };
@@ -50,6 +114,8 @@ export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
     .from("orders")
     .select(ORDER_SELECT)
     .order("created_at", { ascending: false });
+
+  let orders: OrderRow[];
 
   if (error) {
     // The gcash_payments table is part of migration 0008. Until it is applied
@@ -60,30 +126,37 @@ export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
       .select(ORDER_SELECT_BASE)
       .order("created_at", { ascending: false });
 
-    if (!fallbackError) return { data: (fallback as OrderRow[]) ?? [], error: null };
-    // Keep the Orders page available until the fulfillment migration is applied.
-    const { data: legacy, error: legacyError } = await admin
-      .from("orders")
-      .select(ORDER_SELECT_LEGACY)
-      .order("created_at", { ascending: false });
-    if (legacyError) return { data: null, error: toFriendlyDbError(legacyError) };
-    return { data: ((legacy as OrderRow[]) ?? []).map((order) => ({
-      ...order,
-      fulfillment_stage: order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed",
-    })), error: null };
-  }
-
-  return {
-    data: await Promise.all(
+    if (!fallbackError) {
+      orders = (fallback as OrderRow[]) ?? [];
+    } else {
+      // Keep the Orders page available until the fulfillment migration is applied.
+      const { data: legacy, error: legacyError } = await admin
+        .from("orders")
+        .select(ORDER_SELECT_LEGACY)
+        .order("created_at", { ascending: false });
+      if (legacyError) return { data: null, error: toFriendlyDbError(legacyError) };
+      orders = ((legacy as OrderRow[]) ?? []).map((order) => ({
+        ...order,
+        fulfillment_stage: order.status === "shipping"
+          ? (order.custom_build_id ? "parts_preparation" : "to_pack")
+          : order.status === "completed"
+            ? "delivered"
+            : order.status === "cancelled"
+              ? "cancelled"
+              : "order_placed",
+      }));
+    }
+  } else {
+    orders = await Promise.all(
       ((data as OrderRow[]) ?? []).map(async (order) => {
         const payments = order.gcash_payments;
         if (Array.isArray(payments))
           return {
             ...order,
             gcash_payments: await Promise.all(
-              payments.map(async (p) => ({
-                ...p,
-                screenshot_url: await paymentProofUrl(p.screenshot_url),
+              payments.map(async (payment) => ({
+                ...payment,
+                screenshot_url: await paymentProofUrl(payment.screenshot_url),
               })),
             ),
           };
@@ -97,7 +170,11 @@ export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
           };
         return order;
       }),
-    ),
+    );
+  }
+
+  return {
+    data: await attachCurrentInventoryStock(orders, admin),
     error: null,
   };
 }

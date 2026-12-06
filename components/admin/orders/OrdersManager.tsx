@@ -4,6 +4,7 @@ import RecordPreviewButton from "@/components/admin/RecordPreviewButton";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { GcashPaymentRow, OrderRow, OrderStatus } from "@/lib/data/types";
+import { getStockStatus, STOCK_STATUS_LABELS, type StockStatus } from "@/lib/order-stock-status";
 import {
   reviewGcashPaymentAction,
   updateOrderStatusAction,
@@ -24,6 +25,7 @@ type DisplayOrder = {
   email: string;
   item: string;
   quantity: number;
+  stockStatus: { status: StockStatus; stock: number; productName: string } | null;
   total: number;
   paymentMethod: string;
   /** orders.payment_status — 'pending' | 'paid' | 'rejected' | ... */
@@ -60,6 +62,13 @@ const PAYMENT_STATUS_LABELS: Record<string, { label: string; className: string }
    the order details columns as much room as practical. */
 const COLUMN_WIDTHS = [10, 15, 13, 8, 11, 11, 8, 9, 15];
 
+const STOCK_LEGEND: { status: StockStatus; label: string; range: string }[] = [
+  { status: "healthy", label: "Healthy", range: "10+" },
+  { status: "warning", label: "Warning", range: "5–9" },
+  { status: "low", label: "Low stock", range: "1–4" },
+  { status: "out", label: "Out of stock", range: "0" },
+];
+
 function formatPeso(value: number): string {
   return `₱${value.toLocaleString("en-US")}`;
 }
@@ -87,6 +96,18 @@ function toDisplayOrder(order: OrderRow): DisplayOrder {
       ? `${first?.product_name ?? "Multiple items"} +${items.length - 1}`
       : first?.product_name ?? "—";
   const quantity = items.reduce((sum, line) => sum + line.quantity, 0);
+  const lowestStockItem = items
+    .filter(
+      (line) =>
+        !line.is_custom_item &&
+        typeof line.inventory_stock === "number" &&
+        Number.isFinite(line.inventory_stock) &&
+        line.inventory_stock >= 0,
+    )
+    .sort((a, b) => Number(a.inventory_stock) - Number(b.inventory_stock))[0] ?? null;
+  const stockLevel = lowestStockItem
+    ? getStockStatus(lowestStockItem.inventory_stock)
+    : null;
 
   return {
     source: order,
@@ -96,6 +117,14 @@ function toDisplayOrder(order: OrderRow): DisplayOrder {
     email: order.customer_email ?? "—",
     item,
     quantity,
+    stockStatus:
+      lowestStockItem && stockLevel
+        ? {
+            status: stockLevel,
+            stock: Number(lowestStockItem.inventory_stock),
+            productName: lowestStockItem.product_name,
+          }
+        : null,
     total: order.total,
     paymentMethod:
       order.payment_method === "gcash" ? "GCash" : order.payment_method === "cash" ? "Cash" : "Cash on Delivery",
@@ -355,6 +384,20 @@ export default function OrdersManager({
         />
       </div>
 
+      <div className={styles.stockLegend} aria-label="Current inventory stock status">
+        <span className={styles.stockLegendTitle}>Current stock:</span>
+        {STOCK_LEGEND.map((entry) => (
+          <span className={styles.stockLegendItem} key={entry.status}>
+            <span
+              aria-hidden="true"
+              className={styles.stockDot}
+              data-stock-status={entry.status}
+            />
+            <span>{entry.label} <small>{entry.range}</small></span>
+          </span>
+        ))}
+      </div>
+
       {/* --- Orders table --- */}
       <div className={styles.tableWrap}>
         <table className={styles.table}>
@@ -389,6 +432,15 @@ export default function OrdersManager({
                   </td>
                   <td>
                     <div className={styles.itemsCell}>
+                      {order.stockStatus ? (
+                        <span
+                          className={styles.stockDot}
+                          data-stock-status={order.stockStatus.status}
+                          title={`Current stock: ${STOCK_STATUS_LABELS[order.stockStatus.status]} (${order.stockStatus.stock} available) — ${order.stockStatus.productName}`}
+                          role="img"
+                          aria-label={`Current stock: ${STOCK_STATUS_LABELS[order.stockStatus.status]}, ${order.stockStatus.stock} available for ${order.stockStatus.productName}`}
+                        />
+                      ) : null}
                       <span className={styles.itemName}>{order.item}</span>
                       <span className={styles.itemQty}>x{order.quantity}</span>
                     </div>
