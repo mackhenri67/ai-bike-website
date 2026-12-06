@@ -8,6 +8,7 @@ import { listCustomerOrders } from "@/lib/data/customer/profile";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import { PRODUCT_PLACEHOLDER_SRC, STORE_INFO } from "@/components/customer/data";
+import OrderDetailsActions from "@/components/customer/OrderDetailsActions";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -312,10 +313,13 @@ export default async function CustomerOrderDetailsPage({
               <h1>{order.order_number}</h1>
               <p className={styles.headingMeta}>Placed {dateTime(order.created_at)}</p>
             </div>
-            <span className={`${styles.statusPill} ${statusClass}`}>
-              <span className={styles.statusDot} aria-hidden="true" />
-              {statusLabel(order)}
-            </span>
+            <div className={styles.headingRight}>
+              <span className={${styles.statusPill} ${statusClass}}>
+                <span className={styles.statusDot} aria-hidden="true" />
+                {statusLabel(order)}
+              </span>
+              <OrderDetailsActions order={order} />
+            </div>
           </header>
 
           <OrderProgress order={order} />

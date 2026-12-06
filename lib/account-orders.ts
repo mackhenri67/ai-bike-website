@@ -23,3 +23,10 @@ export function filterAccountEvents<T extends Pick<EventRegistrationRow,"status"
   return filter==="paid"?reg.payment_status==="paid":reg.payment_status!=="paid";
  });
 }
+
+
+/** A customer may cancel only before fulfillment work has started. */
+export function canCancelCustomerOrder(order: Pick<OrderRow, "status" | "fulfillment_stage">): boolean {
+ const stage = order.fulfillment_stage ?? "order_placed";
+ return order.status === "pending" && stage === "order_placed";
+}

@@ -38,3 +38,15 @@ test('Event filters keep cancelled paid tickets out of Paid and pending tickets 
  const cancelled=events.map(e=>e.id==='paid'?{...e,status:'cancelled'}:e);
  assert.equal(filter(cancelled,'paid').length,0);assert.equal(filter(cancelled,'cancelled').length,3);
 });
+
+
+test('Customer order cancellation is available only while the order is still placed',()=>{
+ const canCancel=unit.exports.canCancelCustomerOrder;
+ assert.equal(canCancel({status:'pending',fulfillment_stage:'order_placed'}),true);
+ assert.equal(canCancel({status:'pending',fulfillment_stage:undefined}),true);
+ assert.equal(canCancel({status:'pending',fulfillment_stage:'to_pack'}),false);
+ assert.equal(canCancel({status:'pending',fulfillment_stage:'packing'}),false);
+ assert.equal(canCancel({status:'shipping',fulfillment_stage:'order_placed'}),false);
+ assert.equal(canCancel({status:'completed',fulfillment_stage:'delivered'}),false);
+ assert.equal(canCancel({status:'cancelled',fulfillment_stage:'cancelled'}),false);
+});
