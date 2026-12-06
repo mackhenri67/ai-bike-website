@@ -31,6 +31,14 @@ type EventForm = {
   registrationCategories: RegistrationCategoryForm[];
 };
 type ModalState = { mode: "add" } | { mode: "edit"; event: EventRow } | null;
+type EventSortOption = "date-asc" | "date-desc" | "name-asc" | "signups-desc" | "signups-asc";
+const EVENT_SORT_OPTIONS: { value: EventSortOption; label: string }[] = [
+  { value: "date-asc", label: "Date: Soonest first" },
+  { value: "date-desc", label: "Date: Latest first" },
+  { value: "name-asc", label: "Name: A to Z" },
+  { value: "signups-desc", label: "Sign ups: High to low" },
+  { value: "signups-asc", label: "Sign ups: Low to high" },
+];
 type EventsManagerProps = { embedded?: boolean; initialEvents: EventRow[]; error?: string | null };
 
 const EMPTY_FORM: EventForm = {
@@ -68,6 +76,10 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   const [uploading, setUploading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [announcementEvent, setAnnouncementEvent] = useState<EventRow | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [disciplineFilter, setDisciplineFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<EventSortOption>("date-asc");
   const [announcementTitle, setAnnouncementTitle] = useState("Event update");
   const [announcementMessage, setAnnouncementMessage] = useState("");
   const [announcementError, setAnnouncementError] = useState<string | null>(null);
@@ -77,10 +89,33 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   const fileRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const error = actionError ?? initialError ?? null;
-  const sorted = useMemo(
-    () => initialEvents.filter((event) => !deletedEventIds.has(event.id)).sort((a, b) => a.event_date.localeCompare(b.event_date)),
-    [initialEvents, deletedEventIds],
+  const disciplines = useMemo(
+    () => Array.from(new Set(initialEvents.map((event) => event.category).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    [initialEvents],
   );
+  const visibleEvents = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    const filtered = initialEvents.filter((event) => {
+      if (deletedEventIds.has(event.id)) return false;
+      if (statusFilter !== "all" && event.status !== statusFilter) return false;
+      if (disciplineFilter !== "all" && event.category !== disciplineFilter) return false;
+      if (!query) return true;
+      return [event.title, event.location, event.category, event.slug]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(query);
+    });
+    return filtered.sort((a, b) => {
+      switch (sortBy) {
+        case "date-desc": return b.event_date.localeCompare(a.event_date);
+        case "name-asc": return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+        case "signups-desc": return Number(b.slots_booked) - Number(a.slots_booked);
+        case "signups-asc": return Number(a.slots_booked) - Number(b.slots_booked);
+        default: return a.event_date.localeCompare(b.event_date);
+      }
+    });
+  }, [initialEvents, deletedEventIds, searchQuery, statusFilter, disciplineFilter, sortBy]);
   const updateField = <K extends keyof EventForm>(key: K, value: EventForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const handleTitleChange = (value: string) => setForm((prev) => ({ ...prev, title: value, slug: slugEdited.current ? prev.slug : slugify(value) }));
 
@@ -206,9 +241,39 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
       <button type="button" className={styles.addButton} onClick={openAdd}><PlusIcon size={16} />New event</button>
     </div>
     {error ? <p className={styles.error}>{error}</p> : null}
-    <div className={styles.card}><div className={styles.tableScroll}><table className={styles.table}>
+    <div className={styles.card}>
+      <div className={styles.toolbar} aria-label="Filter and search events">
+        <label className={styles.filterWrap}>
+          <span className={styles.visuallyHidden}>Filter by status</span>
+          <select className={styles.filterSelect} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option value="all">All statuses</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+            <option value="cancelled">Closed</option>
+          </select>
+        </label>
+        <label className={styles.filterWrap}>
+          <span className={styles.visuallyHidden}>Filter by discipline</span>
+          <select className={styles.filterSelect} value={disciplineFilter} onChange={(event) => setDisciplineFilter(event.target.value)}>
+            <option value="all">All disciplines</option>
+            {disciplines.map((discipline) => <option key={discipline} value={discipline}>{discipline}</option>)}
+          </select>
+        </label>
+        <label className={styles.sortWrap}>
+          <span className={styles.visuallyHidden}>Sort events</span>
+          <select className={styles.sortSelect} value={sortBy} onChange={(event) => setSortBy(event.target.value as EventSortOption)}>
+            {EVENT_SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>Sort by: {option.label}</option>)}
+          </select>
+        </label>
+        <label className={styles.search}>
+          <svg className={styles.searchIcon} viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <span className={styles.visuallyHidden}>Search events</span>
+          <input className={styles.searchInput} type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search events by name, location, or discipline..." />
+        </label>
+      </div>
+      <div className={styles.tableScroll}><table className={styles.table}>
       <thead className={styles.tableHead}><tr><th className={styles.th}>Event</th><th className={styles.th}>City</th><th className={styles.th}>Date</th><th className={styles.th}>Sign ups</th><th className={styles.th}>Entry</th><th className={styles.th}>Status</th><th className={`${styles.th} ${styles.thRight}`}>Actions</th></tr></thead>
-      <tbody className={styles.tableBody}>{sorted.map((event) => <tr key={event.id} className={styles.row}>
+      <tbody className={styles.tableBody}>{visibleEvents.map((event) => <tr key={event.id} className={styles.row}>
         <td className={styles.td}><Link href={`/events/${event.slug}`} className={styles.eventName}>{event.title}</Link></td>
         <td className={styles.td}>{event.location}</td><td className={styles.td}><span className={styles.dateCell}>{formatEventDate(event.event_date)}</span></td>
         <td className={styles.td}><span className={styles.signupCount}>{event.slots_booked}</span><span className={styles.signupTotal}>/{event.capacity}</span></td>
@@ -220,7 +285,7 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
           <button type="button" onClick={() => setPendingDelete(event)} aria-label={`Delete ${event.title}`} className={`${styles.iconButton} ${styles.dangerButton}`}><TrashIcon size={16} /></button>
         </div></td>
       </tr>)}</tbody></table></div>
-      {sorted.length === 0 ? <p className={styles.empty}>No events yet. Create your first ride to start taking sign ups.</p> : null}
+      {visibleEvents.length === 0 ? <p className={styles.empty}>{initialEvents.length === 0 ? "No events yet. Create your first ride to start taking sign ups." : "No events match your search or filters."}</p> : null}
     </div>
     {modal ? <div className={styles.overlay} role="dialog" aria-modal="true"><div className={styles.modal}>
       <div className={styles.modalHeader}><h2 className={styles.modalTitle}>{modal.mode === "edit" ? "Edit event" : "New event"}</h2><button type="button" className={styles.modalClose} onClick={closeModal} aria-label="Close"><CloseIcon size={20} /></button></div>
