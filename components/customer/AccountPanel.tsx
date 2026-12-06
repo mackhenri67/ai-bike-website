@@ -65,6 +65,15 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
   const [returnOrder,setReturnOrder]=useState<OrderRow|null>(null);
   const [returnItem,setReturnItem]=useState<{order:OrderRow;item:NonNullable<OrderRow["order_items"]>[number]}|null>(null);
   const [expandedBuildReviews,setExpandedBuildReviews]=useState<Set<string>>(()=>new Set());
+  const [returnWindowNow,setReturnWindowNow]=useState<number|null>(null);
+  useEffect(() => {
+    if (kind !== "orders") return;
+    const refreshTime = () => setReturnWindowNow(Date.now());
+    refreshTime();
+    const timer = window.setInterval(refreshTime, 30_000);
+    return () => window.clearInterval(timer);
+  }, [kind]);
+
   useEffect(() => {
     if (kind !== "orders") return;
     const supabase = getBrowserClient();
@@ -167,7 +176,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], initia
                   Cancel
                 </button>
               ) : null}
-              {isOrderWithinReturnWindow(order) && items.length ? (
+              {returnWindowNow !== null && isOrderWithinReturnWindow(order, returnWindowNow) && items.length ? (
                 <button type="button" className={styles.orderReturnButton} onClick={()=>openReturn(order)}>
                   Refund/Return
                 </button>

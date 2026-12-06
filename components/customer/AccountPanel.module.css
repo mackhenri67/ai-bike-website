@@ -608,3 +608,12 @@
   .orderActionButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .orderCancelButton,.orderReturnButton,.orderRateButton{width:100%;min-width:0;min-height:44px;padding:0 9px;font-size:12px}
 }
+
+@media(max-width:650px){
+  .orderActionButtons > button:only-child{
+    grid-column:1/-1;
+    justify-self:end;
+    width:auto;
+    min-width:116px;
+  }
+}
