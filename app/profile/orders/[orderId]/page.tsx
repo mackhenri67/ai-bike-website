@@ -314,7 +314,7 @@ export default async function CustomerOrderDetailsPage({
               <p className={styles.headingMeta}>Placed {dateTime(order.created_at)}</p>
             </div>
             <div className={styles.headingRight}>
-              <span className={${styles.statusPill} ${statusClass}}>
+              <span className={styles.statusPill + " " + statusClass}>
                 <span className={styles.statusDot} aria-hidden="true" />
                 {statusLabel(order)}
               </span>
