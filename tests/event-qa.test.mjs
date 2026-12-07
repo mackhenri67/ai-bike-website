@@ -42,7 +42,7 @@ test("admin answers create customer event notifications linking to the event Q&A
  const sql = await read("supabase/migrations/0045_notify_customer_event_question_answers.sql");
  assert.match(sql, /after insert on public\.event_question_answers/i);
  assert.match(sql, /new\.author_role is distinct from 'admin'/i);
- assert.match(sql, /q\.author_user_id/i);
+ assert.match(sql, /v_question\.author_user_id/i);
  assert.match(sql, /customer_notifications/i);
  assert.match(sql, /event_question_answered/i);
  assert.match(sql, /#event-questions/i);
