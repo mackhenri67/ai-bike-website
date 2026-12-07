@@ -74,7 +74,7 @@ test("event announcements are shown only to customers with active, paid registra
 test("time-sensitive event reminders are sent only to confirmed participants and are deduplicated", async () => {
   const reminders = await source("app/api/cron/event-reminders/route.ts");
 
-  assert.match(reminders, /authorization.*CRON_SECRET/s);
+  assert.match(reminders, /CRON_SECRET[\\s\\S]*authorization/s);
   assert.match(reminders, /\.eq\("status",\s*"registered"\)/);
   assert.match(reminders, /\.eq\("payment_status",\s*"paid"\)/);
   assert.match(reminders, /event-reminder-24h:/);
