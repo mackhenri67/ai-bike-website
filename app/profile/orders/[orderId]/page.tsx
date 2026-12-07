@@ -10,6 +10,7 @@ import CustomerFooter from "@/components/customer/CustomerFooter";
 import { PRODUCT_PLACEHOLDER_SRC, STORE_INFO } from "@/components/customer/data";
 import OrderDetailsActions from "@/components/customer/OrderDetailsActions";
 import ProofOfPaymentViewer from "@/components/customer/ProofOfPaymentViewer";
+import ProofOfDeliveryViewer from "@/components/customer/ProofOfDeliveryViewer";
 import { getOrderReturnDeadline } from "@/lib/account-orders";
 import styles from "./page.module.css";
 
@@ -77,41 +78,41 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
   const history = [...(order.fulfillment_history ?? [])].sort(
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );
-  const historyByStage = new Map(history.map((entry) => [entry.stage, entry]));
   const pickup = order.fulfillment_method === "pickup";
   const shippingStages: OrderFulfillmentStage[] = [
     "to_pack", "packing", "parts_preparation", "assembly", "quality_check",
     "ready_for_dispatch", "ready_for_pickup", "out_for_delivery", "picked_up", "delivered",
   ];
   const firstShippingUpdate = history.find((entry) => shippingStages.includes(entry.stage));
-  const shippingStarted =
+  const shipped =
     order.status === "shipping" ||
     order.status === "completed" ||
     !!firstShippingUpdate;
 
-  const outStage: OrderFulfillmentStage = pickup ? "ready_for_pickup" : "out_for_delivery";
-  const finalStage: OrderFulfillmentStage = pickup ? "picked_up" : "delivered";
-  const outEntry = historyByStage.get(outStage);
-  const finalEntry = historyByStage.get(finalStage);
-  const isDelivered = order.status === "completed" || !!finalEntry || order.fulfillment_stage === finalStage;
-  const isOutForDelivery = !!outEntry || isDelivered || order.fulfillment_stage === outStage;
+  const deliveredStages: OrderFulfillmentStage[] = pickup
+    ? ["picked_up", "delivered"]
+    : ["delivered"];
+  const deliveredEntry = history.find((entry) => deliveredStages.includes(entry.stage));
+  const delivered =
+    order.status === "completed" ||
+    !!deliveredEntry ||
+    deliveredStages.includes(order.fulfillment_stage as OrderFulfillmentStage);
   const isCompleted = order.status === "completed";
   const completedAt = order.completed_at ?? null;
 
   return [
     { key: "placed", label: "Order Placed", completed: true, timestamp: order.created_at },
-    { key: "shipping", label: "Shipping", completed: shippingStarted, timestamp: firstShippingUpdate?.created_at ?? null },
     {
-      key: "out",
-      label: pickup ? "Ready for Pickup" : "Out for Delivery",
-      completed: isOutForDelivery,
-      timestamp: outEntry?.created_at ?? null,
+      key: "shipped",
+      label: "Order Shipped Out",
+      completed: shipped,
+      timestamp: firstShippingUpdate?.created_at ?? (shipped ? order.updated_at : null),
     },
     {
       key: "delivered",
-      label: pickup ? "Picked Up" : "Delivered",
-      completed: isDelivered,
-      timestamp: finalEntry?.created_at ?? (isDelivered ? completedAt : null),
+      label: "Order Delivered",
+      completed: delivered,
+      timestamp: deliveredEntry?.created_at ?? (delivered ? completedAt : null),
     },
     {
       key: "completed",
@@ -121,7 +122,6 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
     },
   ];
 }
-
 function OrderProgress({ order }: { order: OrderRow }) {
   const milestones = orderMilestones(order);
   const activeIndex = order.status === "completed"
@@ -269,18 +269,10 @@ function FulfillmentPanel({ order }: { order: OrderRow }) {
                 <span className={styles.activityMarker} aria-hidden="true" />
                 <div><strong>{stageLabel(entry.stage)}</strong><time dateTime={entry.created_at}>{dateTime(entry.created_at)}</time>{entry.note ? <p>{entry.note}</p> : null}
                 {entry.stage === finalStage && order.delivery_proof && order.status === "completed" ? (
-                  <details className={styles.proofDisclosure}>
-                    <summary className={styles.proofButton}>View Proof of Delivery</summary>
-                    <div className={styles.proofContent}>
-                      <p className={styles.proofProvided}>Provided by LNR Cycle Center</p>
-                      {order.delivery_proof.note ? <p className={styles.proofNote}>{order.delivery_proof.note}</p> : null}
-                      {order.delivery_proof.photo_paths.length ? (
-                        <div className={styles.proofGrid}>
-                          {order.delivery_proof.photo_paths.map((src, photoIndex) => <a href={src} target="_blank" rel="noreferrer" key={src} className={styles.proofImageLink}><img src={src} alt={`Proof of delivery ${photoIndex + 1}`} /><span>Photo {photoIndex + 1}</span></a>)}
-                        </div>
-                      ) : <p className={styles.muted}>No delivery photos were attached.</p>}
-                    </div>
-                  </details>
+                  <ProofOfDeliveryViewer
+                    photos={order.delivery_proof.photo_paths}
+                    note={order.delivery_proof.note}
+                  />
                 ) : null}</div>
               </li>
             ))}
