@@ -8,6 +8,7 @@ import { cancelAccountItem } from "@/app/profile/account-actions";
 import { accountPaymentLabel } from "@/lib/account-payment";
 import EventTicketCard from "./EventTicketCard";
 import BuildReviewForm from "./BuildReviewForm";
+import { ProductReviewPanel } from "./ProductReviews";
 import { ReturnItemDialog } from "./returns/ReturnOrderItem";
 import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
 import { returnFetch } from "@/lib/returns/client";
@@ -65,6 +66,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   const [returnOrder,setReturnOrder]=useState<OrderRow|null>(null);
   const [returnItem,setReturnItem]=useState<{order:OrderRow;item:NonNullable<OrderRow["order_items"]>[number]}|null>(null);
   const [expandedBuildReviews,setExpandedBuildReviews]=useState<Set<string>>(()=>new Set());
+  const [expandedProductReviews,setExpandedProductReviews]=useState<Set<string>>(()=>new Set());
   const [returnWindowNow,setReturnWindowNow]=useState<number|null>(null);
   useEffect(() => {
     if (kind !== "orders") return;
@@ -125,6 +127,14 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     });
   }
 
+  function toggleProductReview(itemId:string){
+    setExpandedProductReviews(current=>{
+      const next=new Set(current);
+      if(next.has(itemId))next.delete(itemId);else next.add(itemId);
+      return next;
+    });
+  }
+
   async function confirmCancellation(){if(!cancel||pending)return;setPending(true);setError(null);try{const result=await cancelAccountItem(kind==='orders'?'order':'event',cancel.id);if(result.error)setError(result.error);else{setCancelledIds(old=>new Set([...old,cancel.id]));setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');setCancel(null);router.refresh();}}catch{setError('Cancellation could not be completed. Please try again.');}finally{setPending(false);}}
   return <><section className={`${styles.card} ${kind==='orders'?styles.orderHistoryPanel:""}`}><h2 className={styles.cardTitle}>{kind==='orders'?'Order history':'At a Glance'}</h2>
     {notice?<p className={styles.notice} role="status">{notice}</p>:null}
@@ -157,7 +167,30 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         <div className={styles.orderPreviewMain}>
           {order.custom_build_id?<span className={styles.buildLabel}>Custom Build</span>:null}
           <div className={styles.orderPreviewItems}>
-            {items.length?items.map((item,index)=><OrderItemPreview key={item.id} item={item} orderDate={index===0?date(order.created_at):undefined}/>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
+            {items.length?items.map((item,index)=><div key={item.id} className={styles.orderItemReviewRow}>
+              <OrderItemPreview item={item} orderDate={index===0?date(order.created_at):undefined}/>
+              {order.status==="completed" && !order.custom_build_id && item.product_id ? <>
+                <button
+                  type="button"
+                  className={styles.orderProductRateButton}
+                  data-stop-order-navigation
+                  aria-expanded={expandedProductReviews.has(item.id)}
+                  aria-controls={"product-review-" + item.id}
+                  onClick={()=>toggleProductReview(item.id)}
+                >
+                  {item.product_review?.status==="approved"
+                    ? expandedProductReviews.has(item.id) ? "Hide rating" : "View rating"
+                    : item.product_review?.status==="rejected" ? "Update rating" : "Rate product"}
+                </button>
+                {expandedProductReviews.has(item.id) ? <div id={"product-review-" + item.id} className={styles.orderProductReview} data-stop-order-navigation>
+                  <ProductReviewPanel
+                    productId={item.product_id}
+                    orderId={order.id}
+                    review={item.product_review??null}
+                  />
+                </div> : null}
+              </> : null}
+            </div>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
           </div>
           <div className={styles.orderStatusActions}>
             <div className={styles.orderProgressStrip}>
@@ -181,14 +214,12 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                   Refund/Return
                 </button>
               ) : null}
-              {order.status === "completed" ? (
+              {order.status === "completed" && order.custom_build_id ? (
                 <button
                   type="button"
                   className={styles.orderRateButton}
-                  disabled={!order.custom_build_id}
-                  title={!order.custom_build_id ? "Product reviews are not available yet; custom bike builds can be rated here." : undefined}
                   aria-expanded={expandedBuildReviews.has(order.id)}
-                  aria-controls={`build-review-${order.id}`}
+                  aria-controls={"build-review-" + order.id}
                   onClick={()=>toggleBuildReview(order.id)}
                 >
                   {order.build_review?.status === "approved"
