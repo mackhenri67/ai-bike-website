@@ -658,11 +658,12 @@
 
 
 /* Product ratings are attached to each completed catalogue item in My Orders. */
-.orderItemReviewRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;min-width:0}
-.orderProductRateButton{display:inline-flex;align-items:center;justify-content:center;align-self:center;min-height:32px;padding:6px 10px;border:1px solid #e5d79d;border-radius:8px;background:#fffaf0;color:#735d16;font:inherit;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
-.orderProductRateButton:hover{background:#fff3cf;border-color:#d8be61}
-.orderProductRateButton:focus-visible{outline:2px solid #ad8b20;outline-offset:2px}
+.orderItemReviewRow{display:grid;grid-template-columns:minmax(0,1fr) 116px;align-items:center;gap:8px 12px;min-width:0}
 .orderProductReview{grid-column:1/-1;min-width:0;padding:12px;border:1px solid #e7e9ed;border-radius:10px;background:#fafbfc}
 .orderProductReview :global(form){margin:0}
 .orderProductReview :global(.ownReview){margin:0}
-@media(max-width:650px){.orderItemReviewRow{grid-template-columns:minmax(0,1fr) auto;gap:8px}.orderProductRateButton{min-height:30px;padding:5px 8px;font-size:10px}.orderProductReview{padding:9px}}
+@media(max-width:650px){.orderItemReviewRow{grid-template-columns:minmax(0,1fr) auto;gap:8px}.orderItemReviewRow .orderRateButton{min-width:108px;min-height:44px;padding:0 9px;font-size:12px}.orderProductReview{padding:9px}}
+
+/* Order item previews now show the order reference and date instead of a product-detail link. */
+.orderItemPreview{cursor:default}
+.orderItemPreview .orderDateLine{display:block;margin-top:1px;color:#747f90;font-size:12px;line-height:1.4;font-weight:400}

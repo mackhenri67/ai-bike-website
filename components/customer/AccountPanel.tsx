@@ -35,22 +35,27 @@ function Modal({ title, children, onClose, busy=false, ticketStyle=false }: { ti
   useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous;};},[]);
   return <dialog ref={ref} className={`${styles.dialog} ${ticketStyle ? styles.ticketDialog : ""}`} aria-label={title} onCancel={(event)=>{event.preventDefault();if(!busy)onClose();}} onClose={()=>{if(!ref.current?.open)onClose();}} onClick={(event)=>{if(!busy&&event.target===event.currentTarget)onClose();}}><div className={styles.dialogContent}><button type="button" className={styles.close} onClick={onClose} disabled={busy} aria-label="Close dialog">×</button>{children}</div></dialog>;
 }
-function OrderItemPreview({item,orderDate}:{item:NonNullable<OrderRow["order_items"]>[number];orderDate?:string}) {
+function OrderItemPreview({
+  item,
+  orderNumber,
+  orderDate,
+}: {
+  item: NonNullable<OrderRow["order_items"]>[number];
+  orderNumber?: string;
+  orderDate?: string;
+}) {
   const image=item.product?.product_images?.find(candidate=>candidate.is_primary)?.url??item.product?.product_images?.[0]?.url??PRODUCT_PLACEHOLDER_SRC;
-  const options=[item.size,item.color].filter(value=>value&&!["One Size","Default","Standard"].includes(value)).join(" · ");
-  const content=<>
+  const options=[item.size,item.color].filter(value=>value&& !["One Size","Default","Standard"].includes(value)).join(" · ");
+  return <div className={styles.orderItemPreview}>
     <img src={image} alt="" />
     <span className={styles.orderItemCopy}>
       <strong>{item.product_name}</strong>
       <span>Quantity: {item.quantity}</span>
       {options?<small className={styles.orderItemOptions}>{options}</small>:null}
+      {orderNumber?<small className={styles.orderDateLine}>Order ID: {orderNumber}</small>:null}
       {orderDate?<small className={styles.orderDateLine}>Order Date: {orderDate}</small>:null}
-      <small className={styles.itemDetailsHint}>{item.product_id?"View item details":"Product page unavailable"}</small>
     </span>
-  </>;
-  return item.product_id
-    ? <Link href={`/products/by-id/${encodeURIComponent(item.product_id)}`} className={styles.orderItemPreview} aria-label={`View ${item.product_name} product page`}>{content}</Link>
-    : <div className={styles.orderItemPreview}>{content}</div>;
+  </div>;
 }
 export default function AccountPanel({ kind, orders=[], registrations=[], eventAnnouncements=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[];eventAnnouncements?:EventAnnouncementRow[]; initialTicketCode?:string }) {
   const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
@@ -168,11 +173,11 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           {order.custom_build_id?<span className={styles.buildLabel}>Custom Build</span>:null}
           <div className={styles.orderPreviewItems}>
             {items.length?items.map((item,index)=><div key={item.id} className={styles.orderItemReviewRow}>
-              <OrderItemPreview item={item} orderDate={index===0?date(order.created_at):undefined}/>
+              <OrderItemPreview item={item} orderNumber={index===0?order.order_number:undefined} orderDate={index===0?date(order.created_at):undefined}/>
               {order.status==="completed" && !order.custom_build_id && item.product_id ? <>
                 <button
                   type="button"
-                  className={styles.orderProductRateButton}
+                  className={styles.orderRateButton}
                   data-stop-order-navigation
                   aria-expanded={expandedProductReviews.has(item.id)}
                   aria-controls={"product-review-" + item.id}
@@ -180,7 +185,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                 >
                   {item.product_review?.status==="approved"
                     ? expandedProductReviews.has(item.id) ? "Hide rating" : "View rating"
-                    : item.product_review?.status==="rejected" ? "Update rating" : "Rate product"}
+                    : item.product_review?.status==="rejected" ? "Update rating" : "Rate"}
                 </button>
                 {expandedProductReviews.has(item.id) ? <div id={"product-review-" + item.id} className={styles.orderProductReview} data-stop-order-navigation>
                   <ProductReviewPanel

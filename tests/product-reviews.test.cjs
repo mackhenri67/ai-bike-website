@@ -55,3 +55,22 @@ test('announcement recipients and existing notifications are filtered after tick
   assert.match(migration, /delete from public\.customer_notifications[\s\S]*?notification_type in \('event_announcement', 'event_details_updated'\)/);
   assert.match(migration, /create trigger event_registrations_purge_unapproved_announcement_notifications/);
 });
+
+
+test('My Orders product rating button matches the existing custom-build Rate button', () => {
+  const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  const css = fs.readFileSync('components/customer/AccountPanel.module.css', 'utf8');
+  assert.match(panel, /className=\{styles\.orderRateButton\}/);
+  assert.doesNotMatch(panel, /orderProductRateButton/);
+  assert.match(css, /\.orderCancelButton,\.orderReturnButton,\.orderRateButton\{/);
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\) 116px/);
+});
+
+test('My Orders replaces item detail links with Order ID above Order Date metadata', () => {
+  const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  assert.match(panel, /Order ID: \{orderNumber\}/);
+  assert.match(panel, /Order Date: \{orderDate\}/);
+  assert.doesNotMatch(panel, /View item details/);
+  assert.doesNotMatch(panel, /Product page unavailable/);
+  assert.match(panel, /orderNumber=\{index===0\?order\.order_number:undefined\}/);
+});
