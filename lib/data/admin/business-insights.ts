@@ -78,16 +78,20 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
 
     const productSales = new Map<string, { quantitySold: number; revenue: number }>();
     for (const order of orderRows) {
-      if (order.custom_build_id) continue;
       const items = order.order_items ?? [];
       const grossItemsTotal = items.reduce((sum, item) => sum + Number(item.line_total ?? 0), 0);
       const netItemsTotal = netOrderAmount(order);
       for (const item of items) {
         if (!item.product_id) continue;
         const current = productSales.get(item.product_id) ?? { quantitySold: 0, revenue: 0 };
+        // Build components also consume inventory, so include their quantities
+        // in stock-demand estimates. Keep their bundled value under custom-build
+        // revenue instead of counting it again as standalone product sales.
         current.quantitySold += Number(item.quantity ?? 0);
-        const gross = Number(item.line_total ?? 0);
-        current.revenue += grossItemsTotal > 0 ? gross * (netItemsTotal / grossItemsTotal) : 0;
+        if (!order.custom_build_id) {
+          const gross = Number(item.line_total ?? 0);
+          current.revenue += grossItemsTotal > 0 ? gross * (netItemsTotal / grossItemsTotal) : 0;
+        }
         productSales.set(item.product_id, current);
       }
     }
