@@ -72,6 +72,9 @@ export default async function AdminDashboardPage() {
   ]);
 
   const stats = statsResult.data;
+  const inventoryAlertCount = businessInsights.error
+    ? null
+    : businessInsights.inventory.warningStock + businessInsights.inventory.lowStock + businessInsights.inventory.outOfStock;
   const todayLabel = new Date().toLocaleDateString("en-PH", {
     weekday: "long",
     month: "long",
@@ -178,29 +181,13 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
-      <RevenueAnalytics
-        dailyData={dailyRevenue.data ?? []}
-        weeklyData={weeklyRevenue.data ?? []}
-        monthlyData={monthlyRevenue.data ?? []}
-        error={
-          dailyRevenue.error ??
-          weeklyRevenue.error ??
-          monthlyRevenue.error ??
-          undefined
-        }
-        comparison={revenueComparisons.data}
-        comparisonError={revenueComparisons.error}
-      />
-
-      <BusinessInsights data={businessInsights} />
-
-      <section className={styles.operationsSection} aria-label="Operational overview">
+      <section className={styles.operationsSection} aria-label="Priority actions">
         <div className={styles.sectionHeadingRow}>
           <div>
-            <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
-            <h2 className={styles.sectionHeading}>Operations</h2>
+            <p className={styles.eyebrow}>ADMIN PRIORITIES</p>
+            <h2 className={styles.sectionHeading}>Priority actions</h2>
             <p className={styles.sectionDescription}>
-              Payment reviews, public event questions, drafts, and upcoming capacity.
+              Resolve pending payments, stock issues, and customer questions before reviewing performance.
             </p>
           </div>
         </div>
@@ -235,6 +222,15 @@ export default async function AdminDashboardPage() {
               </li>
               <li className={styles.attentionItem}>
                 <span className={styles.attentionCopy}>
+                  <strong>Inventory alerts</strong>
+                  <small>{businessInsights.error ? "Stock status is currently unavailable" : `${businessInsights.inventory.outOfStock} out of stock · ${businessInsights.inventory.lowStock} low · ${businessInsights.inventory.warningStock} warning`}</small>
+                </span>
+                <Link href="/admin/products" className={`${styles.attentionCount} ${inventoryAlertCount === null ? styles.attentionNeutral : inventoryAlertCount > 0 ? styles.attentionWarning : styles.attentionClear}`}>
+                  {inventoryAlertCount === null ? "—" : inventoryAlertCount} <span>products</span>
+                </Link>
+              </li>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}>
                   <strong>Event questions</strong>
                   <small>Customer questions awaiting an LNR reply</small>
                 </span>
@@ -257,6 +253,24 @@ export default async function AdminDashboardPage() {
           <UpcomingEventCapacity data={businessInsights} />
         </div>
       </section>
+
+      <BusinessInsights data={businessInsights} />
+
+      <RevenueAnalytics
+        dailyData={dailyRevenue.data ?? []}
+        weeklyData={weeklyRevenue.data ?? []}
+        monthlyData={monthlyRevenue.data ?? []}
+        error={
+          dailyRevenue.error ??
+          weeklyRevenue.error ??
+          monthlyRevenue.error ??
+          undefined
+        }
+        comparison={revenueComparisons.data}
+        comparisonError={revenueComparisons.error}
+      />
+
+
 
       <BusinessRecommendations data={businessInsights} />
     </section>
