@@ -170,7 +170,16 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         }}
       >
         <div className={styles.orderPreviewMain}>
-          {order.custom_build_id?<span className={styles.buildLabel}>Custom Build</span>:null}
+          {order.custom_build_id ? (
+            <span className={styles.buildLabel}>
+              <svg className={styles.buildLabelIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <circle cx="9.2" cy="14.6" r="5.2" />
+                <path d="M9.2 7.2v2M9.2 20v1.8M1.8 14.6h2M14.6 14.6h1.8M4 9.4l1.4 1.4M13 18.4l1.4 1.4M4 19.8l1.4-1.4M13 10.8l1.4-1.4" />
+                <path d="M14.5 5.1a4.1 4.1 0 0 0 4.8 5.1l-6.8 6.9a1.8 1.8 0 0 1-2.5-2.5l6.8-6.9a4.1 4.1 0 0 0 5.1-4.8l-2.8 2.8-2.4-2.4 2.8-2.8a4.1 4.1 0 0 0-5 4.6Z" />
+              </svg>
+              <span>Custom Build</span>
+            </span>
+          ) : null}
           <div className={styles.orderPreviewItems}>
             {items.length?items.map((item,index)=><div key={item.id} className={styles.orderItemReviewRow}>
               <OrderItemPreview item={item} orderNumber={index===0?order.order_number:undefined} orderDate={index===0?date(order.created_at):undefined}/>
