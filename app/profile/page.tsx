@@ -21,7 +21,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const {customer,location,orders}=profile;
   const eventsResult=active==='events'?await listMyEventRegistrations(customer.id):null;
   const eventAnnouncementsResult=active==='events'
-    ?await listEventAnnouncements((eventsResult?.data??[]).map(registration=>registration.event_id))
+    ?await listEventAnnouncements((eventsResult?.data??[]).map(registration=>registration.event_id),customer.id)
     :null;
   return <><CustomerHeader/><main className={styles.page}><div className={styles.container}>
     <div className={styles.headRow}><div><h1 className={styles.title}>Account Overview</h1><p className={styles.subtitle}>Hi, {customer.full_name}</p></div></div>

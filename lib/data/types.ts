@@ -29,6 +29,7 @@ export type PaymentStatus = "pending" | "paid" | "failed" | "refunded" | "reject
 export type OrderItemRow = {
   is_custom_item?: boolean;
   product?: { product_images?: { url: string; is_primary: boolean; sort_order: number }[] } | null;
+  product_review?: CustomerProductOwnReview | null;
   id: string; order_id: string; product_id: string | null; product_variant_id: string | null; product_name: string;
   size: string | null; color: string | null; unit_price: number; quantity: number; line_total: number;
 };

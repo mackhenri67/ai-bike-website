@@ -92,3 +92,29 @@ export async function getProductReviewPageData(
     ownReview,
   };
 }
+
+
+/** Returns one customer-owned review per product for the signed-in customer's order cards. */
+export async function listCustomerProductReviews(
+  customerId: string,
+): Promise<Map<string, CustomerProductOwnReview>> {
+  const admin = getAdminClient();
+  if (!admin || !customerId) return new Map();
+  const { data, error } = await admin
+    .from("customer_product_reviews")
+    .select("id,product_id,order_id,status,rating,review_text,admin_note")
+    .eq("customer_id", customerId);
+  if (error || !data) return new Map();
+
+  return new Map(data.map((row) => [
+    row.product_id,
+    {
+      id: row.id,
+      order_id: row.order_id,
+      status: row.status as CustomerProductOwnReview["status"],
+      rating: Number(row.rating),
+      review_text: row.review_text,
+      admin_note: row.admin_note,
+    },
+  ]));
+}

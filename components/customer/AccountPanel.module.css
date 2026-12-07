@@ -655,3 +655,14 @@
 .payRejected{background:#fef2f2;color:#b42318}
 @media(max-width:800px){.eventGlanceCard{grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "aside" "announcements";gap:14px}.eventGlanceAside{align-items:flex-start;flex-direction:row;justify-content:space-between;flex-wrap:wrap}.eventGlancePayment{align-items:flex-start}.eventGlanceActions{justify-content:flex-start}}
 @media(max-width:520px){.eventGlanceCard{padding:14px}.eventGlanceMain{grid-template-columns:76px minmax(0,1fr);gap:12px}.eventGlanceImage{width:76px;height:76px}.eventGlanceTitleRow h3{font-size:14px}.eventGlanceAside{align-items:flex-start;flex-direction:column}.eventGlanceActions{width:100%;justify-content:flex-start}.eventAnnouncements{padding:11px}.eventAnnouncement>div{flex-direction:column;gap:3px}}
+
+
+/* Product ratings are attached to each completed catalogue item in My Orders. */
+.orderItemReviewRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;min-width:0}
+.orderProductRateButton{display:inline-flex;align-items:center;justify-content:center;align-self:center;min-height:32px;padding:6px 10px;border:1px solid #e5d79d;border-radius:8px;background:#fffaf0;color:#735d16;font:inherit;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.orderProductRateButton:hover{background:#fff3cf;border-color:#d8be61}
+.orderProductRateButton:focus-visible{outline:2px solid #ad8b20;outline-offset:2px}
+.orderProductReview{grid-column:1/-1;min-width:0;padding:12px;border:1px solid #e7e9ed;border-radius:10px;background:#fafbfc}
+.orderProductReview :global(form){margin:0}
+.orderProductReview :global(.ownReview){margin:0}
+@media(max-width:650px){.orderItemReviewRow{grid-template-columns:minmax(0,1fr) auto;gap:8px}.orderProductRateButton{min-height:30px;padding:5px 8px;font-size:10px}.orderProductReview{padding:9px}}

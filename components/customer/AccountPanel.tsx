@@ -9,7 +9,7 @@ import { accountPaymentLabel } from "@/lib/account-payment";
 import EventTicketCard from "./EventTicketCard";
 import BuildReviewForm from "./BuildReviewForm";
 import { ReturnItemDialog } from "./returns/ReturnOrderItem";
-import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, isOrderWithinReturnWindow } from "@/lib/account-orders";
+import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
 import { returnFetch } from "@/lib/returns/client";
 import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import styles from "./AccountPanel.module.css";
@@ -220,7 +220,8 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         
       </li>;
     })}</ul>:<p className={styles.empty}>{orders.length?"No orders match this filter or search.":"No orders yet."} <Link href="/products">Browse products</Link>.</p>):(visibleRegistrations.length?<ul className={`${styles.list} ${styles.eventGlanceList}`}>{visibleRegistrations.map(reg=>{
-      const recentEventAnnouncements=eventAnnouncements.filter(announcement=>announcement.event_id===reg.event_id).slice(0,3);
+      const canViewAnnouncements=canViewEventAnnouncements(reg);
+      const recentEventAnnouncements=canViewAnnouncements?eventAnnouncements.filter(announcement=>announcement.event_id===reg.event_id).slice(0,3):[];
       const paymentLabel=reg.status==='cancelled'?'Cancelled':reg.payment_status==='paid'?'Confirmed':reg.payment_status==='rejected'?'Payment rejected':reg.proof_screenshot_url?'Awaiting review':'Awaiting payment';
       const paymentClass=reg.status==='cancelled'?styles.cancelled:reg.payment_status==='paid'?styles.confirmed:reg.payment_status==='rejected'?styles.payRejected:styles.waiting;
       return <li key={reg.id} className={styles.eventGlanceCard}>
@@ -249,13 +250,13 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
           </div>
         </aside>
-        <section className={styles.eventAnnouncements} aria-label={`Recent announcements for ${reg.event?.title??'this event'}`}>
+        {canViewAnnouncements ? <section className={styles.eventAnnouncements} aria-label={`Recent announcements for ${reg.event?.title??'this event'}`}>
           <div className={styles.eventAnnouncementsHeading}><strong>Recent announcements</strong><span>{recentEventAnnouncements.length? `${recentEventAnnouncements.length} latest` : 'No updates'}</span></div>
           {recentEventAnnouncements.length?recentEventAnnouncements.map(announcement=><article key={announcement.id} className={styles.eventAnnouncement}>
             <div><strong>{announcement.title}</strong><time dateTime={announcement.created_at}>{date(announcement.created_at)}</time></div>
             <p>{announcement.message}</p>
           </article>):<p className={styles.noEventAnnouncements}>There are no announcements for this event yet.</p>}
-        </section>
+        </section> : null}
       </li>;
     })}</ul>:<p className={styles.empty}>{registrations.length?"No event registrations match this filter.":"No registrations yet."} <Link href="/events">Browse events</Link>.</p>)}
   </section>

@@ -42,3 +42,11 @@ export function isOrderWithinReturnWindow(
  const windowMs = 72 * 60 * 60 * 1000;
  return Number.isFinite(completedAt) && now >= completedAt && now < completedAt + windowMs;
 }
+
+
+/** Event announcements are reserved for active registrations with approved (paid) tickets. */
+export function canViewEventAnnouncements(
+  registration: Pick<EventRegistrationRow, "status" | "payment_status">,
+): boolean {
+  return registration.status === "registered" && registration.payment_status === "paid";
+}

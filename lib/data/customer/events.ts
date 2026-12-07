@@ -62,17 +62,34 @@ export async function getMyEventRegistrationById(
   };
 }
 
-export async function listEventAnnouncements(eventIds: string[]): Promise<QueryResult<EventAnnouncementRow[]>> {
+export async function listEventAnnouncements(
+  eventIds: string[],
+  customerId: string,
+): Promise<QueryResult<EventAnnouncementRow[]>> {
   const uniqueIds = [...new Set(eventIds.filter((id) =>
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
   ))];
-  if (!uniqueIds.length) return { data: [], error: null };
+  if (!uniqueIds.length || !customerId) return { data: [], error: null };
   const admin = getAdminClient();
   if (!admin) return { data: [], error: null };
+
+  // Always authorize announcements against an active, payment-approved ticket
+  // before retrieving their contents. Cancelled/pending registrations get none.
+  const { data: eligibleRegistrations, error: registrationError } = await admin
+    .from("event_registrations")
+    .select("event_id")
+    .eq("customer_id", customerId)
+    .eq("status", "registered")
+    .eq("payment_status", "paid")
+    .in("event_id", uniqueIds);
+  if (registrationError) return { data: [], error: toFriendlyDbError(registrationError) };
+  const approvedEventIds = [...new Set((eligibleRegistrations ?? []).map((row) => row.event_id))];
+  if (!approvedEventIds.length) return { data: [], error: null };
+
   const { data, error } = await admin
     .from("event_announcements")
     .select("id,event_id,title,message,created_at")
-    .in("event_id", uniqueIds)
+    .in("event_id", approvedEventIds)
     .order("created_at", { ascending: false });
   if (error) return { data: [], error: toFriendlyDbError(error) };
   return { data: (data as EventAnnouncementRow[]) ?? [], error: null };

@@ -5,6 +5,7 @@ import type { CustomerRow, OrderRow } from "@/lib/data/types";
 import { getCustomerByAuthUserId } from "./customers";
 import { getCustomerDefaultLocation } from "./locations";
 import { listCustomerBuildReviews } from "./build-reviews";
+import { listCustomerProductReviews } from "./product-reviews";
 import type { CustomerLocation } from "./types";
 
 const ORDER_SELECT = `
@@ -80,7 +81,10 @@ export async function listCustomerOrders(
     data = fallback.data as unknown[];
   }
   if (!data) return null;
-  const reviewsByOrder = await listCustomerBuildReviews(customerId);
+  const [reviewsByOrder, reviewsByProduct] = await Promise.all([
+    listCustomerBuildReviews(customerId),
+    listCustomerProductReviews(customerId),
+  ]);
   return Promise.all((data as unknown as OrderRow[]).map(async (order) => {
     const payment = Array.isArray(order.gcash_payments) ? order.gcash_payments[0] : order.gcash_payments;
     const url = payment?.screenshot_url ? await paymentProofUrl(payment.screenshot_url) : null;
@@ -91,6 +95,10 @@ export async function listCustomerOrders(
       fulfillment_method: order.fulfillment_method ?? "delivery",
       fulfillment_history: order.fulfillment_history ?? [],
       build_review: reviewsByOrder.get(order.id) ?? null,
+      order_items: (order.order_items ?? []).map((item) => ({
+        ...item,
+        product_review: item.product_id ? reviewsByProduct.get(item.product_id) ?? null : null,
+      })),
       gcash_payments: undefined,
       payment_receipt: payment ? { url: url || null, sender: payment.sender_name, reference: payment.reference_number, status: payment.status } : null,
       delivery_proof: await (async () => {

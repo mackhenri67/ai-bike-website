@@ -60,5 +60,6 @@ export async function submitProductReview(formData: FormData): Promise<ProductRe
 
   revalidatePath("/products/" + product.slug);
   revalidatePath("/products");
+  revalidatePath("/profile");
   return { error: null, success: true };
 }

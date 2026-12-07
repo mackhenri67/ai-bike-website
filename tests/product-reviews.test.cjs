@@ -21,14 +21,37 @@ test('product review submission requires a completed purchase of that product', 
   assert.match(action, /eq\("status", "completed"\)/);
   assert.match(action, /eq\("product_id", productId\)/);
   assert.match(action, /customer_product_reviews/);
+  assert.match(action, /revalidatePath\("\/profile"\)/);
 });
 
-test('My Events glance cards show recent announcements for each registered event', () => {
+test('My Orders provides individual product ratings on completed product orders', () => {
   const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
-  const css = fs.readFileSync('components/customer/AccountPanel.module.css', 'utf8');
-  assert.match(panel, /eventAnnouncements\.filter\(announcement=>announcement\.event_id===reg\.event_id\)/);
-  assert.match(panel, /Recent announcements/);
-  assert.match(panel, /View Event Info/);
-  assert.match(css, /\.eventInfoLink\{/);
-  assert.match(css, /\.eventGlanceCard\{/);
+  const profile = fs.readFileSync('lib/data/customer/profile.ts', 'utf8');
+  const productReviews = fs.readFileSync('components/customer/ProductReviews.tsx', 'utf8');
+  assert.match(panel, /ProductReviewPanel/);
+  assert.match(panel, /order\.status==="completed" && !order\.custom_build_id && item\.product_id/);
+  assert.match(panel, /item\.product_review\?\.status==="approved"/);
+  assert.match(profile, /listCustomerProductReviews\(customerId\)/);
+  assert.match(profile, /product_review: item\.product_id \? reviewsByProduct\.get\(item\.product_id\)/);
+  assert.match(productReviews, /export function ProductReviewPanel/);
+});
+
+test('event announcements are available only to approved active tickets', () => {
+  const helper = fs.readFileSync('lib/account-orders.ts', 'utf8');
+  const data = fs.readFileSync('lib/data/customer/events.ts', 'utf8');
+  const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  const detail = fs.readFileSync('app/profile/events/[registrationId]/page.tsx', 'utf8');
+  assert.match(helper, /registration\.status === "registered" && registration\.payment_status === "paid"/);
+  assert.match(data, /\.eq\("status", "registered"\)[\s\S]*?\.eq\("payment_status", "paid"\)/);
+  assert.match(panel, /canViewEventAnnouncements\(reg\)/);
+  assert.match(panel, /canViewAnnouncements \? <section className=\{styles\.eventAnnouncements\}/);
+  assert.match(detail, /canViewAnnouncements\s*\? await listEventAnnouncements/);
+  assert.match(detail, /\{canViewAnnouncements \? <section className=\{styles\.contentSection\}/);
+});
+
+test('announcement recipients and existing notifications are filtered after ticket cancellation or loss of approval', () => {
+  const migration = fs.readFileSync('supabase/migrations/0042_approved_event_announcements_only.sql', 'utf8');
+  assert.match(migration, /r\.status = 'registered'[\s\S]*?r\.payment_status = 'paid'/);
+  assert.match(migration, /delete from public\.customer_notifications[\s\S]*?notification_type in \('event_announcement', 'event_details_updated'\)/);
+  assert.match(migration, /create trigger event_registrations_purge_unapproved_announcement_notifications/);
 });

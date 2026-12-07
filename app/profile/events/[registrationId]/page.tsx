@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { getCustomerByAuthUserId } from "@/lib/data/customer/customers";
 import { getMyEventRegistrationById, listEventAnnouncements } from "@/lib/data/customer/events";
+import { canViewEventAnnouncements } from "@/lib/account-orders";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import EventTicketCard from "@/components/customer/EventTicketCard";
@@ -97,7 +98,10 @@ export default async function CustomerEventDetailsPage({
   if (!registration) notFound();
 
   const event = registration.event;
-  const announcementsResult = await listEventAnnouncements([registration.event_id]);
+  const canViewAnnouncements = canViewEventAnnouncements(registration);
+  const announcementsResult = canViewAnnouncements
+    ? await listEventAnnouncements([registration.event_id], customer.id)
+    : { data: [], error: null };
   const announcements = announcementsResult.data ?? [];
   const status = statusLabel(registration.status, registration.payment_status);
   const isCancelled = registration.status === "cancelled";
@@ -219,7 +223,7 @@ export default async function CustomerEventDetailsPage({
                 ) : null}
               </section>
 
-              <section className={styles.contentSection} aria-labelledby="updates-title">
+              {canViewAnnouncements ? <section className={styles.contentSection} aria-labelledby="updates-title">
                 <div className={styles.sectionHeading}>
                   <div>
                     <p className={styles.eyebrow}>MANAGEMENT COMMUNICATION</p>
@@ -248,7 +252,7 @@ export default async function CustomerEventDetailsPage({
                 <p className={styles.reminderNote}>
                   Check your account notifications too for time-sensitive event reminders.
                 </p>
-              </section>
+              </section> : null}
 
               <section className={styles.ticketSection} aria-labelledby="ticket-title">
                 <div className={styles.sectionHeading}>

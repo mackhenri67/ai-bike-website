@@ -78,6 +78,29 @@ function ReviewForm({ productId, orderId, existingReview }: {
   </form>;
 }
 
+export function ProductReviewPanel({
+  productId,
+  orderId,
+  review,
+}: {
+  productId: string;
+  orderId: string;
+  review: CustomerProductOwnReview | null;
+}) {
+  if (review?.status === "approved") {
+    return <div className={styles.ownReview}>
+      <strong>Your product rating</strong>
+      <Stars rating={review.rating}/>
+      <p>{review.review_text}</p>
+    </div>;
+  }
+  return <ReviewForm
+    productId={productId}
+    orderId={review?.status === "rejected" ? review.order_id : orderId}
+    existingReview={review}
+  />;
+}
+
 export default function ProductReviews({
   productId, productSlug, reviews, averageRating, reviewCount,
   eligibleOrderId, ownReview, isSignedIn,
