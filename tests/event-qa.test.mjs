@@ -36,3 +36,17 @@ test("event detail and Messages workspace expose the public Q&A features",async(
  assert.match(admin,/Event Q&amp;A/);
  assert.match(admin,/<AdminEventQA \/>/);
 });
+
+
+test("admin answers create customer event notifications linking to the event Q&A section", async () => {
+ const sql = await read("supabase/migrations/0045_notify_customer_event_question_answers.sql");
+ assert.match(sql, /after insert on public\.event_question_answers/i);
+ assert.match(sql, /new\.author_role is distinct from 'admin'/i);
+ assert.match(sql, /q\.author_user_id/i);
+ assert.match(sql, /customer_notifications/i);
+ assert.match(sql, /event_question_answered/i);
+ assert.match(sql, /#event-questions/i);
+ assert.match(sql, /on conflict \(dedupe_key\) do nothing/i);
+ const component = await read("components/customer/EventQuestions.tsx");
+ assert.match(component, /id="event-questions"/);
+});
