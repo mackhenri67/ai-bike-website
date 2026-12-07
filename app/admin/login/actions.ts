@@ -28,6 +28,12 @@ export async function adminLogin(
     .trim()
     .toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const requestedRedirect = String(formData.get("redirectTo") ?? "");
+  const redirectTo = requestedRedirect.startsWith("/admin/event-check-in/")
+    && !requestedRedirect.startsWith("//")
+    && !requestedRedirect.includes("\\")
+    ? requestedRedirect
+    : "/admin";
 
   if (!email || !password) {
     return { error: "Please enter your email address and password." };
@@ -83,7 +89,7 @@ export async function adminLogin(
         "This account does not have administrator access. Use the customer login.",
     };
   }
-  redirect("/admin");
+  redirect(redirectTo);
 }
 
 /**

@@ -56,10 +56,21 @@ export async function getMyEventRegistrationById(
     .eq("customer_id", customerId)
     .maybeSingle();
   if (error) return { data: null, error: toFriendlyDbError(error) };
-  return {
-    data: data ? await signedRegistration(data as unknown as EventRegistrationRow) : null,
-    error: null,
-  };
+  if (!data) return { data: null, error: null };
+  const registration = await signedRegistration(data as unknown as EventRegistrationRow);
+  const admin = getAdminClient();
+  if (admin) {
+    const attendance = await admin.from("event_registrations")
+      .select("attendance_status,completed_at,completed_by")
+      .eq("id", registration.id)
+      .maybeSingle();
+    if (!attendance.error && attendance.data) {
+      registration.attendance_status = attendance.data.attendance_status;
+      registration.completed_at = attendance.data.completed_at;
+      registration.completed_by = attendance.data.completed_by;
+    }
+  }
+  return { data: { attendance_status: "not_checked_in", completed_at: null, completed_by: null, ...registration }, error: null };
 }
 
 export async function listEventAnnouncements(

@@ -11,7 +11,7 @@ import styles from "./page.module.css";
 const INITIAL_LOGIN: { error: string | null } = { error: null };
 const INITIAL_FORGOT: ForgotState = { status: "idle", message: null };
 
-export default function LoginForm() {
+export default function LoginForm({ redirectTo = "/admin" }: { redirectTo?: string }) {
   const [loginState, loginAction, isSubmitting] = useActionState(
     adminLogin,
     INITIAL_LOGIN
@@ -25,6 +25,7 @@ export default function LoginForm() {
   return (
     <>
       <form action={loginAction} noValidate className={styles.form}>
+        <input type="hidden" name="redirectTo" value={redirectTo} />
         <div className={styles.field}>
           <label htmlFor="email" className={styles.label}>
             Email Address:

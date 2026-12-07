@@ -423,3 +423,7 @@
 .textarea{border-radius:8px;border-color:#dfe4dc;}
 .payBadge{font-size:10px;font-weight:600;padding:4px 9px;letter-spacing:.1px;border-radius:6px;}
 .empty{padding:52px 24px;color:#8a9286;font-size:13px;}
+
+.attendanceBadge{display:inline-block;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:700;white-space:nowrap}
+.attendanceCompleted{background:#e8f8ef;color:#087443}
+.attendancePending{background:#f2f4f7;color:#566174}

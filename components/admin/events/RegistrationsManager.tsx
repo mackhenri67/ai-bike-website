@@ -6,10 +6,11 @@ import type { EventRegistrationRow, RegistrationPaymentStatus, RegistrationStatu
 import styles from "./RegistrationsManager.module.css";
 import { CloseIcon, SearchIcon } from "./icons";
 
-type TabId = "all" | RegistrationPaymentStatus;
+type TabId = "all" | RegistrationPaymentStatus | "completed";
 const TABS: { id: TabId; label: string }[] = [
   { id: "all", label: "All" }, { id: "pending", label: "Pending" },
   { id: "paid", label: "Paid" }, { id: "rejected", label: "Rejected" },
+  { id: "completed", label: "Completed" },
 ];
 const PAYMENT_LABELS: Record<RegistrationPaymentStatus, string> = {
   pending: "Pending Verification", paid: "Paid", rejected: "Rejected", failed: "Failed", refunded: "Refunded",
@@ -31,7 +32,8 @@ export default function RegistrationsManager({ initialRegistrations, error: init
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return registrations.filter((reg) => {
-      if (activeTab !== "all" && reg.payment_status !== activeTab) return false;
+      if (activeTab === "completed" && reg.attendance_status !== "completed") return false;
+      if (activeTab !== "all" && activeTab !== "completed" && reg.payment_status !== activeTab) return false;
       if (!q) return true;
       return reg.registration_code.toLowerCase().includes(q) || reg.rider_name.toLowerCase().includes(q) ||
         (reg.event?.title ?? "").toLowerCase().includes(q) || (reg.emergency_contact_name ?? "").toLowerCase().includes(q) ||
@@ -63,7 +65,7 @@ export default function RegistrationsManager({ initialRegistrations, error: init
     <div className={styles.tabs}>{TABS.map((tab) => <button key={tab.id} type="button" className={`${styles.tab} ${activeTab === tab.id ? styles.tabActive : ""}`} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>)}</div>
     {error ? <p className={styles.error}>{error}</p> : null}
     {visible.length === 0 ? <p className={styles.empty}>No registrations found.</p> : <div className={styles.tableWrap}><table className={styles.table}>
-      <thead><tr><th>Code</th><th>Event</th><th>Rider</th><th>Amount</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Code</th><th>Event</th><th>Rider</th><th>Amount</th><th>Payment</th><th>Attendance</th><th>Actions</th></tr></thead>
       <tbody>{visible.map((reg) => <tr key={reg.id}>
         <td className={styles.mono}>{reg.registration_code}</td><td>{reg.event?.title ?? "—"}</td>
         <td>{reg.rider_name}
@@ -71,9 +73,10 @@ export default function RegistrationsManager({ initialRegistrations, error: init
         </td>
         <td>{formatPeso(Number(reg.amount_paid) || 0)}</td>
         <td><span className={`${styles.payBadge} ${styles[`pay_${reg.payment_status}`]}`}>{PAYMENT_LABELS[reg.payment_status]}</span></td>
-        <td>{reg.status}</td><td><div className={styles.actionsCell}><RecordPreviewButton kind="signup" record={reg} />
+        <td><span className={`${styles.attendanceBadge} ${reg.attendance_status === "completed" ? styles.attendanceCompleted : styles.attendancePending}`}>{reg.status === "cancelled" ? "Cancelled" : reg.attendance_status === "completed" ? "Completed" : "Not checked in"}</span></td>
+        <td><div className={styles.actionsCell}><RecordPreviewButton kind="signup" record={reg} />
           <button type="button" className={styles.viewButton} onClick={() => openReview(reg)}>{reg.payment_status === "paid" ? "View" : "Review Payment"}</button>
-          {reg.status === "registered" ? <button type="button" className={styles.cancelButton} onClick={() => void handleStatus(reg, "cancelled")}>Cancel</button> : null}
+          {reg.status === "registered" && reg.attendance_status !== "completed" ? <button type="button" className={styles.cancelButton} onClick={() => void handleStatus(reg, "cancelled")}>Cancel</button> : null}
         </div></td>
       </tr>)}</tbody></table></div>}
     {reviewing ? <div className={styles.overlay} role="dialog" aria-modal="true"><div className={styles.modal}>
@@ -86,6 +89,8 @@ export default function RegistrationsManager({ initialRegistrations, error: init
           <div><dt>Emergency contact phone</dt><dd>{reviewing.emergency_contact_phone || "—"}</dd></div>
         </> : reviewing.emergency_contact ? <div><dt>Emergency contact (legacy record)</dt><dd>{reviewing.emergency_contact}</dd></div> : null}
         <div><dt>Amount</dt><dd>{formatPeso(Number(reviewing.amount_paid) || 0)}</dd></div><div><dt>Date</dt><dd>{formatDate(reviewing.created_at)}</dd></div>
+        <div><dt>Attendance</dt><dd>{reviewing.attendance_status === "completed" ? "Completed" : "Not checked in"}</dd></div>
+        {reviewing.completed_at ? <div><dt>Completed at</dt><dd>{formatDate(reviewing.completed_at)}</dd></div> : null}
         {reviewing.customer_name ? <div><dt>Customer</dt><dd>{reviewing.customer_name}</dd></div> : null}
         {reviewing.customer_phone ? <div><dt>Customer phone</dt><dd>{reviewing.customer_phone}</dd></div> : null}
       </dl>

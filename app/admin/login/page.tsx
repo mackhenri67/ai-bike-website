@@ -13,12 +13,19 @@ export const metadata: Metadata = {
   description: "Sign in to the LnR Cycle Center administrator panel.",
 };
 
-export default async function AdminLoginPage() {
+export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const params = await searchParams;
+  const requestedNext = Array.isArray(params.next) ? params.next[0] : params.next;
+  const redirectTo = requestedNext?.startsWith("/admin/event-check-in/")
+    && !requestedNext.startsWith("//")
+    && !requestedNext.includes("\\")
+    ? requestedNext
+    : "/admin";
   const user = await getAdminUser();
 
-  // Already signed in? Go straight to the admin area.
+  // Preserve the scanned ticket URL through administrator sign-in.
   if (isAdmin(user)) {
-    redirect("/admin");
+    redirect(redirectTo);
   }
 
   return (
@@ -41,7 +48,7 @@ export default async function AdminLoginPage() {
           <h2 className={styles.cardTitle} id="login-title">
             Log In
           </h2>
-          <LoginForm />
+          <LoginForm redirectTo={redirectTo} />
         </section>
       </div>
 

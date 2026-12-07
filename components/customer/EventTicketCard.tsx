@@ -8,9 +8,11 @@ const date = (v: string) => new Date(v).toLocaleString("en-PH", { timeZone: "Asi
 export default function EventTicketCard({ registration: reg }: { registration: EventRegistrationRow }) {
   const paid = reg.payment_status === "paid";
   const cancelled = reg.status === "cancelled";
-  const status = cancelled ? "Cancelled" : paid ? "Confirmed" : reg.payment_status === "rejected" ? "Payment rejected" : reg.proof_screenshot_url ? "Awaiting review" : "Awaiting payment";
-  // The QR contains only the registration code, not participant contact information.
-  const qrPayload = `LNR-CYCLE-CENTER|EVENT-ENTRY|${reg.registration_code}`;
+  const completed = reg.attendance_status === "completed";
+  const status = cancelled ? "Cancelled" : completed ? "Completed" : paid ? "Confirmed" : reg.payment_status === "rejected" ? "Payment rejected" : reg.proof_screenshot_url ? "Awaiting review" : "Awaiting payment";
+  // QR scanners open this URL; the server verifies the administrator session before completing a ticket.
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://lnr-cycle-center.vercel.app").replace(/\/+$/, "");
+  const qrPayload = `${siteUrl}/admin/event-check-in/${encodeURIComponent(reg.registration_code)}`;
   const qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=288x288&margin=8&format=png&data=" + encodeURIComponent(qrPayload);
 
   return (
@@ -19,7 +21,7 @@ export default function EventTicketCard({ registration: reg }: { registration: E
         <div className={styles.brandRow}>
           <span className={styles.brandMark}>LNR</span>
           <div className={styles.brandCopy}><strong>LNR CYCLE CENTER</strong><span>OFFICIAL EVENT E-TICKET</span></div>
-          <span className={`${styles.statusBadge} ${cancelled ? styles.cancelled : paid ? styles.paid : styles.pending}`}>{status}</span>
+          <span className={`${styles.statusBadge} ${cancelled ? styles.cancelled : paid || completed ? styles.paid : styles.pending}`}>{status}</span>
         </div>
         <h2 className={styles.eventTitle}>{reg.event?.title ?? "Event entry pass"}</h2>
         <p className={styles.eventMeta}>
@@ -48,7 +50,7 @@ export default function EventTicketCard({ registration: reg }: { registration: E
       </div>
 
       <div className={styles.scanNotice}>
-        {cancelled ? "This cancelled registration cannot be used for event entry." : paid ? "Your registration is confirmed. Keep this ticket ready and present the QR code at the event booth." : "Your QR identifies your registration. Event entry is subject to payment verification."}
+        {cancelled ? "This cancelled registration cannot be used for event entry." : completed ? "Your event attendance has been marked as completed." : paid ? "Your registration is confirmed. Keep this ticket ready and present the QR code at the event booth." : "Your QR identifies your registration. Event entry is subject to payment verification."}
       </div>
 
       {!cancelled && !paid ? (
@@ -69,6 +71,7 @@ export default function EventTicketCard({ registration: reg }: { registration: E
           <div className={styles.infoItem}><dt>Account contact</dt><dd>{reg.customer_email || "Not provided"}{reg.customer_phone ? <><br />{reg.customer_phone}</> : null}</dd></div>
           <div className={styles.infoItem}><dt>Registration date</dt><dd>{date(reg.created_at)}</dd></div>
           <div className={styles.infoItem}><dt>Payment status</dt><dd>{reg.payment_status}</dd></div>
+          <div className={styles.infoItem}><dt>Attendance status</dt><dd>{completed ? "Completed" : "Not checked in"}</dd></div>
           <div className={styles.infoItemWide}><dt>GCash reference</dt><dd>{reg.reference_number || "Not supplied"}</dd></div>
         </dl>
       </section>

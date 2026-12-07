@@ -89,6 +89,8 @@ export type EventRegistrationRow = {
   customer_phone: string | null; rider_name: string; plate_number: string | null; category: string | null; amount_paid: number;
   payment_method: "gcash" | "cod"; payment_status: RegistrationPaymentStatus; status: RegistrationStatus;
   proof_screenshot_url: string | null; reference_number?: string | null; payment_sender_name?: string | null;
+  attendance_status?: "not_checked_in" | "completed" | null;
+  completed_at?: string | null; completed_by?: string | null;
   payment_phone_number?: string | null; rejection_reason: string | null; reviewed_at: string | null; reviewed_by: string | null;
   created_at: string; updated_at: string;
   event?: EventRow | null;

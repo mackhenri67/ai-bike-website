@@ -67,7 +67,23 @@ export async function listAllRegistrations(): Promise<QueryResult<EventRegistrat
   const admin = getAdminClient(); if (!admin) return { data: null, error: missingServiceRoleMessage() };
   const { data, error } = await admin.from("event_registrations").select(REGISTRATION_SELECT).order("created_at", { ascending: false });
   if (error) return { data: null, error: toFriendlyDbError(error) };
-  return { data: await Promise.all(((data as unknown as EventRegistrationRow[]) ?? []).map(signedRegistration)), error: null };
+  const rows = (data as unknown as EventRegistrationRow[]) ?? [];
+  const attendanceResult = rows.length
+    ? await admin.from("event_registrations").select("id,attendance_status,completed_at,completed_by").in("id", rows.map((row) => row.id))
+    : { data: [], error: null };
+  const attendanceById = new Map((attendanceResult.data ?? []).map((row) => [row.id, row]));
+  return {
+    data: await Promise.all(rows.map(async (row) => {
+      const attendance = attendanceById.get(row.id);
+      return {
+        ...await signedRegistration(row),
+        attendance_status: attendance?.attendance_status ?? "not_checked_in",
+        completed_at: attendance?.completed_at ?? null,
+        completed_by: attendance?.completed_by ?? null,
+      };
+    })),
+    error: null,
+  };
 }
 export async function getRegistrationByCode(code: string): Promise<QueryResult<EventRegistrationRow | null>> {
   const admin = getAdminClient(); if (!admin) return { data: null, error: missingServiceRoleMessage() };
