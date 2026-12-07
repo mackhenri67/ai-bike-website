@@ -1,0 +1,97 @@
+.card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 148px;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 19px 20px 18px;
+  border: 1px solid #e8e1c7;
+  border-top: 3px solid #e5c034;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px #1f293708;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: #e5d79c;
+  box-shadow: 0 10px 24px #1f293712;
+}
+
+.card:focus-visible {
+  outline: 3px solid #9a7610;
+  outline-offset: 3px;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cardLabel {
+  margin: 0;
+  color: #6b7280;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.cardIcon {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e8e1c7;
+  border-radius: 11px;
+  background: #fffaf0;
+  color: #805f00;
+}
+
+.cardValue {
+  margin: 12px 0 0;
+  overflow: hidden;
+  color: #1f2937;
+  font-size: 30px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.08;
+  letter-spacing: -1px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.unreadDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #c89f36;
+  box-shadow: 0 0 0 3px #c89f361c;
+}
+
+
+/* Blue identifies the incoming-order workflow. */
+.card{border-color:#d8e5f3;border-top-color:#4d83c4;background:#fbfdff}
+.card:hover{border-color:#bfd4eb}
+.cardLabel{color:#3d628c}
+.cardIcon{border-color:#d9e6f4;background:#eaf2fc;color:#3478c8}
+.cardFoot{color:#637d99}
+.unreadDot{background:#3478c8;box-shadow:0 0 0 3px #3478c81c}

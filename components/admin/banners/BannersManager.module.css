@@ -1,0 +1,170 @@
+/* ==========================================================================
+    Admin Banners manager — upload + grid of homepage hero banners.
+    ========================================================================== */
+
+.page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 32px auto 0; /* separates this section from the content above it */
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #172033;
+}
+
+.description {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #5f697a;
+}
+
+.uploadButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #2557d6;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.uploadButton:hover {
+  background: #1e45b0;
+}
+
+.uploadButton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.hiddenFile {
+  display: none;
+}
+
+.card {
+  margin-top: 24px;
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 20px;
+  border: 1px solid #e6e9ee;
+}
+
+@media (min-width: 1024px) {
+  .card {
+    padding: 24px;
+  }
+}
+
+.empty {
+  border: 1px dashed #d1d5db;
+  border-radius: 10px;
+  padding: 48px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: #5f697a;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.tile {
+  position: relative;
+}
+
+.imageWrap {
+  position: relative;
+  width: 100%;
+  height: 156px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e6e9ee;
+  background: #f6f7f9;
+}
+
+.imageInner {
+  position: absolute;
+  inset: 8px; /* padding around each banner image */
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tileImage {
+  object-fit: cover;
+  object-position: center;
+}
+
+.badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.75);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.deleteButton {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #6b7280;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.deleteButton:hover {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+/* Unified LNR admin design */
+.card{border-color:#e5e8e3;border-radius:12px;box-shadow:0 2px 6px #24332203;background:#fff;}
+.card{margin-top:24px;}
+.header{gap:16px;}
+.uploadButton{background:#edcd58;color:#242b22;border:1px solid #e3c248;border-radius:8px;font-size:12px;font-weight:600;min-height:38px;box-shadow:0 1px 2px #866f1610;}
+.uploadButton:hover:not(:disabled){background:#dfbd42;color:#242b22;}
+.badge{font-size:10px;font-weight:600;padding:4px 9px;letter-spacing:.1px;border-radius:6px;}
+.empty{padding:52px 24px;color:#8a9286;font-size:13px;}

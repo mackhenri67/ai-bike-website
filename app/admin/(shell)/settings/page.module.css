@@ -1,0 +1,245 @@
+.page {
+  max-width: 720px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  color: #172033;
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: #667085;
+}
+
+.card {
+  margin-top: 20px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e1e5ea;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.banner,
+.success {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.banner {
+  border: 1px solid #fde2e2;
+  background: #fef2f2;
+  color: #b42318;
+}
+
+.success {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.field {
+  margin-bottom: 24px;
+}
+
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.required {
+  color: #dc2626;
+}
+
+.hint {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #98a2b3;
+}
+
+/* File input hidden; styled label is the upload area. */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.uploadArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 150px;
+  padding: 24px;
+  background: #fafafa;
+  border: 1.5px dashed #cbd2d9;
+  border-radius: 8px;
+  color: #98a2b3;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.uploadArea:hover {
+  border-color: #3b82f6;
+  background: #f4f9ff;
+}
+
+.uploadTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #475467;
+}
+
+.uploadHint {
+  font-size: 12px;
+  line-height: 18px;
+  color: #98a2b3;
+}
+
+.qrPreview {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e1e5ea;
+  border-radius: 8px;
+}
+
+.qrImage {
+  width: 200px;
+  height: 200px;
+  object-fit: contain;
+  border: 1px solid #eef1f5;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.qrActions {
+  display: flex;
+  gap: 8px;
+}
+
+.secondaryButton,
+.removeButton {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #344054;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.secondaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.removeButton {
+  border-color: #fecaca;
+  color: #b42318;
+}
+
+.removeButton:hover {
+  background: #fef2f2;
+}
+
+.fieldError {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: #dc2626;
+}
+
+.input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 14px;
+  font-family: inherit;
+  color: #172033;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input::placeholder {
+  color: #c7c9cd;
+}
+
+.input:focus {
+  border-color: #3b82f6;
+}
+
+.saveButton {
+  height: 42px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 6px;
+  background: #f0c52d;
+  color: #050505;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.saveButton:hover:not(:disabled) {
+  background: #e2b21f;
+}
+
+.saveButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Unified LNR admin design */
+.card{border-color:#e5e8e3;border-radius:12px;box-shadow:0 2px 6px #24332203;background:#fff;}
+.card{margin-top:24px;}
+.saveButton{background:#edcd58;color:#242b22;border:1px solid #e3c248;border-radius:8px;font-size:12px;font-weight:600;min-height:38px;box-shadow:0 1px 2px #866f1610;}
+.saveButton:hover:not(:disabled){background:#dfbd42;color:#242b22;}
+.secondaryButton{border-radius:8px;font-size:12px;}
+.input{border-radius:8px;border-color:#dfe4dc;}
+.label{font-size:12px;font-weight:550;color:#5a6556;}
+
+/* Unified LNR admin design */
+
+.page{max-width:850px}.title{margin:0}.subtitle{margin:8px 0 28px;font-size:13px;color:#7a827c}.card{margin-top:0;padding:30px;border-radius:14px}.field{margin-bottom:26px}.uploadArea{background:#fafbf7;border-color:#dce5d3;border-radius:10px}
+
+.extraSettings{display:grid;gap:24px;margin-top:24px}.sectionTitle{margin:0 0 8px;font-size:17px;color:#172033}.extraSettings .hint{margin-bottom:22px}
+

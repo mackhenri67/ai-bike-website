@@ -1,0 +1,21 @@
+.actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.returnButton,.cancelButton{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:8px 12px;border:1px solid transparent;border-radius:8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s ease,border-color .15s ease}
+.returnButton{background:#edcd58;border-color:#dfbe45;color:#2a3022}.returnButton:hover{background:#dfbd42}
+.cancelButton{background:#fff;border-color:#e4caca;color:#a43b35}.cancelButton:hover{background:#fff5f4;border-color:#d9aaa5}
+.success{font-size:11px;font-weight:650;color:#28764d}
+.overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:#17201880;backdrop-filter:blur(3px)}
+.dialog{width:min(460px,100%);padding:24px;border:1px solid #e4e8e0;border-radius:16px;background:#fff;color:#273025;box-shadow:0 24px 80px #15230f35}
+.dialog h2{margin:0 0 10px;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.dialog p{margin:0 0 12px;color:#66705f;font-size:13px;line-height:1.65}
+.paymentNote{padding:10px 12px;border-radius:8px;background:#fff8e7;color:#80651e!important}
+.dialogActions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;margin-top:20px}
+.keepButton,.confirmButton{min-height:38px;padding:9px 14px;border-radius:8px;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.keepButton{border:1px solid #dfe4dc;background:#fff;color:#4d5848}
+.confirmButton{border:1px solid #b63c36;background:#b63c36;color:#fff}
+.keepButton:disabled,.confirmButton:disabled{opacity:.55;cursor:wait}
+.error{padding:10px 12px!important;border:1px solid #f0ceca;border-radius:8px;background:#fff4f2;color:#a43b35!important}
+.itemChoices{display:grid;gap:8px;margin-top:14px}
+.itemChoices button{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e4e8e0;border-radius:9px;background:#fafbf8;color:#344034;text-align:left;font:inherit;cursor:pointer}
+.itemChoices button:hover{border-color:#d8bd55;background:#fffdf5}
+.itemChoices strong{font-size:12px}.itemChoices span{color:#77816f;font-size:11px;white-space:nowrap}
+@media(max-width:680px){.actions{justify-content:flex-start}.dialog{padding:20px}.dialogActions>*{flex:1}}

@@ -1,0 +1,11 @@
+/* Listing heading geometry lives in the shared ListingPageHeader component. */
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.section {
+  background: #f8f9fa;
+  flex: 1;
+}

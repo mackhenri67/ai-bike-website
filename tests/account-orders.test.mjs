@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+const unit={exports:{}};
+const source=ts.transpileModule(readFileSync(new URL('../lib/account-orders.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+vm.runInThisContext('(function(exports){'+source+'})')(unit.exports);
+const {filterAccountOrders,isOrderWithinReturnWindow}=unit.exports;
+const orders=[
+ {id:'a',order_number:'ORD-100',status:'pending',order_items:[{product_name:'Everyday Helmet'}]},
+ {id:'b',order_number:'ORD-101',status:'shipping',order_items:[{product_name:'Wheelset'}]},
+ {id:'c',order_number:'ORD-102',status:'completed',order_items:[{product_name:'Frameset'}]},
+ {id:'d',order_number:'ORD-103',status:'completed',order_items:[{product_name:'Handlebar'}]},
+ {id:'e',order_number:'ORD-104',status:'cancelled',order_items:[]},
+];
+test('Filters processing, shipping, delivered and cancelled independently',()=>{
+ for(const [filter,ids] of [['pending',['a']],['shipping',['b']],['completed',['c','d']],['cancelled',['e']],['all',['a','b','c','d','e']]])assert.deepEqual(filterAccountOrders(orders,filter,[]).map(o=>o.id),ids);
+});
+test('Returns includes actual requests, rather than every delivered order',()=>{
+ assert.deepEqual(filterAccountOrders(orders,'returns',['d','unknown']).map(o=>o.id),['d']);
+ assert.equal(filterAccountOrders(orders,'returns',[]).length,0);
+});
+test('Search works with category filters, case differences and missing order items',()=>{
+ assert.deepEqual(filterAccountOrders(orders,'all',[],'  HELMET  ').map(o=>o.id),['a']);
+ assert.deepEqual(filterAccountOrders(orders,'completed',[],'ord-103').map(o=>o.id),['d']);
+ assert.equal(filterAccountOrders(orders,'shipping',[],'helmet').length,0);
+ assert.equal(filterAccountOrders([{...orders[0],order_items:undefined}],'all',[],'nothing').length,0);
+});
+
+test('Event filters keep cancelled paid tickets out of Paid and pending tickets out of Paid',()=>{
+ const events=[{id:'pending',status:'registered',payment_status:'pending'},{id:'rejected',status:'registered',payment_status:'rejected'},{id:'paid',status:'registered',payment_status:'paid'},{id:'cancelled-paid',status:'cancelled',payment_status:'paid'},{id:'cancelled-unpaid',status:'cancelled',payment_status:'pending'}];
+ const filter=unit.exports.filterAccountEvents;
+ assert.deepEqual(filter(events,'all').map(e=>e.id),events.map(e=>e.id));
+ assert.deepEqual(filter(events,'pending').map(e=>e.id),['pending','rejected']);
+ assert.deepEqual(filter(events,'paid').map(e=>e.id),['paid']);
+ assert.deepEqual(filter(events,'cancelled').map(e=>e.id),['cancelled-paid','cancelled-unpaid']);
+ const cancelled=events.map(e=>e.id==='paid'?{...e,status:'cancelled'}:e);
+ assert.equal(filter(cancelled,'paid').length,0);assert.equal(filter(cancelled,'cancelled').length,3);
+});
+
+
+test('Customer order cancellation is available only while the order is still placed',()=>{
+ const canCancel=unit.exports.canCancelCustomerOrder;
+ assert.equal(canCancel({status:'pending',fulfillment_stage:'order_placed'}),true);
+ assert.equal(canCancel({status:'pending',fulfillment_stage:undefined}),true);
+ assert.equal(canCancel({status:'pending',fulfillment_stage:'to_pack'}),false);
+ assert.equal(canCancel({status:'pending',fulfillment_stage:'packing'}),false);
+ assert.equal(canCancel({status:'shipping',fulfillment_stage:'order_placed'}),false);
+ assert.equal(canCancel({status:'completed',fulfillment_stage:'delivered'}),false);
+ assert.equal(canCancel({status:'cancelled',fulfillment_stage:'cancelled'}),false);
+});
+
+test('Return button eligibility is limited to the 72 hours after completion',()=>{
+ const completedAt='2026-12-01T12:00:00.000Z';
+ const order={status:'completed',completed_at:completedAt};
+ const atCompletion=Date.parse(completedAt);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion),true);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion+71*60*60*1000),true);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion+72*60*60*1000-1),true);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion+72*60*60*1000),false);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion+4*24*60*60*1000),false);
+ assert.equal(isOrderWithinReturnWindow({...order,status:'shipping'},atCompletion),false);
+ assert.equal(isOrderWithinReturnWindow({...order,completed_at:null},atCompletion),false);
+ assert.equal(isOrderWithinReturnWindow({...order,completed_at:'not-a-date'},atCompletion),false);
+ assert.equal(isOrderWithinReturnWindow(order,atCompletion-1),false);
+});
