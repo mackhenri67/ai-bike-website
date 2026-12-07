@@ -79,6 +79,19 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );
   const pickup = order.fulfillment_method === "pickup";
+  const customBuild = Boolean(order.custom_build_id);
+
+  // Custom bike builds include a dedicated assembly milestone. It is marked
+  // complete once assembly is finished and the order reaches quality check.
+  const assemblyStages: OrderFulfillmentStage[] = [
+    "quality_check", "ready_for_dispatch", "out_for_delivery",
+    "ready_for_pickup", "picked_up", "delivered",
+  ];
+  const assemblyEntry = history.find((entry) => assemblyStages.includes(entry.stage));
+  const assembled =
+    order.status === "completed" ||
+    !!assemblyEntry ||
+    assemblyStages.includes(order.fulfillment_stage as OrderFulfillmentStage);
 
   // Delivery orders are packed when ready for dispatch; pickup orders reach
   // the equivalent point when they are ready for collection.
@@ -111,8 +124,14 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
   const isCompleted = order.status === "completed";
   const completedAt = order.completed_at ?? null;
 
-  return [
+  const milestones: OrderMilestone[] = [
     { key: "placed", label: "Order Placed", completed: true, timestamp: order.created_at },
+    ...(customBuild ? [{
+      key: "assembly",
+      label: "Order Assembly",
+      completed: assembled,
+      timestamp: assemblyEntry?.created_at ?? (assembled ? completedAt ?? order.updated_at : null),
+    }] : []),
     {
       key: "packed",
       label: "Order Packed",
@@ -138,6 +157,7 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
       timestamp: isCompleted ? completedAt : null,
     },
   ];
+  return milestones;
 }
 function OrderProgress({ order }: { order: OrderRow }) {
   const milestones = orderMilestones(order);
