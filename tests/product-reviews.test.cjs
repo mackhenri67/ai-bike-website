@@ -29,7 +29,8 @@ test('My Orders provides individual product ratings on completed product orders'
   const profile = fs.readFileSync('lib/data/customer/profile.ts', 'utf8');
   const productReviews = fs.readFileSync('components/customer/ProductReviews.tsx', 'utf8');
   assert.match(panel, /ProductReviewPanel/);
-  assert.match(panel, /order\.status==="completed" && !order\.custom_build_id && item\.product_id/);
+  assert.match(panel, /order\.status === "completed" && !order\.custom_build_id \? items\.filter\(item=>item\.product_id\)/);
+  assert.match(panel, /className=\{styles\.orderRateButton\}/);
   assert.match(panel, /item\.product_review\?\.status==="approved"/);
   assert.match(profile, /listCustomerProductReviews\(customerId\)/);
   assert.match(profile, /product_review: item\.product_id \? reviewsByProduct\.get\(item\.product_id\)/);
@@ -73,4 +74,17 @@ test('My Orders replaces item detail links with Order ID above Order Date metada
   assert.doesNotMatch(panel, /View item details/);
   assert.doesNotMatch(panel, /Product page unavailable/);
   assert.match(panel, /orderNumber=\{index===0\?order\.order_number:undefined\}/);
+});
+
+
+test('product Rate controls share the custom-build action strip and exact button styling', () => {
+  const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  const css = fs.readFileSync('components/customer/AccountPanel.module.css', 'utf8');
+  const actionStrip = panel.slice(panel.indexOf('className={styles.orderActionButtons}'), panel.indexOf('className={styles.orderActionButtons}') + 2400);
+  assert.match(actionStrip, /className=\{styles\.orderRateButton\}/);
+  assert.match(actionStrip, /items\.filter\(item=>item\.product_id\)/);
+  assert.doesNotMatch(panel.slice(panel.indexOf('className={styles.orderPreviewItems}'), panel.indexOf('className={styles.orderStatusActions}')), /orderRateButton/);
+  assert.match(css, /\.orderCancelButton,\.orderReturnButton,\.orderRateButton\{/);
+  assert.match(css, /\.orderItemReviewRow\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.doesNotMatch(css, /\.orderItemReviewRow\{[^}]*116px/);
 });

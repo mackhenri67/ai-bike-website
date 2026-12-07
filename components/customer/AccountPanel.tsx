@@ -174,27 +174,15 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           <div className={styles.orderPreviewItems}>
             {items.length?items.map((item,index)=><div key={item.id} className={styles.orderItemReviewRow}>
               <OrderItemPreview item={item} orderNumber={index===0?order.order_number:undefined} orderDate={index===0?date(order.created_at):undefined}/>
-              {order.status==="completed" && !order.custom_build_id && item.product_id ? <>
-                <button
-                  type="button"
-                  className={styles.orderRateButton}
-                  data-stop-order-navigation
-                  aria-expanded={expandedProductReviews.has(item.id)}
-                  aria-controls={"product-review-" + item.id}
-                  onClick={()=>toggleProductReview(item.id)}
-                >
-                  {item.product_review?.status==="approved"
-                    ? expandedProductReviews.has(item.id) ? "Hide rating" : "View rating"
-                    : item.product_review?.status==="rejected" ? "Update rating" : "Rate"}
-                </button>
-                {expandedProductReviews.has(item.id) ? <div id={"product-review-" + item.id} className={styles.orderProductReview} data-stop-order-navigation>
+              {order.status==="completed" && !order.custom_build_id && item.product_id && expandedProductReviews.has(item.id) ? (
+                <div id={"product-review-" + item.id} className={styles.orderProductReview} data-stop-order-navigation>
                   <ProductReviewPanel
                     productId={item.product_id}
                     orderId={order.id}
                     review={item.product_review??null}
                   />
-                </div> : null}
-              </> : null}
+                </div>
+              ) : null}
             </div>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
           </div>
           <div className={styles.orderStatusActions}>
@@ -232,6 +220,22 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                     : order.build_review?.status === "rejected" ? "Update review" : "Rate"}
                 </button>
               ) : null}
+              {order.status === "completed" && !order.custom_build_id ? items.filter(item=>item.product_id).map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={styles.orderRateButton}
+                  title={"Rate " + item.product_name}
+                  aria-label={"Rate " + item.product_name}
+                  aria-expanded={expandedProductReviews.has(item.id)}
+                  aria-controls={"product-review-" + item.id}
+                  onClick={()=>toggleProductReview(item.id)}
+                >
+                  {item.product_review?.status === "approved"
+                    ? expandedProductReviews.has(item.id) ? "Hide rating" : "View rating"
+                    : item.product_review?.status === "rejected" ? "Update rating" : "Rate"}
+                </button>
+              )) : null}
             </div>
           </div>
           {order.status === "completed" && order.custom_build_id && expandedBuildReviews.has(order.id) ? (
