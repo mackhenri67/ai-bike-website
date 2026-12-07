@@ -88,10 +88,10 @@ export default async function AdminDashboardPage() {
           icon: "processing" as const,
         },
         {
-          label: "Low-Stock Products",
+          label: "Stock Alerts",
           value: businessInsights.error
             ? "—"
-            : String(businessInsights.inventory.lowStock),
+            : String(businessInsights.inventory.warningStock + businessInsights.inventory.lowStock + businessInsights.inventory.outOfStock),
           icon: "inventory" as const,
         },
         {
@@ -155,7 +155,7 @@ export default async function AdminDashboardPage() {
                       {stat.icon === "processing"
                         ? "Orders being prepared"
                         : stat.icon === "inventory"
-                          ? "Products below stock threshold"
+                          ? "Warning, low, or unavailable products"
                           : "Recorded sales today"}
                     </span>
                   </>

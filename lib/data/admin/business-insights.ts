@@ -1,50 +1,49 @@
 import "server-only";
+import { getStockStatus } from "@/lib/order-stock-status";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 export type ProductInsight = { id: string; name: string; quantitySold: number; revenue: number; stock: number; availableStock: number };
 export type EventInsight = { id: string; title: string; registrations: number; revenue: number; categoryBreakdown: { name: string; count: number }[] };
-export type BusinessRecommendation = {
-  id: string;
-  level: "urgent" | "review" | "opportunity";
-  category: "Inventory" | "Events";
-  title: string;
-  detail: string;
-  evidence: string;
-  href: string;
-};
+export type ReplenishmentInsight = { id: string; name: string; availableStock: number; quantitySold: number; stockStatus: "warning" | "low" | "out" | "healthy"; estimatedDaysOfStock: number | null; targetStock: number | null; suggestedQuantity: number | null };
+export type SalesPerformanceTotals = { orders: number; productSales: number; customBuildOrders: number; customBuildSales: number; laborRevenue: number; ticketSales: number; totalSales: number };
+export type BusinessRecommendation = { id: string; level: "urgent" | "review" | "opportunity"; category: "Inventory" | "Events"; title: string; detail: string; evidence: string; href: string };
 
 export type BusinessInsightsData = {
   products: ProductInsight[];
   slowMoving: ProductInsight[];
-  inventory: { lowStock: number; outOfStock: number; fastSellingLowStock: ProductInsight[] };
+  inventory: { warningStock: number; lowStock: number; outOfStock: number; fastSellingLowStock: ProductInsight[]; replenishment: ReplenishmentInsight[] };
+  salesPerformance: { current: SalesPerformanceTotals; previous: SalesPerformanceTotals };
   events: EventInsight[];
-  eventComparison: {
-    currentRegistrations: number;
-    previousRegistrations: number;
-    currentRevenue: number;
-    previousRevenue: number;
-  };
+  eventComparison: { currentRegistrations: number; previousRegistrations: number; currentRevenue: number; previousRevenue: number };
   upcomingEvents: { id: string; title: string; capacity: number; slotsBooked: number; eventDate: string }[];
   recommendations: BusinessRecommendation[];
   error: string | null;
 };
+const emptySales: SalesPerformanceTotals = { orders: 0, productSales: 0, customBuildOrders: 0, customBuildSales: 0, laborRevenue: 0, ticketSales: 0, totalSales: 0 };
+function netOrderAmount(order: { subtotal: number; discount: number | null }): number {
+  return Math.max(0, Number(order.subtotal ?? 0) - Number(order.discount ?? 0));
+}
+function summarizeSales(
+  orders: { subtotal: number; discount: number | null; custom_build_id: string | null; labor_cost: number | null }[],
+  registrations: { amount_paid: number }[],
+): SalesPerformanceTotals {
+  const productSales = orders.reduce((sum, order) => sum + (order.custom_build_id ? 0 : netOrderAmount(order)), 0);
+  const customBuildOrders = orders.filter((order) => Boolean(order.custom_build_id));
+  const customBuildSales = customBuildOrders.reduce((sum, order) => sum + netOrderAmount(order), 0);
+  const laborRevenue = orders.reduce((sum, order) => sum + Number(order.labor_cost ?? 0), 0);
+  const ticketSales = registrations.reduce((sum, row) => sum + Number(row.amount_paid ?? 0), 0);
+  return { orders: orders.length, productSales, customBuildOrders: customBuildOrders.length, customBuildSales, laborRevenue, ticketSales, totalSales: productSales + customBuildSales + laborRevenue + ticketSales };
+}
 
 export async function getBusinessInsights(): Promise<BusinessInsightsData> {
   const admin = getAdminClient();
   const empty: BusinessInsightsData = {
-    products: [],
-    slowMoving: [],
-    inventory: { lowStock: 0, outOfStock: 0, fastSellingLowStock: [] },
+    products: [], slowMoving: [],
+    inventory: { warningStock: 0, lowStock: 0, outOfStock: 0, fastSellingLowStock: [], replenishment: [] },
+    salesPerformance: { current: { ...emptySales }, previous: { ...emptySales } },
     events: [],
-    eventComparison: {
-      currentRegistrations: 0,
-      previousRegistrations: 0,
-      currentRevenue: 0,
-      previousRevenue: 0,
-    },
-    upcomingEvents: [],
-    recommendations: [],
-    error: null,
+    eventComparison: { currentRegistrations: 0, previousRegistrations: 0, currentRevenue: 0, previousRevenue: 0 },
+    upcomingEvents: [], recommendations: [], error: null,
   };
   if (!admin) return { ...empty, error: "Business insights are unavailable because the admin database connection is not configured." };
 
@@ -56,34 +55,33 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     previousSince.setUTCDate(previousSince.getUTCDate() - 30);
     const now = nowDate.toISOString();
     const [productsResult, itemsResult, registrationsResult, upcomingResult] = await Promise.all([
-      admin.from("products").select("id,name,stock,status,product_variants(stock,available)").neq("status", "archived"),
-      admin.from("orders").select("id,created_at,subtotal,discount,custom_build_id,order_items(product_id,product_name,quantity,line_total)").gte("created_at", previousSince.toISOString()).neq("status", "cancelled"),
+      admin.from("products").select("id,name,stock,status,product_variants(stock,available,retired)").neq("status", "archived"),
+      admin.from("orders").select("id,created_at,subtotal,discount,custom_build_id,labor_cost,order_items(product_id,product_name,quantity,line_total)").gte("created_at", previousSince.toISOString()).neq("status", "cancelled"),
       admin.from("event_registrations").select("created_at,event_id,category,amount_paid,event:events(title)").gte("created_at", previousSince.toISOString()).eq("payment_status", "paid").eq("status", "registered"),
       admin.from("events").select("id,title,capacity,slots_booked,event_date").eq("status", "published").gte("event_date", now).order("event_date", { ascending: true }).limit(6),
     ]);
-
     const failure = productsResult.error ?? itemsResult.error ?? registrationsResult.error ?? upcomingResult.error;
     if (failure) return { ...empty, error: "Some business insights could not be loaded. Please try again later." };
 
-    type ProductRow = { id: string; name: string; stock: number; status: string; product_variants?: { stock: number; available: boolean }[] | null };
+    type ProductRow = { id: string; name: string; stock: number; status: string; product_variants?: { stock: number; available: boolean; retired?: boolean }[] | null };
     type ItemRow = { product_id: string | null; product_name: string; quantity: number; line_total: number };
-    type OrderRow = { created_at: string; subtotal: number; discount: number; custom_build_id: string | null; order_items: ItemRow[] | null };
+    type OrderRow = { created_at: string; subtotal: number; discount: number | null; custom_build_id: string | null; labor_cost: number | null; order_items: ItemRow[] | null };
     type RegistrationRow = { created_at: string; event_id: string; category: string | null; amount_paid: number; event: { title: string } | { title: string }[] | null };
     const productRows = (productsResult.data ?? []) as ProductRow[];
     const allOrderRows = (itemsResult.data ?? []) as OrderRow[];
     const orderRows = allOrderRows.filter((row) => new Date(row.created_at) >= since);
+    const previousOrderRows = allOrderRows.filter((row) => { const created = new Date(row.created_at); return created >= previousSince && created < since; });
     const allRegistrationRows = (registrationsResult.data ?? []) as RegistrationRow[];
     const registrationRows = allRegistrationRows.filter((row) => new Date(row.created_at) >= since);
-    const previousRegistrationRows = allRegistrationRows.filter((row) => {
-      const created = new Date(row.created_at);
-      return created >= previousSince && created < since;
-    });
+    const previousRegistrationRows = allRegistrationRows.filter((row) => { const created = new Date(row.created_at); return created >= previousSince && created < since; });
+    const salesPerformance = { current: summarizeSales(orderRows, registrationRows), previous: summarizeSales(previousOrderRows, previousRegistrationRows) };
+
     const productSales = new Map<string, { quantitySold: number; revenue: number }>();
     for (const order of orderRows) {
       if (order.custom_build_id) continue;
       const items = order.order_items ?? [];
       const grossItemsTotal = items.reduce((sum, item) => sum + Number(item.line_total ?? 0), 0);
-      const netItemsTotal = Math.max(0, Number(order.subtotal ?? 0) - Number(order.discount ?? 0));
+      const netItemsTotal = netOrderAmount(order);
       for (const item of items) {
         if (!item.product_id) continue;
         const current = productSales.get(item.product_id) ?? { quantitySold: 0, revenue: 0 };
@@ -93,18 +91,34 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
         productSales.set(item.product_id, current);
       }
     }
-
     const products = productRows.map((product) => {
       const variants = product.product_variants ?? [];
-      const availableStock = variants.length > 0 ? variants.reduce((sum, variant) => sum + (variant.available ? Number(variant.stock ?? 0) : 0), 0) : Number(product.stock ?? 0);
+      const availableStock = variants.length > 0 ? variants.reduce((sum, variant) => sum + (variant.available && !variant.retired ? Number(variant.stock ?? 0) : 0), 0) : Number(product.stock ?? 0);
       const sales = productSales.get(product.id) ?? { quantitySold: 0, revenue: 0 };
       return { id: product.id, name: product.name, quantitySold: sales.quantitySold, revenue: sales.revenue, stock: Number(product.stock ?? 0), availableStock };
     });
     const topProducts = [...products].filter((product) => product.quantitySold > 0).sort((a, b) => b.quantitySold - a.quantitySold).slice(0, 5);
     const slowMoving = [...products].filter((product) => product.availableStock > 0 && product.quantitySold <= 2).sort((a, b) => a.quantitySold - b.quantitySold || b.availableStock - a.availableStock).slice(0, 5);
-    const lowStockProducts = products.filter((product) => product.availableStock > 0 && product.availableStock < 5);
-    const outOfStockProducts = products.filter((product) => product.availableStock <= 0);
+    const warningStockProducts = products.filter((product) => getStockStatus(product.availableStock) === "warning");
+    const lowStockProducts = products.filter((product) => getStockStatus(product.availableStock) === "low");
+    const outOfStockProducts = products.filter((product) => getStockStatus(product.availableStock) === "out");
     const fastSellingLowStock = products.filter((product) => product.quantitySold >= 5 && product.availableStock < 5).sort((a, b) => b.quantitySold - a.quantitySold).slice(0, 5);
+
+    // Estimate a 45-day stock target from the last 30 days of sales.
+    // Do not invent an order amount when an item has no recent sales history.
+    const replenishment = products.map((product) => {
+      const status = getStockStatus(product.availableStock) ?? "healthy";
+      const targetStock = product.quantitySold > 0 ? Math.max(5, Math.ceil(product.quantitySold * 1.5)) : null;
+      const suggestedQuantity = targetStock === null ? null : Math.max(0, targetStock - product.availableStock);
+      const estimatedDaysOfStock = product.quantitySold > 0 ? Math.floor(product.availableStock * 30 / product.quantitySold) : null;
+      return { id: product.id, name: product.name, availableStock: product.availableStock, quantitySold: product.quantitySold, stockStatus: status, estimatedDaysOfStock, targetStock, suggestedQuantity };
+    }).filter((item) => item.stockStatus !== "healthy" || (item.suggestedQuantity !== null && item.suggestedQuantity > 0 && item.quantitySold >= 5))
+      .sort((a, b) => {
+        const rank = { out: 0, low: 1, warning: 2, healthy: 3 };
+        return rank[a.stockStatus] - rank[b.stockStatus] ||
+          (b.quantitySold / Math.max(1, b.availableStock)) - (a.quantitySold / Math.max(1, a.availableStock)) ||
+          b.quantitySold - a.quantitySold;
+      }).slice(0, 8);
 
     const eventMap = new Map<string, EventInsight>();
     for (const row of registrationRows) {
@@ -114,15 +128,13 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
       event.revenue += Number(row.amount_paid ?? 0);
       const categoryName = row.category?.trim() || "Uncategorized";
       const category = event.categoryBreakdown.find((entry) => entry.name === categoryName);
-      if (category) category.count += 1;
-      else event.categoryBreakdown.push({ name: categoryName, count: 1 });
+      if (category) category.count += 1; else event.categoryBreakdown.push({ name: categoryName, count: 1 });
       eventMap.set(row.event_id, event);
     }
     const events = [...eventMap.values()].sort((a, b) => b.registrations - a.registrations).slice(0, 5);
     const upcomingEvents = ((upcomingResult.data ?? []) as { id: string; title: string; capacity: number; slots_booked: number; event_date: string }[]).map((event) => ({
       id: event.id, title: event.title, capacity: Number(event.capacity ?? 0), slotsBooked: Number(event.slots_booked ?? 0), eventDate: event.event_date,
     }));
-
     const eventComparison = {
       currentRegistrations: registrationRows.length,
       previousRegistrations: previousRegistrationRows.length,
@@ -131,92 +143,54 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     };
 
     const recommendations: BusinessRecommendation[] = [];
-    for (const product of products
-      .filter((item) => item.availableStock <= 0 && item.quantitySold > 0)
-      .sort((a, b) => b.quantitySold - a.quantitySold)
-      .slice(0, 3)) {
+    for (const product of replenishment.filter((item) => item.stockStatus === "out").slice(0, 2)) {
       recommendations.push({
-        id: "out-of-stock-" + product.id,
-        level: "urgent",
-        category: "Inventory",
-        title: "Restock an unavailable product",
-        detail: product.name + " recorded " + product.quantitySold + " sales in the last 30 days but has no available stock.",
-        evidence: "0 available · " + product.quantitySold + " sold in 30 days",
-        href: "/admin/products",
+        id: "out-of-stock-" + product.id, level: "urgent", category: "Inventory",
+        title: "Review an unavailable product",
+        detail: product.quantitySold > 0
+          ? product.name + " sold " + product.quantitySold + " units in the last 30 days. Estimated replenishment: " + product.suggestedQuantity + " units for about 45 days of coverage."
+          : product.name + " has no available stock and no recorded sales in the last 30 days. Check demand before placing a replenishment order.",
+        evidence: "0 available · " + product.quantitySold + " sold in 30 days", href: "/admin/products",
       });
     }
-
-    for (const product of fastSellingLowStock
-      .filter((item) => item.availableStock > 0)
-      .slice(0, 3)) {
+    for (const product of replenishment.filter((item) => item.stockStatus === "low" || (item.stockStatus === "warning" && item.estimatedDaysOfStock !== null && item.estimatedDaysOfStock <= 30)).slice(0, 3)) {
       recommendations.push({
-        id: "low-stock-" + product.id,
-        level: "review",
-        category: "Inventory",
-        title: "Review replenishment",
-        detail: product.name + " sold " + product.quantitySold + " units in the last 30 days and has only " + product.availableStock + " available.",
-        evidence: product.quantitySold + " sold · " + product.availableStock + " available",
-        href: "/admin/products",
+        id: "replenish-" + product.id, level: "review", category: "Inventory", title: "Review replenishment quantity",
+        detail: product.name + " has " + product.availableStock + " available units and sold " + product.quantitySold + " in the last 30 days. " +
+          (product.suggestedQuantity === null ? "There is not enough recent sales history to estimate an order quantity." : "Suggested top-up: " + product.suggestedQuantity + " units to reach an estimated 45-day stock target."),
+        evidence: product.availableStock + " available · " + product.quantitySold + " sold in 30 days", href: "/admin/products",
       });
     }
-
-    for (const product of slowMoving
-      .filter((item) => item.availableStock >= 10)
-      .slice(0, 2)) {
+    for (const product of slowMoving.filter((item) => item.availableStock >= 10).slice(0, 2)) {
       recommendations.push({
-        id: "slow-stock-" + product.id,
-        level: "opportunity",
-        category: "Inventory",
-        title: "Review slow-moving inventory",
+        id: "slow-stock-" + product.id, level: "opportunity", category: "Inventory", title: "Review slow-moving inventory",
         detail: product.name + " has " + product.availableStock + " available units but recorded only " + product.quantitySold + " sales in the last 30 days. Consider reviewing purchasing, display, or promotion.",
-        evidence: product.availableStock + " available · " + product.quantitySold + " sold in 30 days",
-        href: "/admin/products",
+        evidence: product.availableStock + " available · " + product.quantitySold + " sold in 30 days", href: "/admin/products",
       });
     }
-
     for (const event of upcomingEvents) {
-      const daysUntil = Math.ceil(
-        (new Date(event.eventDate).getTime() - nowDate.getTime()) / 86_400_000,
-      );
+      const daysUntil = Math.ceil((new Date(event.eventDate).getTime() - nowDate.getTime()) / 86_400_000);
       if (event.capacity <= 0 || daysUntil < 0 || daysUntil > 30) continue;
-      const fillPercent = Math.round(
-        (Math.max(0, event.slotsBooked) / event.capacity) * 100,
-      );
-      if (fillPercent < 40) {
-        recommendations.push({
-          id: "event-promotion-" + event.id,
-          level: daysUntil <= 7 ? "review" : "opportunity",
-          category: "Events",
-          title: "Review event promotion",
-          detail: event.title + " has " + event.slotsBooked + " of " + event.capacity + " slots booked and is " + daysUntil + " days away. Consider reviewing its promotion and registration outreach.",
-          evidence: fillPercent + "% capacity filled · " + daysUntil + " days until event",
-          href: "/admin/events",
-        });
-      } else if (fillPercent >= 85 && daysUntil <= 14) {
-        recommendations.push({
-          id: "event-capacity-" + event.id,
-          level: "review",
-          category: "Events",
-          title: "Review remaining event capacity",
-          detail: event.title + " is approaching its registration limit. Review remaining slots and registration settings.",
-          evidence: fillPercent + "% capacity filled · " + Math.max(0, event.capacity - event.slotsBooked) + " slots remaining",
-          href: "/admin/events",
-        });
-      }
+      const fillPercent = Math.round((Math.max(0, event.slotsBooked) / event.capacity) * 100);
+      if (fillPercent < 40) recommendations.push({
+        id: "event-promotion-" + event.id, level: daysUntil <= 7 ? "review" : "opportunity", category: "Events",
+        title: "Review event promotion",
+        detail: event.title + " has " + event.slotsBooked + " of " + event.capacity + " slots booked and is " + daysUntil + " days away. Consider reviewing its promotion and registration outreach.",
+        evidence: fillPercent + "% capacity filled · " + daysUntil + " days until event", href: "/admin/events",
+      });
+      else if (fillPercent >= 85 && daysUntil <= 14) recommendations.push({
+        id: "event-capacity-" + event.id, level: "review", category: "Events", title: "Review remaining event capacity",
+        detail: event.title + " is approaching its registration limit. Review remaining slots and registration settings.",
+        evidence: fillPercent + "% capacity filled · " + Math.max(0, event.capacity - event.slotsBooked) + " slots remaining", href: "/admin/events",
+      });
     }
-
     const recommendationRank = { urgent: 0, review: 1, opportunity: 2 };
     recommendations.sort((a, b) => recommendationRank[a.level] - recommendationRank[b.level]);
-
     return {
-      products: topProducts,
-      slowMoving,
-      inventory: { lowStock: lowStockProducts.length, outOfStock: outOfStockProducts.length, fastSellingLowStock },
-      events,
-      eventComparison,
-      upcomingEvents,
-      recommendations: recommendations.slice(0, 6),
-      error: null,
+      products: topProducts, slowMoving,
+      inventory: { warningStock: warningStockProducts.length, lowStock: lowStockProducts.length, outOfStock: outOfStockProducts.length, fastSellingLowStock, replenishment },
+      salesPerformance, events, eventComparison, upcomingEvents,
+      recommendations: recommendations.slice(0, 6), error: null,
     };
   } catch {
     return { ...empty, error: "Business insights could not be loaded. Please try again later." };

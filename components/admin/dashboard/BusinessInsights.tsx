@@ -190,6 +190,12 @@ export default function BusinessInsights({
   );
   const paidRegistrations = data.eventComparison.currentRegistrations;
   const eventRevenue = data.eventComparison.currentRevenue;
+  const salesMetrics = [
+    { label: "Product sales", value: formatPeso(data.salesPerformance.current.productSales), detail: comparisonLabel(data.salesPerformance.current.productSales, data.salesPerformance.previous.productSales) + " vs previous 30 days" },
+    { label: "Custom build sales", value: formatPeso(data.salesPerformance.current.customBuildSales), detail: data.salesPerformance.current.customBuildOrders + " build orders · " + comparisonLabel(data.salesPerformance.current.customBuildSales, data.salesPerformance.previous.customBuildSales) },
+    { label: "Labor revenue", value: formatPeso(data.salesPerformance.current.laborRevenue), detail: comparisonLabel(data.salesPerformance.current.laborRevenue, data.salesPerformance.previous.laborRevenue) + " vs previous 30 days" },
+    { label: "Ticket sales", value: formatPeso(data.salesPerformance.current.ticketSales), detail: comparisonLabel(data.salesPerformance.current.ticketSales, data.salesPerformance.previous.ticketSales) + " vs previous 30 days" },
+  ];
 
   return (
     <section className={styles.section} aria-label="Business insights">
@@ -210,6 +216,14 @@ export default function BusinessInsights({
       {data.error ? (
         <p className={styles.error}>{data.error}</p>
       ) : (
+        <>
+        <div className={styles.salesMix} aria-label="Sales breakdown for the last 30 days">
+          {salesMetrics.map((metric) => (
+            <article className={styles.salesMetric} key={metric.label}>
+              <span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.detail}</small>
+            </article>
+          ))}
+        </div>
         <div className={styles.grid}>
           <article className={`${styles.panel} ${styles.inventoryPanel}`}>
             <div className={styles.panelHeader}>
@@ -267,17 +281,35 @@ export default function BusinessInsights({
               </div>
             ) : null}
 
-            <div className={styles.stockStatus + " " + (data.inventory.outOfStock > 0 ? styles.stockStatusAlert : styles.stockStatusHealthy)}>
-              <span className={styles.stockStatusIcon} aria-hidden="true">{data.inventory.outOfStock > 0 ? "!" : "✓"}</span>
-              <div>
-                <strong>{data.inventory.outOfStock}</strong>
-                <span>{data.inventory.outOfStock > 0 ? "Products currently out of stock" : "No products currently out of stock"}</span>
-              </div>
-              <Link href="/admin/products">Review inventory <span aria-hidden="true">↗</span></Link>
+            <div className={styles.stockAlertGrid} aria-label="Inventory alert counts">
+              <div className={styles.stockAlertWarning}><strong>{data.inventory.warningStock}</strong><span>Warning</span><small>5–9 available</small></div>
+              <div className={styles.stockAlertLow}><strong>{data.inventory.lowStock}</strong><span>Low stock</span><small>1–4 available</small></div>
+              <div className={styles.stockAlertOut}><strong>{data.inventory.outOfStock}</strong><span>Out of stock</span><small>0 available</small></div>
             </div>
-            <p className={styles.note}>
-              Stock counts include available variants where variant stock is configured. Low-stock totals are shown in the overview above.
-            </p>
+            <div className={styles.restockSection}>
+              <div className={styles.subsectionHeading}><h4>Inventory alerts &amp; replenishment</h4><span>{data.inventory.replenishment.length} to review</span></div>
+              <p>Priority is based on available stock and units sold during the last 30 days.</p>
+              {data.inventory.replenishment.length ? (
+                <div className={styles.restockList}>
+                  {data.inventory.replenishment.map((item) => (
+                    <div className={styles.restockRow} key={item.id}>
+                      <div className={styles.restockProduct}>
+                        <strong title={item.name}>{item.name}</strong>
+                        <small>{item.availableStock} available · {item.quantitySold} sold in 30 days{item.estimatedDaysOfStock !== null ? " · about " + item.estimatedDaysOfStock + " days of stock" : ""}</small>
+                      </div>
+                      <div className={styles.restockAction}>
+                        <span className={styles.stockAlertBadge + " " + (item.stockStatus === "out" ? styles.stockBadgeOut : item.stockStatus === "low" ? styles.stockBadgeLow : item.stockStatus === "warning" ? styles.stockBadgeWarning : styles.stockBadgeDemand)}>
+                          {item.stockStatus === "out" ? "Out" : item.stockStatus === "low" ? "Low" : item.stockStatus === "warning" ? "Warning" : "Demand"}
+                        </span>
+                        <strong>{item.suggestedQuantity === null ? "Review demand" : item.suggestedQuantity > 0 ? "Top up " + item.suggestedQuantity : "No top-up needed"}</strong>
+                        <Link href="/admin/products">Manage</Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className={styles.restockEmpty}>No products currently need inventory attention.</p>}
+            </div>
+            <p className={styles.note}>Suggested quantities estimate approximately 45 days of stock using the last 30 days of sales. Products without recent sales are flagged for review instead of receiving an assumed order quantity. Recommendations do not create purchase orders.</p>
           </article>
 
           <article className={`${styles.panel} ${styles.eventPanel}`}>
@@ -347,6 +379,7 @@ export default function BusinessInsights({
 
 
         </div>
+        </>
       )}
 
 
