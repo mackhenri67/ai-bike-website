@@ -357,3 +357,37 @@ test("a numeric budget ceiling does not become a cheapest or best-value instruct
   assert.equal(intent.selectionMode, "balanced");
   assert.ok(!intent.priorities.includes("value"));
 });
+
+test("refinement keeps unrelated categories fixed while allowing connected parts to respond", () => {
+  const steps = completeSteps(matchingFrameSpecs, matchingStemSpecs);
+  steps[1].products.push(product("bar-wide", "Wide drop handlebar", [
+    "Handlebar type: Drop bar",
+    "Clamp diameter: 35mm",
+  ]));
+  const preferred = preferredSelections();
+  preferred.set(2, {
+    productId: "bar-wide",
+    variantOptions: {},
+    reason: "Wider drop handlebar requested.",
+  });
+
+  const related = compatibility.bikeCompatibilityRelatedSteps([2]);
+  assert.deepEqual([...related].sort((a, b) => a - b), [2, 3, 4]);
+  const preserved = new Set(steps.map((step) => step.stepNumber).filter((number) => !related.has(number)));
+  const result = compatibility.resolveCompatibleBikeBuild(
+    steps,
+    preferred,
+    "Comfortable road bike; replace the handlebar with a wider drop bar",
+    null,
+    null,
+    bikeIntent.inferBikeIntent("Comfortable road bike"),
+    preserved,
+    true,
+  );
+  assert.ok(result);
+  assert.equal(result.selections.find((item) => item.stepNumber === 2).product.id, "bar-wide");
+  for (const stepNumber of [1, 5, 6, 7, 8, 9, 10]) {
+    const original = preferred.get(stepNumber).productId;
+    assert.equal(result.selections.find((item) => item.stepNumber === stepNumber).product.id, original);
+  }
+});

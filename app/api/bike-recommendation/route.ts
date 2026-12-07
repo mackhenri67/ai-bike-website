@@ -1,6 +1,6 @@
 import { compactAiCatalogue } from "@/lib/ai-catalogue";
 import { describeBikeIntent, extractPromptBudget, inferBikeIntent } from "@/lib/bike-intent";
-import { resolveCompatibleBikeBuild, type PreferredBikeSelection } from "@/lib/bike-compatibility";
+import { bikeCompatibilityRelatedSteps, resolveCompatibleBikeBuild, type PreferredBikeSelection } from "@/lib/bike-compatibility";
 import { withAiDeadline, AiDeadlineError } from "@/lib/ai-request-deadline";
 import { NextResponse } from "next/server";
 import {
@@ -8,6 +8,7 @@ import {
   type BuilderStep,
 } from "@/lib/data/customer/bike-builder";
 import { getUser } from "@/lib/supabase/server";
+import { builderAxes, builderVariant } from "@/lib/builder-options";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -34,7 +35,7 @@ function detectPricePriority(prompt: string): "cheapest" | "most_expensive" | nu
   if (/\b(?:most expensive|highest[- ]priced|highest price|maximum[- ]price|priciest)\b/.test(text)) {
     return "most_expensive";
   }
-  if (/\b(?:cheapest|as cheap as possible|lowest[- ]priced|lowest price|minimum[- ]price|least expensive|minimi[sz]e cost)\b/.test(text)) {
+  if (/\b(?:cheaper|reduce cost|reduce the cost|make it cheaper|cheapest|as cheap as possible|lowest[- ]priced|lowest price|minimum[- ]price|least expensive|minimi[sz]e cost)\b/.test(text)) {
     return "cheapest";
   }
   return null;
@@ -56,6 +57,391 @@ export async function GET() {
   return reply({
     message:
       "Bike recommendation route is available. Sign in and send a POST request with a prompt.",
+  });
+}
+
+async function refineBikeBuild(
+  request: Request,
+  signal: AbortSignal,
+  remainingMs: () => number,
+  userId: string,
+  body: Record<string, unknown>,
+  prompt: string,
+) {
+  if (prompt.length < 3 || prompt.length > 2_000) {
+    return reply({ error: "Your modification request must contain 3 to 2,000 characters." }, 400);
+  }
+
+  const originalPrompt = typeof body.originalPrompt === "string" ? body.originalPrompt.trim() : "";
+  if (originalPrompt.length < 3 || originalPrompt.length > 2_000) {
+    return reply({ error: "The original AI build details are missing. Generate a new build before refining it." }, 400);
+  }
+
+  const budget = body.budget === undefined || body.budget === null ? null : body.budget;
+  if (
+    budget !== null &&
+    (typeof budget !== "number" || !Number.isFinite(budget) || budget <= 0 ||
+      !Number.isSafeInteger(Math.round(budget * 100)))
+  ) {
+    return reply({ error: "Budget must be a positive number in PHP." }, 400);
+  }
+  const budgetCents = budget === null ? null : Math.round(budget * 100);
+
+  signal.throwIfAborted();
+  const catalogueResult = await getBikeBuilderSteps();
+  signal.throwIfAborted();
+  if (catalogueResult.error || !catalogueResult.data?.length) {
+    return reply({ error: "The bike catalogue is currently unavailable. Please try again later." }, 503);
+  }
+
+  const steps = availableSteps(catalogueResult.data);
+  const latestByStep = new Map(steps.map((step) => [step.stepNumber, step]));
+  const rawCurrent = body.currentSelections;
+  if (!Array.isArray(rawCurrent) || rawCurrent.length !== steps.length) {
+    return reply({ error: "The current build is incomplete. Refresh the builder and try again." }, 409);
+  }
+
+  const preferred = new Map<number, PreferredBikeSelection>();
+  const currentByStep = new Map<number, { productId: string; axisValues: Record<string, string>; productName: string; category: string }>();
+  for (const entry of rawCurrent) {
+    if (
+      !isRecord(entry) ||
+      typeof entry.stepNumber !== "number" ||
+      !Number.isInteger(entry.stepNumber) ||
+      typeof entry.productId !== "string" ||
+      !isRecord(entry.axisValues) ||
+      Object.values(entry.axisValues).some((value) => typeof value !== "string") ||
+      currentByStep.has(entry.stepNumber)
+    ) {
+      return reply({ error: "The current build contains an invalid part selection. Refresh and try again." }, 409);
+    }
+    const step = latestByStep.get(entry.stepNumber);
+    const product = step?.products.find((item) => item.id === entry.productId);
+    if (!step || !product) {
+      return reply({
+        error: "One of the parts in your current build is no longer in stock. Review the build before refining it.",
+        code: "CURRENT_BUILD_STALE",
+      }, 409);
+    }
+
+    const axisValues = entry.axisValues as Record<string, string>;
+    const axes = builderAxes(step, product);
+    const invalidAxis = Object.entries(axisValues).some(([label, value]) => {
+      const axis = axes.find((item) => item.label === label);
+      return !axis || (axis.options.length > 0 && !axis.options.includes(value));
+    });
+    if (invalidAxis || (product.variants?.length && !builderVariant(product, axisValues))) {
+      return reply({
+        error: "A selected size or variation in your current build is no longer available. Review that part before refining it.",
+        code: "CURRENT_VARIANT_UNAVAILABLE",
+      }, 409);
+    }
+
+    currentByStep.set(step.stepNumber, {
+      productId: product.id,
+      axisValues,
+      productName: product.name,
+      category: step.name,
+    });
+    preferred.set(step.stepNumber, {
+      productId: product.id,
+      variantOptions: axisValues,
+      reason: "Keep the customer's current part unless the requested change or compatibility requires an adjustment.",
+    });
+  }
+
+  if (currentByStep.size !== steps.length || steps.some((step) => !currentByStep.has(step.stepNumber))) {
+    return reply({ error: "The current build no longer matches the builder categories. Refresh and try again." }, 409);
+  }
+
+  const combinedPrompt = originalPrompt + "\nRequested modification: " + prompt;
+  const catalogue = compactAiCatalogue(steps, combinedPrompt);
+  if (!catalogue) {
+    return reply({ error: "The catalogue is too large for this refinement request. Please use the part editor for this change.", code: "AI_CATALOGUE_TOO_LARGE" }, 503);
+  }
+  const offeredIds = new Map(catalogue.map((step) => [step.stepNumber, new Set(step.products.map((product) => product.id))]));
+
+  const now = Date.now();
+  for (const [id, expiry] of nextRequestAt) {
+    if (expiry <= now) nextRequestAt.delete(id);
+  }
+  const retryAt = nextRequestAt.get(userId);
+  if (retryAt && retryAt > now) {
+    const seconds = Math.ceil((retryAt - now) / 1_000);
+    return reply(
+      { error: "Please wait before refining your AI build again.", retryAfter: seconds },
+      429,
+      { "Retry-After": String(seconds) },
+    );
+  }
+  if (nextRequestAt.size >= 2_000) {
+    return reply({ error: "The AI builder is busy. Please try again shortly." }, 503);
+  }
+  nextRequestAt.set(userId, now + COOLDOWN_MS);
+
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+  if (!apiKey) {
+    return reply({
+      error: "AI refinements are temporarily unavailable. Please use the part editor.",
+      code: "AI_NOT_CONFIGURED",
+    }, 503);
+  }
+
+  const currentBuild = steps.map((step) => {
+    const current = currentByStep.get(step.stepNumber)!;
+    return {
+      stepNumber: step.stepNumber,
+      category: step.name,
+      product: current.productName,
+      selectedOptions: current.axisValues,
+    };
+  });
+
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    cache: "no-store",
+    signal: AbortSignal.any([
+      signal,
+      request.signal,
+      AbortSignal.timeout(Math.max(1, Math.min(40_000, remainingMs() - 5_000))),
+    ]),
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
+      max_completion_tokens: 1_536,
+      reasoning_effort: "low",
+      messages: [
+        {
+          role: "system",
+          content: [
+            "You are refining an existing customer bike build. Do not create a new build from scratch.",
+            "Read the modification request and the supplied current build. Keep every component the customer did not ask to change.",
+            "Return selections ONLY for the categories that need a different product or variation to carry out the request. Do not include unchanged categories.",
+            "When a requested replacement requires a directly connected part to change for fit or compatibility, the server may choose a compatible alternative for that connected category. Do not propose unrelated upgrades.",
+            "Use only product IDs and in-stock variants from the supplied catalogue. Never invent product IDs, prices, stock, sizes, specifications, or options.",
+            "Preserve the original rider height, frame size, riding style, and budget unless the customer explicitly asks to change one of them.",
+            "If the customer requests a general price reduction, change only the fewest components needed to lower the total while retaining the bike's original purpose and fit.",
+            "For every changed category, return its exact stepNumber, a productId from that same category, a short reason, and exact label/value variantOptions from the listed in-stock variants. If the product has no variants, return an empty variantOptions array.",
+            "Do not calculate or mention a total price. The server will recheck live stock, variants, prices, and complete-bike compatibility.",
+          ].join("\n"),
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            originalRiderRequest: originalPrompt,
+            requestedModification: prompt,
+            budgetPHP: budget,
+            currentBuild,
+            catalogue,
+          }),
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "bike_build_refinement",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              status: { type: "string", enum: ["ok"] },
+              explanation: { type: "string" },
+              selections: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    stepNumber: { type: "integer" },
+                    productId: { type: "string" },
+                    reason: { type: "string" },
+                    variantOptions: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          label: { type: "string" },
+                          value: { type: "string" },
+                        },
+                        required: ["label", "value"],
+                        additionalProperties: false,
+                      },
+                    },
+                  },
+                  required: ["stepNumber", "productId", "reason", "variantOptions"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["status", "explanation", "selections"],
+            additionalProperties: false,
+          },
+        },
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    let providerMessage: string | undefined;
+    try {
+      const providerBody: unknown = await response.json();
+      const providerError = isRecord(providerBody) && isRecord(providerBody.error) ? providerBody.error : null;
+      if (providerError && typeof providerError.message === "string") providerMessage = providerError.message.slice(0, 300);
+    } catch {
+      // Ignore non-JSON provider errors.
+    }
+    console.error("[bike-recommendation] Refinement provider rejected request", {
+      status: response.status,
+      message: providerMessage,
+    });
+    if (response.status === 429) return reply({ error: "Groq's request quota was reached. Try again later." }, 429);
+    if (response.status === 413) return reply({ error: "The refinement request is too large. Please shorten it and try again." }, 503);
+    return reply({ error: "The AI could not refine this build right now. Your existing build has not been changed." }, 502);
+  }
+
+  const result: unknown = await response.json();
+  const choices = isRecord(result) && Array.isArray(result.choices) ? result.choices : [];
+  const first = choices[0];
+  const message = isRecord(first) && isRecord(first.message) ? first.message : null;
+  const outputText = message && typeof message.content === "string" ? message.content : "";
+  signal.throwIfAborted();
+
+  let recommendation: unknown;
+  try {
+    recommendation = JSON.parse(outputText) as unknown;
+  } catch {
+    return reply({ error: "The AI returned an unreadable refinement. Your existing build has not been changed." }, 502);
+  }
+  if (
+    !isRecord(recommendation) ||
+    recommendation.status !== "ok" ||
+    !Array.isArray(recommendation.selections) ||
+    recommendation.selections.length === 0
+  ) {
+    return reply({ error: "The AI did not identify any valid part changes. Try describing the specific component you want to modify." }, 422);
+  }
+
+  const changedSteps = new Set<number>();
+  for (const choice of recommendation.selections) {
+    if (
+      !isRecord(choice) ||
+      typeof choice.stepNumber !== "number" ||
+      !Number.isInteger(choice.stepNumber) ||
+      typeof choice.productId !== "string" ||
+      typeof choice.reason !== "string" ||
+      !Array.isArray(choice.variantOptions) ||
+      choice.variantOptions.some((item) =>
+        !isRecord(item) || typeof item.label !== "string" || typeof item.value !== "string") ||
+      changedSteps.has(choice.stepNumber)
+    ) {
+      return reply({ error: "The AI returned an invalid or duplicate part change. Your existing build has not been changed." }, 502);
+    }
+
+    const step = latestByStep.get(choice.stepNumber);
+    const product = step?.products.find((item) => item.id === choice.productId);
+    if (!step || !product || !offeredIds.get(choice.stepNumber)?.has(choice.productId)) {
+      return reply({ error: "The AI suggested a part that is unavailable or in the wrong category. Your existing build has not been changed." }, 502);
+    }
+
+    const variantOptions = Object.fromEntries(
+      (choice.variantOptions as { label: string; value: string }[]).map((item) => [item.label, item.value]),
+    );
+    const axes = builderAxes(step, product);
+    const invalidOption = Object.entries(variantOptions).some(([label, value]) => {
+      const axis = axes.find((item) => item.label === label);
+      return !axis || (axis.options.length > 0 && !axis.options.includes(value));
+    });
+    if (
+      invalidOption ||
+      (product.variants?.length && Object.keys(variantOptions).length > 0 && !builderVariant(product, variantOptions))
+    ) {
+      return reply({ error: "The AI selected an unavailable variation. Your existing build has not been changed; please try again." }, 409);
+    }
+
+    changedSteps.add(step.stepNumber);
+    preferred.set(step.stepNumber, {
+      productId: product.id,
+      variantOptions,
+      reason: choice.reason.trim().slice(0, 500),
+    });
+  }
+
+  const flexibleSteps = bikeCompatibilityRelatedSteps(changedSteps);
+  const preserveSteps = new Set(
+    steps
+      .map((step) => step.stepNumber)
+      .filter((stepNumber) => !flexibleSteps.has(stepNumber)),
+  );
+  const intent = inferBikeIntent(combinedPrompt);
+  const pricePriority = detectPricePriority(prompt);
+  let resolved = resolveCompatibleBikeBuild(
+    steps,
+    preferred,
+    combinedPrompt,
+    budgetCents,
+    pricePriority,
+    intent,
+    preserveSteps,
+    true,
+  );
+  const budgetFallbackApplied = budgetCents !== null && !resolved;
+  if (budgetFallbackApplied) {
+    resolved = resolveCompatibleBikeBuild(
+      steps,
+      preferred,
+      combinedPrompt,
+      null,
+      pricePriority,
+      intent,
+      preserveSteps,
+      true,
+    );
+  }
+  if (!resolved) {
+    return reply({ error: "The requested changes could not be combined into a complete in-stock build. Your existing build has not been changed." }, 422);
+  }
+
+  const modifications = resolved.selections.flatMap((selection) => {
+    const before = currentByStep.get(selection.stepNumber);
+    const step = latestByStep.get(selection.stepNumber);
+    if (!before || !step) return [];
+    const optionsChanged = JSON.stringify(
+      Object.entries(before.axisValues).sort(([a], [b]) => a.localeCompare(b)),
+    ) !== JSON.stringify(
+      Object.entries(selection.axisValues).sort(([a], [b]) => a.localeCompare(b)),
+    );
+    if (before.productId === selection.productId && !optionsChanged) return [];
+    return [{
+      stepNumber: selection.stepNumber,
+      category: step.name,
+      previousProduct: before.productName,
+      currentProduct: selection.product.name,
+    }];
+  });
+
+  const explanation = modifications.length
+    ? "Updated " + modifications.map((item) => item.category).join(", ") +
+      ". Other components were kept as selected unless a connected part needed an adjustment for compatibility."
+    : "Your current selections already match that request, so no part replacements were needed.";
+
+  const budgetExceeded = budgetCents !== null && resolved.totalCents > budgetCents;
+  const budgetOverageCents = budgetExceeded ? resolved.totalCents - budgetCents : 0;
+  return reply({
+    selections: resolved.selections,
+    explanation,
+    modifications,
+    totalCents: resolved.totalCents,
+    total: resolved.totalCents / 100,
+    currency: "PHP",
+    budget,
+    budgetExceeded,
+    budgetOverageCents,
+    compatibilityStatus: resolved.compatibility.status,
+    compatibilityNotice: resolved.compatibility.notice,
+    compatibilityChecks: resolved.compatibility.checks,
+    budgetFallbackApplied,
   });
 }
 
@@ -87,6 +473,9 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     }
 
     const prompt = body.prompt.trim();
+    if (body.mode === "refine") {
+      return await refineBikeBuild(request, signal, remainingMs, user.id, body, prompt);
+    }
     const pricePriority = detectPricePriority(prompt);
     if (prompt.length < 3 || prompt.length > 2_000) {
       return reply({ error: "Your prompt must contain 3 to 2,000 characters." }, 400);

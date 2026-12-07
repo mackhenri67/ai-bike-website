@@ -274,3 +274,62 @@ test('budget fallback runs when the only in-budget complete build has known comp
   assert.equal(result.body.compatibilityStatus, 'compatible');
   assert.match(result.body.explanation, /lowest-priced complete build/i);
 });
+
+function refinementRequest({ prompt = 'Replace the handlebar with a wider option', currentSelections = [{ stepNumber: 1, productId: 'frame', axisValues: {} }] } = {}) {
+  return new Request('https://example.test/api/bike-recommendation', {
+    method: 'POST',
+    body: JSON.stringify({
+      mode: 'refine',
+      prompt,
+      originalPrompt: 'Build a comfortable road bike for a 5 foot 8 rider',
+      budget: 1000,
+      currentSelections
+    })
+  });
+}
+
+test('refinement only accepts a complete current build and returns a server-validated selection', async () => {
+  const result = await route({
+    generate: async (params) => {
+      assert.equal(params.response_format.json_schema.name, 'bike_build_refinement');
+      assert.equal(params.response_format.json_schema.strict, true);
+      const payload = JSON.parse(params.messages[1].content);
+      assert.equal(payload.originalRiderRequest, 'Build a comfortable road bike for a 5 foot 8 rider');
+      assert.equal(payload.currentBuild[0].product, 'Frame');
+      assert.match(params.messages[0].content, /Do not create a new build from scratch/);
+      return {
+        ok: true,
+        json: async () => ({
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                status: 'ok',
+                explanation: 'Use a wider part.',
+                selections: [{ stepNumber: 1, productId: 'frame', reason: 'Matches request', variantOptions: [] }]
+              })
+            }
+          }]
+        })
+      };
+    }
+  }).POST(refinementRequest());
+  assert.equal(result.status, 200);
+  assert.equal(result.body.selections.length, 1);
+  assert.equal(result.body.selections[0].productId, 'frame');
+  assert.equal(result.body.total, 500);
+});
+
+test('refinement refuses stale or unavailable existing parts before calling the AI', async () => {
+  let calls = 0;
+  const result = await route({
+    generate: async () => {
+      calls++;
+      throw new Error('AI should not be called for a stale build');
+    }
+  }).POST(refinementRequest({
+    currentSelections: [{ stepNumber: 1, productId: 'removed-frame', axisValues: {} }]
+  }));
+  assert.equal(result.status, 409);
+  assert.equal(calls, 0);
+  assert.equal(result.body.code, 'CURRENT_BUILD_STALE');
+});
