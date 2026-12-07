@@ -81,3 +81,10 @@
 .viewTab,.viewTabActive{min-height:37px;padding:8px 14px;border:1px solid #e1e6dd;border-radius:8px;background:#fff;color:#65705e;font-size:12px;font-weight:650;cursor:pointer}
 .viewTab:hover{background:#fafbf7}
 .viewTabActive{border-color:#d9c36c;background:#fff8df;color:#5c4c18}
+
+
+/* Cleaner tab treatment for private messages and public event Q&A. */
+.viewTabs{display:flex;align-items:center;gap:7px;margin:0 0 17px;padding:0 0 11px;border-bottom:1px solid #e7ebe3}
+.viewTab,.viewTabActive{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 15px;border:1px solid transparent;border-radius:8px;background:transparent;color:#687363;font-size:12px;font-weight:650;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.viewTab:hover{border-color:#e4e9df;background:#fff}
+.viewTabActive{border-color:#e9dfb9;background:#fff8df;color:#625019}
