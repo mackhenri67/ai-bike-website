@@ -128,7 +128,7 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
     { key: "placed", label: "Order Placed", completed: true, timestamp: order.created_at },
     ...(customBuild ? [{
       key: "assembly",
-      label: "Order Assembly",
+      label: "Order Assembled",
       completed: assembled,
       timestamp: assemblyEntry?.created_at ?? (assembled ? completedAt ?? order.updated_at : null),
     }] : []),
