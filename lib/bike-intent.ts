@@ -176,7 +176,7 @@ export function bikeIntentSearchTerms(intent: BikeBuildIntent): string[] {
   ].map((term) => term.toLowerCase()))];
 }
 
-export function describeBikeIntent(intent: BikeBuildIntent): string {
+export function describeBikeIntent(intent: BikeBuildIntent, budgetFallback = false): string {
   const styles: Record<BikeRidingStyle, string> = {
     road: "road riding", mountain: "mountain biking", gravel: "gravel riding",
     commuting: "daily commuting", touring: "touring and long-distance riding",
@@ -196,6 +196,7 @@ export function describeBikeIntent(intent: BikeBuildIntent): string {
   if (intent.pricePreference === "lowest_cost") priceNote = "The selection prioritizes the lowest-priced complete build that meets the compatibility and request constraints.";
   if (intent.pricePreference === "best_value") priceNote = "The selection favors value rather than simply choosing the cheapest parts.";
   if (intent.pricePreference === "premium") priceNote = "Premium-oriented options were considered without assuming the most expensive part is automatically best.";
+  if (budgetFallback) priceNote = "No complete build could fit within your budget, so I selected the lowest-priced complete build that best preserves your riding request and compatibility.";
   return "I interpreted your request as a build for " + styles[intent.ridingStyle] +
     ", prioritizing " + priorities + ". " +
     (intent.selectionMode === "balanced" ? "I used a balanced selection approach instead of defaulting to the lowest-priced option. " : "") +

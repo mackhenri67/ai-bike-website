@@ -389,8 +389,9 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     // Enforce the priority limit locally; Groq strict schemas reject maxItems.
     intent.priorities = intent.priorities.slice(0, 5);
     // First try a complete build at or below the customer's preferred budget.
-    // If the budget is too low, retry without the hard price cutoff so the AI
-    // can still return the closest complete, compatible in-stock build.
+    // If no budget-fitting build avoids known compatibility conflicts, choose
+    // the lowest-priced complete build among the best compatible in-stock
+    // options while retaining the rider's request and fit.
     let resolved = resolveCompatibleBikeBuild(
       latestSteps,
       preferred,
@@ -399,13 +400,15 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       pricePriority,
       intent,
     );
-    if (!resolved && budgetCents !== null) {
+    const budgetFallbackApplied = budgetCents !== null &&
+      (!resolved || resolved.compatibility.status === "best_match");
+    if (budgetFallbackApplied) {
       resolved = resolveCompatibleBikeBuild(
         latestSteps,
         preferred,
         prompt,
         null,
-        pricePriority,
+        "cheapest",
         intent,
       );
     }
@@ -422,7 +425,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       // Never display the model's free-form cost claims. The summary is
       // generated from the validated interpretation; prices come only from
       // the final server-selected catalogue records below.
-      explanation: describeBikeIntent(intent),
+      explanation: describeBikeIntent(intent, budgetFallbackApplied),
       intent,
       totalCents: resolved.totalCents,
       total: resolved.totalCents / 100,

@@ -186,3 +186,91 @@ test('an insufficient budget still returns a complete closest available build', 
   assert.equal(result.body.budgetExceeded, true);
   assert.equal(result.body.budgetOverageCents, 40000);
 });
+
+
+test('an underfunded request automatically selects the lowest-priced complete build', async () => {
+  const catalogue = [{
+    stepNumber: 1, name: 'Frame', axes: [],
+    products: [
+      { id: 'frame', name: 'Road frame premium', stock: 1, price: 900, variants: [], specs: ['Road frame'] },
+      { id: 'frame-cheap', name: 'Road frame alloy', stock: 1, price: 350, variants: [], specs: ['Road frame'] },
+      { id: 'frame-mid', name: 'Road frame sport', stock: 1, price: 600, variants: [], specs: ['Road frame'] },
+    ],
+  }];
+  const result = await route({ catalogue: () => catalogue }).POST(request('Road bicycle build for commuting', 100));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.selections[0].productId, 'frame-cheap');
+  assert.equal(result.body.total, 350);
+  assert.equal(result.body.budgetExceeded, true);
+  assert.match(result.body.explanation, /lowest-priced complete build/i);
+});
+
+test('lowest-price fallback still chooses compatibility before price', () => {
+  const steps = [
+    {
+      stepNumber: 1, name: 'Frameset', axes: [],
+      products: [{
+        id: 'frame-29', name: '29 inch frame 12 x 148', stock: 1, price: 100,
+        variants: [], specs: ['Wheel size: 29 inch', 'Rear axle: 12 x 148'],
+      }],
+    },
+    {
+      stepNumber: 7, name: 'Wheelset', axes: [],
+      products: [
+        { id: 'wheel-cheap', name: '27.5 inch wheelset 12 x 142', stock: 1, price: 50, variants: [], specs: ['Wheel size: 27.5 inch', 'Axle: 12 x 142'] },
+        { id: 'wheel-compatible', name: '29 inch wheelset 12 x 148', stock: 1, price: 200, variants: [], specs: ['Wheel size: 29 inch', 'Axle: 12 x 148'] },
+      ],
+    },
+  ];
+  const preferred = new Map([
+    [1, { productId: 'frame-29', variantOptions: {}, reason: 'Road fit' }],
+    [7, { productId: 'wheel-cheap', variantOptions: {}, reason: 'Low price' }],
+  ]);
+  const result = bikeCompatibility.resolveCompatibleBikeBuild(
+    steps, preferred, '29 inch road bicycle', null, 'cheapest', bikeIntent.inferBikeIntent('29 inch road bicycle')
+  );
+  assert.ok(result);
+  assert.equal(result.selections.find(item => item.stepNumber === 7).productId, 'wheel-compatible');
+  assert.equal(result.totalCents, 30000);
+  assert.equal(result.compatibility.conflicts, 0);
+});
+
+test('budget fallback runs when the only in-budget complete build has known compatibility conflicts', async () => {
+  const catalogue = [
+    {
+      stepNumber: 1, name: 'Frameset', axes: [],
+      products: [{
+        id: 'frame-29', name: '29 inch frame 12 x 148', stock: 1, price: 100,
+        variants: [], specs: ['Wheel size: 29 inch', 'Rear axle: 12 x 148'],
+      }],
+    },
+    {
+      stepNumber: 7, name: 'Wheelset', axes: [],
+      products: [
+        { id: 'wheel-cheap', name: '27.5 inch wheelset 12 x 142', stock: 1, price: 50, variants: [], specs: ['Wheel size: 27.5 inch', 'Axle: 12 x 142'] },
+        { id: 'wheel-compatible', name: '29 inch wheelset 12 x 148', stock: 1, price: 200, variants: [], specs: ['Wheel size: 29 inch', 'Axle: 12 x 148'] },
+      ],
+    },
+  ];
+  const recommendation = {
+    status: 'ok', explanation: 'Road build',
+    intent: { ridingStyle: 'road', priorities: [], selectionMode: 'balanced', pricePreference: 'none' },
+    selections: [
+      { stepNumber: 1, productId: 'frame-29', reason: 'Road frame', variantOptions: [] },
+      { stepNumber: 7, productId: 'wheel-cheap', reason: 'Cheap wheelset', variantOptions: [] },
+    ],
+  };
+  const result = await route({
+    catalogue: () => catalogue,
+    generate: async () => ({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify(recommendation) } }] }),
+    }),
+  }).POST(request('29 inch road bicycle', 200));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.selections.find(item => item.stepNumber === 7).productId, 'wheel-compatible');
+  assert.equal(result.body.total, 300);
+  assert.equal(result.body.budgetExceeded, true);
+  assert.equal(result.body.compatibilityStatus, 'compatible');
+  assert.match(result.body.explanation, /lowest-priced complete build/i);
+});
