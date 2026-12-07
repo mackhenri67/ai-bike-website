@@ -122,7 +122,9 @@ function OrderProgress({ order }: { order: OrderRow }) {
       </ol>
       {activeStep && order.status !== "completed" && order.status !== "cancelled" && historyByStage.get(activeStep.stage)?.note ? <p className={styles.progressNote}>{historyByStage.get(activeStep.stage)?.note}</p> : null}
       <div className={styles.progressFooter}>
-        <p>{order.status === "completed" ? "Need help with this order? You can start a return or refund request here." : order.status === "cancelled" ? "Your order and payment records remain available below." : "Need to make a change? Review the available order actions here."}</p>
+        {order.status === "completed"
+          ? <ReturnWindowNotice order={order} />
+          : <p>{order.status === "cancelled" ? "Your order and payment records remain available below." : "Need to make a change? Review the available order actions here."}</p>}
         <OrderDetailsActions order={order} />
       </div>
     </section>
@@ -250,7 +252,6 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
             </div>
           </header>
           <OrderProgress order={order} />
-          <ReturnWindowNotice order={order} />
           <FulfillmentPanel order={order} />
           <div className={styles.contentGrid}>
             <section className={styles.mainPanel} aria-labelledby="items-title">
