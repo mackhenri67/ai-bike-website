@@ -1,7 +1,7 @@
 import { builderAxes } from "@/lib/builder-options";
 import { legacyOptions, optionKey } from "@/lib/product-options";
 import type { BuilderProduct, BuilderStep } from "@/lib/data/customer/bike-builder";
-import { bikeIntentSearchTerms, inferBikeIntent, type BikeBuildIntent } from "@/lib/bike-intent";
+import { bikeIntentSearchTerms, inferBikeIntent, resolveBikeRiderFit, type BikeBuildIntent, type BikeRiderFit } from "@/lib/bike-intent";
 
 export type PreferredBikeSelection = {
   productId: string;
@@ -68,19 +68,6 @@ function textMatchScore(value: string, terms: string[]): number {
 function productText(product: BuilderProduct): string {
   return [product.name, product.description ?? "", ...(product.specs ?? [])].join("\n");
 }
-function parseRiderHeightCm(prompt: string): number | null {
-  const text = prompt.toLowerCase();
-  const feet = text.match(/\b(\d)\s*(?:'|ft|feet)\s*(?:(\d{1,2})\s*(?:"|in|inches)?)?/);
-  if (feet) {
-    const inches = Number(feet[1]) * 12 + Number(feet[2] ?? 0);
-    if (inches >= 48 && inches <= 84) return inches * 2.54;
-  }
-  const cm = text.match(/\b(\d{3})\s*cm\b/);
-  if (cm && Number(cm[1]) >= 120 && Number(cm[1]) <= 220) return Number(cm[1]);
-  const metres = text.match(/\b(1\.[2-9]\d?)\s*m\b/);
-  if (metres) return Number(metres[1]) * 100;
-  return null;
-}
 function frameSizeRank(value: string | undefined): number | null {
   if (!value) return null;
   const normalized = value.toLowerCase().replace(/[-_]/g, " ").trim();
@@ -93,27 +80,38 @@ function frameSizeRank(value: string | undefined): number | null {
   if (/^(xxl|2xl|2x large|extra extra large)$/.test(normalized)) return 5;
   return null;
 }
-function targetFrameRank(heightCm: number): number {
-  if (heightCm < 150) return 0;
-  if (heightCm < 160) return 1;
-  if (heightCm < 170) return 2;
-  if (heightCm < 180) return 3;
-  if (heightCm < 190) return 4;
-  return 5;
+function targetFrameRank(heightCm: number, inseamCm: number | null = null): number {
+  let rank = heightCm < 150 ? 0
+    : heightCm < 160 ? 1
+    : heightCm < 170 ? 2
+    : heightCm < 180 ? 3
+    : heightCm < 190 ? 4
+    : 5;
+
+  // Height remains the primary sizing signal. Inseam adjusts by at most one
+  // size only for clearly shorter/longer leg proportions. The catalogue does
+  // not contain manufacturer geometry charts, so final fit still needs review.
+  if (inseamCm !== null && heightCm > 0) {
+    const proportion = inseamCm / heightCm;
+    if (proportion < 0.435) rank -= 1;
+    else if (proportion > 0.49) rank += 1;
+  }
+  return Math.max(0, Math.min(5, rank));
 }
 function chooseAxisValues(
   step: BuilderStep,
   product: BuilderProduct,
   prompt: string,
   terms: string[],
+  fit: BikeRiderFit,
 ): Record<string, string> {
   const result: Record<string, string> = {};
-  const height = parseRiderHeightCm(prompt);
+  const height = fit.heightCm;
   for (const axis of builderAxes(step, product)) {
     if (!axis.options.length) continue;
     let chosen = axis.options[0];
     if (step.stepNumber === 1 && /size|frame/i.test(axis.label) && height !== null) {
-      const target = targetFrameRank(height);
+      const target = targetFrameRank(height, fit.inseamCm);
       const ranked = axis.options
         .map((value) => ({ value, rank: frameSizeRank(value) }))
         .filter((entry): entry is { value: string; rank: number } => entry.rank !== null)
@@ -165,10 +163,11 @@ function makeCandidates(
   prompt: string,
   pricePriority: "cheapest" | "most_expensive" | null,
   intent: BikeBuildIntent,
+  fit: BikeRiderFit,
 ): Candidate[] {
   const terms = promptTerms(prompt);
   const intentTerms = bikeIntentSearchTerms(intent);
-  const height = parseRiderHeightCm(prompt);
+  const height = fit.heightCm;
   const products = step.products.filter(
     (product) => product.stock > 0 && Number.isFinite(product.price) && product.price >= 0,
   );
@@ -224,7 +223,7 @@ function makeCandidates(
         if (step.stepNumber === 1 && height !== null) {
           const sizeKey = Object.keys(aOptions).find((key) => /size|frame/i.test(key));
           if (sizeKey) {
-            const target = targetFrameRank(height);
+            const target = targetFrameRank(height, fit.inseamCm);
             const aRank = frameSizeRank(aOptions[sizeKey]);
             const bRank = frameSizeRank(bOptions[sizeKey]);
             if (aRank !== null) aFit += Math.max(0, 10 - Math.abs(aRank - target) * 4);
@@ -292,7 +291,7 @@ function makeCandidates(
         });
       }
     } else {
-      const axisValues = chooseAxisValues(step, product, prompt, terms);
+      const axisValues = chooseAxisValues(step, product, prompt, terms, fit);
       candidates.push({
         stepNumber: step.stepNumber,
         product,
@@ -698,12 +697,14 @@ export function resolveCompatibleBikeBuild(
   budgetCents: number | null,
   pricePriority: "cheapest" | "most_expensive" | null = null,
   intent: BikeBuildIntent = inferBikeIntent(prompt),
+  suppliedFit?: Partial<BikeRiderFit> | null,
 ): {
   selections: ResolvedBikeSelection[];
   totalCents: number;
   compatibility: BikeBuildCompatibility;
 } | null {
   const orderedSteps = [...steps].sort((a, b) => a.stepNumber - b.stepNumber);
+  const fit = resolveBikeRiderFit(prompt, suppliedFit);
   const effectivePricePriority = pricePriority ??
     (intent.pricePreference === "lowest_cost" ? "cheapest" : null);
   let beam: PartialBuild[] = [{
@@ -711,7 +712,7 @@ export function resolveCompatibleBikeBuild(
   }];
 
   for (const step of orderedSteps) {
-    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt, effectivePricePriority, intent);
+    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt, effectivePricePriority, intent, fit);
     if (!candidates.length) return null;
     const expanded: PartialBuild[] = [];
     for (const partial of beam) {

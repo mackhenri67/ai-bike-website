@@ -33,12 +33,12 @@ function explicitStyle(text: string): BikeRidingStyle | null {
   if (hasAny(text, [/\bdownhill\b/, /\bdh\b/])) return "downhill";
   if (hasAny(text, [/\benduro\b/, /\btrail\b/, /\bmountain\b/, /\bmtb\b/, /\bcross[- ]country\b/, /\bxc\b/])) return "mountain";
   if (hasAny(text, [/\bgravel\b/, /\bbikepacking\b/])) return "gravel";
-  if (hasAny(text, [/\bcommut(?:e|er|ing)\b/, /\bcity\b/, /\burban\b/])) return "commuting";
+  if (hasAny(text, [/\bcommut(?:e|er|ing)\b/, /\bcommute to work\b/, /\bdaily ride to work\b/, /\bcity\b/, /\burban\b/])) return "commuting";
   if (hasAny(text, [/\btouring\b/, /\blong[- ]distance\b/])) return "touring";
   if (hasAny(text, [/\bracing\b/, /\brace\b/, /\btime trial\b/, /\btriathlon\b/])) return "racing";
   if (hasAny(text, [/\broad bike\b/, /\broad cycling\b/, /\broad riding\b/])) return "road";
   if (hasAny(text, [/\bfitness\b/, /\bexercise\b/, /\btraining\b/])) return "fitness";
-  if (hasAny(text, [/\bcasual\b/, /\bleisure\b/, /\bweekend ride\b/])) return "casual";
+  if (hasAny(text, [/\bcasual\b/, /\bleisure\b/, /\brecreational?\b/, /\brecreation\b/, /\bweekend ride\b/])) return "casual";
   return null;
 }
 function explicitPriorities(text: string): BikeBuildPriority[] {
@@ -91,6 +91,45 @@ export function extractPromptBudget(prompt: string): number | null {
     }
   }
   return null;
+}
+
+
+export type BikeRiderFit = {
+  heightCm: number | null;
+  inseamCm: number | null;
+};
+
+export function parseRiderHeightCm(prompt: string): number | null {
+  const text = prompt.toLowerCase();
+  const feet = text.match(/\b(\d)\s*(?:'|ft|feet)\s*(?:(\d{1,2})\s*(?:"|in|inches)?)?/);
+  if (feet) {
+    const inches = Number(feet[1]) * 12 + Number(feet[2] ?? 0);
+    if (inches >= 48 && inches <= 84) return inches * 2.54;
+  }
+  const cm = text.match(/\b(\d{3})\s*cm\b/);
+  if (cm && Number(cm[1]) >= 120 && Number(cm[1]) <= 220) return Number(cm[1]);
+  const metres = text.match(/\b(1\.[2-9]\d?)\s*m\b/);
+  if (metres) return Number(metres[1]) * 100;
+  return null;
+}
+
+export function parseRiderInseamCm(prompt: string): number | null {
+  const text = prompt.toLowerCase();
+  const match = text.match(/\b(?:inseam|inside leg|leg length)\s*(?:is|of|:)?\s*(\d{2,3}(?:\.\d+)?)\s*(cm|centimetres?|centimeters?|inches?|inch|in)\b/);
+  if (!match) return null;
+  const value = Number(match[1]);
+  const cm = /^in/.test(match[2]) ? value * 2.54 : value;
+  return Number.isFinite(cm) && cm >= 40 && cm <= 120 ? cm : null;
+}
+
+export function resolveBikeRiderFit(
+  prompt: string,
+  supplied?: Partial<BikeRiderFit> | null,
+): BikeRiderFit {
+  return {
+    heightCm: supplied?.heightCm ?? parseRiderHeightCm(prompt),
+    inseamCm: supplied?.inseamCm ?? parseRiderInseamCm(prompt),
+  };
 }
 
 export function inferBikeIntent(prompt: string, modelIntent?: unknown): BikeBuildIntent {
