@@ -7,6 +7,15 @@ import type {
   ProductReviewPageData,
 } from "@/lib/data/types";
 
+async function productReviewImageUrl(path: string | null | undefined): Promise<string | null> {
+  const admin = getAdminClient();
+  if (!admin || !path) return null;
+  const { data, error } = await admin.storage
+    .from("customer-product-reviews")
+    .createSignedUrl(path, 60 * 60);
+  return error ? null : data.signedUrl;
+}
+
 /**
  * Product reviews are intentionally isolated from custom-build reviews.
  * This query is used only by an individual product detail page.
@@ -27,19 +36,22 @@ export async function getProductReviewPageData(
 
   const { data: publicRows, error: publicError } = await admin
     .from("customer_product_reviews")
-    .select("id,rating,review_text,public_display_name,created_at")
+    .select("id,rating,review_text,image_path,public_display_name,created_at")
     .eq("product_id", productId)
     .eq("status", "approved")
     .order("created_at", { ascending: false })
     ;
 
-  const reviews: CustomerProductReviewSummary[] = (publicError ? [] : publicRows ?? []).map((row) => ({
-    id: row.id,
-    rating: Number(row.rating),
-    review_text: row.review_text,
-    display_name: row.public_display_name,
-    created_at: row.created_at,
-  }));
+  const reviews: CustomerProductReviewSummary[] = await Promise.all(
+    (publicError ? [] : publicRows ?? []).map(async (row) => ({
+      id: row.id,
+      rating: Number(row.rating),
+      review_text: row.review_text,
+      display_name: row.public_display_name,
+      image_url: await productReviewImageUrl(row.image_path),
+      created_at: row.created_at,
+    })),
+  );
   const averageRating = reviews.length
     ? Math.round((reviews.reduce((total, review) => total + review.rating, 0) / reviews.length) * 10) / 10
     : null;
@@ -50,7 +62,7 @@ export async function getProductReviewPageData(
 
   const { data: ownRow } = await admin
     .from("customer_product_reviews")
-    .select("id,order_id,status,rating,review_text,admin_note")
+    .select("id,order_id,status,rating,review_text,image_path,admin_note")
     .eq("product_id", productId)
     .eq("customer_id", customerId)
     .maybeSingle();
@@ -61,6 +73,7 @@ export async function getProductReviewPageData(
     status: ownRow.status as CustomerProductOwnReview["status"],
     rating: Number(ownRow.rating),
     review_text: ownRow.review_text,
+    image_url: await productReviewImageUrl(ownRow.image_path),
     admin_note: ownRow.admin_note,
   } : null;
 
@@ -102,11 +115,11 @@ export async function listCustomerProductReviews(
   if (!admin || !customerId) return new Map();
   const { data, error } = await admin
     .from("customer_product_reviews")
-    .select("id,product_id,order_id,status,rating,review_text,admin_note")
+    .select("id,product_id,order_id,status,rating,review_text,image_path,admin_note")
     .eq("customer_id", customerId);
   if (error || !data) return new Map();
 
-  return new Map(data.map((row) => [
+  const entries = await Promise.all(data.map(async (row) => [
     row.product_id,
     {
       id: row.id,
@@ -114,7 +127,9 @@ export async function listCustomerProductReviews(
       status: row.status as CustomerProductOwnReview["status"],
       rating: Number(row.rating),
       review_text: row.review_text,
+      image_url: await productReviewImageUrl(row.image_path),
       admin_note: row.admin_note,
     },
-  ]));
+  ] as const));
+  return new Map(entries);
 }

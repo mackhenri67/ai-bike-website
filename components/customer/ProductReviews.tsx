@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { submitProductReview } from "@/app/profile/product-review-actions";
 import type { CustomerProductOwnReview, CustomerProductReviewSummary } from "@/lib/data/types";
 import styles from "./ProductReviews.module.css";
+import reviewFormStyles from "./BuildReviewForm.module.css";
 
 function Stars({ rating, label }: { rating: number; label?: string }) {
   return <span className={styles.stars} aria-label={label ?? `${rating} out of 5 stars`}>
@@ -24,6 +25,7 @@ function ReviewForm({ productId, orderId, existingReview }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [photoName, setPhotoName] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,7 +39,10 @@ function ReviewForm({ productId, orderId, existingReview }: {
       const result = await submitProductReview(data);
       if (result.error) setError(result.error);
       else {
-        setSuccess("Your product review has been published. Thank you!");
+        setSuccess("Your review is now live. Thank you for sharing your experience!");
+        formRef.current?.reset();
+        setRating(5);
+        setPhotoName("");
         router.refresh();
       }
     } catch {
@@ -47,34 +52,41 @@ function ReviewForm({ productId, orderId, existingReview }: {
     }
   }
 
-  return <form ref={formRef} className={styles.form} onSubmit={handleSubmit}>
+  return <form ref={formRef} className={reviewFormStyles.form} onSubmit={handleSubmit}>
     <input type="hidden" name="productId" value={productId}/>
     <input type="hidden" name="orderId" value={orderId}/>
-    <h3>{existingReview?.status === "rejected" ? "Update your review" : "Write a product review"}</h3>
-    <p className={styles.formHint}>Only customers with a completed purchase of this product can submit a review.</p>
+    <div className={reviewFormStyles.heading}>
+      <strong>{existingReview?.status === "rejected" ? "Update your product review" : "Review this product"}</strong>
+      <span>Your review and photo will be published as soon as you submit.</span>
+    </div>
     {existingReview?.status === "rejected" && existingReview.admin_note
       ? <p className={styles.adminNote}>Shop note: {existingReview.admin_note}</p>
       : null}
-    <fieldset className={styles.ratingField} disabled={busy}>
+    <fieldset className={reviewFormStyles.ratingField} disabled={busy}>
       <legend>Your rating</legend>
-      <div className={styles.ratingChoices}>
-        {[1,2,3,4,5].map(value=><label key={value} className={rating>=value?styles.ratingActive:styles.ratingChoice}>
+      <div className={reviewFormStyles.stars}>
+        {[1,2,3,4,5].map(value=><label key={value} className={rating>=value?reviewFormStyles.starActive:reviewFormStyles.star}>
           <input type="radio" name="rating" value={value} checked={rating===value} onChange={()=>setRating(value)}/>
-          <span aria-hidden="true">★</span><span className={styles.srOnly}>{value} stars</span>
+          <span aria-hidden="true">★</span><span className={reviewFormStyles.srOnly}>{value} {value===1?"star":"stars"}</span>
         </label>)}
-        <span className={styles.ratingValue}>{rating}/5</span>
+        <span className={reviewFormStyles.ratingValue}>{rating} / 5</span>
       </div>
     </fieldset>
-    <label className={styles.label}>Your review
-      <textarea name="reviewText" minLength={5} maxLength={600} required defaultValue={existingReview?.status==="rejected"?existingReview.review_text:""} placeholder="Share your experience with this product." disabled={busy}/>
+    <label className={reviewFormStyles.label}>Your review
+      <textarea name="reviewText" minLength={5} maxLength={600} required disabled={busy} defaultValue={existingReview?.status==="rejected"?existingReview.review_text:""} placeholder="How was this product?"/>
     </label>
-    <label className={styles.consent}>
+    <label className={reviewFormStyles.upload}>
+      <span className={reviewFormStyles.uploadIcon} aria-hidden="true">＋</span>
+      <span><strong>{photoName||"Attach a photo of this product (optional)"}</strong><small>JPG, PNG or WebP · up to 5 MB</small></span>
+      <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-label="Product review photo" onChange={event=>setPhotoName(event.target.files?.[0]?.name??"")}/>
+    </label>
+    <label className={reviewFormStyles.consent}>
       <input type="checkbox" name="publicConsent" required disabled={busy}/>
-      I agree that my display name, rating, and review will be shown publicly on this product page.
+      I agree that my review, display name, and product photo (if attached) will be displayed publicly on this product page.
     </label>
-    {error?<p className={styles.error} role="alert">{error}</p>:null}
-    {success?<p className={styles.success} role="status">{success}</p>:null}
-    <button className={styles.submit} type="submit" disabled={busy}>{busy?"Submitting…":existingReview?.status==="rejected"?"Update review":"Submit review"}</button>
+    {error?<p className={reviewFormStyles.error} role="alert">{error}</p>:null}
+    {success?<p className={reviewFormStyles.success} role="status">{success}</p>:null}
+    <button className={reviewFormStyles.submit} type="submit" disabled={busy}>{busy?"Publishing…":existingReview?.status==="rejected"?"Publish updated review":"Publish review"}</button>
   </form>;
 }
 
@@ -92,6 +104,7 @@ export function ProductReviewPanel({
       <strong>Your product rating</strong>
       <Stars rating={review.rating}/>
       <p>{review.review_text}</p>
+      {review.image_url ? <img className={styles.reviewPhoto} src={review.image_url} alt="Customer-submitted product photo"/> : null}
     </div>;
   }
   return <ReviewForm

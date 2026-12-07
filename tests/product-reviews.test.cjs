@@ -89,3 +89,30 @@ test('product Rate controls share the custom-build action strip and exact button
   assert.match(css, /\.orderItemReviewRow\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.doesNotMatch(css, /\.orderItemReviewRow\{[^}]*116px/);
 });
+
+
+test('product reviews accept optional photos with the custom-build review form styling', () => {
+  const ui = fs.readFileSync('components/customer/ProductReviews.tsx', 'utf8');
+  const action = fs.readFileSync('app/profile/product-review-actions.ts', 'utf8');
+  const css = fs.readFileSync('components/customer/BuildReviewForm.module.css', 'utf8');
+  assert.match(ui, /reviewFormStyles\.form/);
+  assert.match(ui, /reviewFormStyles\.upload/);
+  assert.match(ui, /name="photo" type="file"/);
+  assert.match(ui, /Attach a photo of this product \(optional\)/);
+  assert.match(action, /customer-product-reviews/);
+  assert.match(action, /5 \* 1024 \* 1024/);
+  assert.match(action, /image_path: uploadedPhotoPath/);
+  assert.match(css, /\.upload\{/);
+});
+
+test('product photos are signed from private storage and shown in submitted reviews', () => {
+  const data = fs.readFileSync('lib/data/customer/product-reviews.ts', 'utf8');
+  const ui = fs.readFileSync('components/customer/ProductReviews.tsx', 'utf8');
+  const migration = fs.readFileSync('supabase/migrations/0043_customer_product_review_photos.sql', 'utf8');
+  assert.match(data, /createSignedUrl\(path, 60 \* 60\)/);
+  assert.match(data, /image_url: await productReviewImageUrl/);
+  assert.match(ui, /review\.image_url/);
+  assert.match(ui, /review\.image_url \? <img/);
+  assert.match(migration, /add column if not exists image_path text/);
+  assert.match(migration, /customer-product-reviews/);
+});

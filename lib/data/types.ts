@@ -112,6 +112,7 @@ export type CustomerProductReviewSummary = {
   rating: number;
   review_text: string;
   display_name: string;
+  image_url: string | null;
   created_at: string;
 };
 export type CustomerProductOwnReview = {
@@ -120,6 +121,7 @@ export type CustomerProductOwnReview = {
   status: "approved" | "rejected";
   rating: number;
   review_text: string;
+  image_url: string | null;
   admin_note: string | null;
 };
 export type ProductReviewPageData = {
