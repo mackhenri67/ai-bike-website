@@ -175,7 +175,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             {items.length?items.map((item,index)=><div key={item.id} className={styles.orderItemReviewRow}>
               <OrderItemPreview item={item} orderNumber={index===0?order.order_number:undefined} orderDate={index===0?date(order.created_at):undefined}/>
               {order.status==="completed" && !order.custom_build_id && item.product_id && expandedProductReviews.has(item.id) ? (
-                <div id={"product-review-" + item.id} className={styles.orderProductReview} data-stop-order-navigation>
+                <div id={"product-review-" + item.id} className={styles.orderBuildReview} data-stop-order-navigation>
                   <ProductReviewPanel
                     productId={item.product_id}
                     orderId={order.id}

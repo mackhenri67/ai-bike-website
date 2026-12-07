@@ -116,3 +116,14 @@ test('product photos are signed from private storage and shown in submitted revi
   assert.match(migration, /add column if not exists image_path text/);
   assert.match(migration, /customer-product-reviews/);
 });
+
+
+test('My Orders product review uses the custom-build review wrapper with no extra outer card', () => {
+  const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  const css = fs.readFileSync('components/customer/AccountPanel.module.css', 'utf8');
+  assert.match(panel, /className=\{styles\.orderBuildReview\} data-stop-order-navigation/);
+  assert.doesNotMatch(panel, /orderProductReview/);
+  assert.doesNotMatch(css, /\.orderProductReview\{/);
+  assert.match(css, /\.orderBuildReview\{/);
+  assert.match(css, /\.orderBuildReview :global\(form\)/);
+});

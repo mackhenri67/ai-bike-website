@@ -659,10 +659,7 @@
 
 /* Product ratings are attached to each completed catalogue item in My Orders. */
 .orderItemReviewRow{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:8px;min-width:0}
-.orderProductReview{grid-column:1/-1;min-width:0;padding:12px;border:1px solid #e7e9ed;border-radius:10px;background:#fafbfc}
-.orderProductReview :global(form){margin:0}
-.orderProductReview :global(.ownReview){margin:0}
-@media(max-width:650px){.orderItemReviewRow{grid-template-columns:minmax(0,1fr);gap:8px}.orderProductReview{padding:9px}}
+@media(max-width:650px){.orderItemReviewRow{grid-template-columns:minmax(0,1fr);gap:8px}}
 
 /* Order item previews now show the order reference and date instead of a product-detail link. */
 .orderItemPreview{cursor:default}
