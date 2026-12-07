@@ -213,7 +213,6 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
                 },
                 priorities: {
                   type: "array",
-                  maxItems: 5,
                   items: {
                     type: "string",
                     enum: ["comfort", "performance", "durability", "lightweight", "versatility", "style", "wet_weather", "low_maintenance", "value"],
@@ -260,7 +259,30 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       return reply({ error: "The AI request exceeds the provider's size limit. Please shorten your request or use the manual builder.", code: "AI_REQUEST_TOO_LARGE" }, 503);
     }
     if (!response.ok) {
-      // Do not expose upstream bodies or keys to customers/logs.
+      // Log only structured provider error metadata, never the full response,
+      // request prompt, or authorization header.
+      let providerCode: string | undefined;
+      let providerType: string | undefined;
+      let providerMessage: string | undefined;
+      try {
+        const providerBody: unknown = await response.json();
+        const providerError = isRecord(providerBody) && isRecord(providerBody.error)
+          ? providerBody.error
+          : null;
+        if (providerError) {
+          if (typeof providerError.code === "string") providerCode = providerError.code.slice(0, 100);
+          if (typeof providerError.type === "string") providerType = providerError.type.slice(0, 100);
+          if (typeof providerError.message === "string") providerMessage = providerError.message.slice(0, 500);
+        }
+      } catch {
+        // Ignore non-JSON provider error bodies.
+      }
+      console.error("[bike-recommendation] Provider rejected request", {
+        status: response.status,
+        code: providerCode,
+        type: providerType,
+        message: providerMessage,
+      });
       throw Object.assign(new Error("Groq request failed"), { status: response.status });
     }
     const result: unknown = await response.json();
@@ -364,6 +386,8 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     }
 
     const intent = inferBikeIntent(prompt, recommendation.intent);
+    // Enforce the priority limit locally; Groq strict schemas reject maxItems.
+    intent.priorities = intent.priorities.slice(0, 5);
     // First try a complete build at or below the customer's preferred budget.
     // If the budget is too low, retry without the hard price cutoff so the AI
     // can still return the closest complete, compatible in-stock build.

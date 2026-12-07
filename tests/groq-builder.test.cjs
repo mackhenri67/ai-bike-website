@@ -70,6 +70,9 @@ test('Groq request uses strict schema and database prices', async () => {
     assert.equal(params.model, 'openai/gpt-oss-20b');
     assert.equal(params.response_format.json_schema.strict, true);
     assert.ok(params.response_format.json_schema.schema.required.includes('intent'));
+    const strictSchema = JSON.stringify(params.response_format.json_schema.schema);
+    assert.ok(!strictSchema.includes('"maxItems"'), 'Strict Groq schema must not contain unsupported maxItems constraints');
+    assert.ok(strictSchema.includes('"additionalProperties":false'));
     assert.equal(params.reasoning_effort, 'low');
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(JSON.parse(params.messages[1].content).catalogue[0].products[0].id, 'frame');
