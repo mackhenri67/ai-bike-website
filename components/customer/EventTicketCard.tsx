@@ -11,8 +11,7 @@ export default function EventTicketCard({ registration: reg }: { registration: E
   const completed = reg.attendance_status === "completed";
   const status = cancelled ? "Cancelled" : completed ? "Completed" : paid ? "Confirmed" : reg.payment_status === "rejected" ? "Payment rejected" : reg.proof_screenshot_url ? "Awaiting review" : "Awaiting payment";
   // QR scanners open this URL; the server verifies the administrator session before completing a ticket.
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://lnr-cycle-center.vercel.app").replace(/\/+$/, "");
-  const qrPayload = `${siteUrl}/admin/event-check-in/${encodeURIComponent(reg.registration_code)}`;
+  const qrPayload = `https://lnr-cycle-center.vercel.app/admin/event-check-in/${encodeURIComponent(reg.registration_code)}`;
   const qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=288x288&margin=8&format=png&data=" + encodeURIComponent(qrPayload);
 
   return (
