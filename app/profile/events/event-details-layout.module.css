@@ -52,10 +52,10 @@
 .eventFact:last-child{padding-right:0}
 .factLabel{display:block;margin-bottom:5px;color:#8a9286;font-size:8px;font-weight:800;letter-spacing:.07em}
 .eventFact strong{display:block;color:#303a30;font-size:11px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
-.eventDescription{display:grid;grid-template-columns:minmax(145px,.42fr) minmax(0,1.58fr);gap:16px;padding:18px 22px 20px}
+.eventDescription{display:block;padding:18px 22px 20px}
 .descriptionHeading .eyebrow{margin-bottom:4px}
 .descriptionHeading h3{margin:0;color:#303a30;font-size:12px;font-weight:750}
-.description{margin:0;color:#596456;font-size:11px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.description{margin:9px 0 0;color:#596456;font-size:11px;line-height:1.7;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 .muted,.emptyAnnouncements{margin:0;color:#778174;font-size:11px;line-height:1.65}
 .eventExtraFacts{display:flex;flex-wrap:wrap;gap:16px 34px;margin:12px 0 0}
 .detail{min-width:0}
@@ -103,7 +103,7 @@
 .announcement p{margin:6px 0 0;color:#4c5547;font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .reminderNote{margin:12px 0 0;color:#7b806e;font-size:10px;line-height:1.55}
 .ticketHint{color:#7b8577;font-size:9px;line-height:1.5;text-align:right}
-.ticketWrap{width:min(780px,100%);max-width:100%}
+.ticketWrap{width:100%;max-width:612px;margin:0 auto}
 .ticketWrap :global(.ticket){width:100%;box-shadow:0 4px 16px rgba(20,30,20,.06)}
 .errorState{padding:26px 4px;color:#293429}
 .errorState h1{margin:0 0 8px;font-size:19px}
@@ -111,7 +111,6 @@
 .bottomActions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;padding-top:1px}
 @media(max-width:900px){
   .contentGrid{grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr)}
-  .eventDescription{grid-template-columns:minmax(120px,.35fr) minmax(0,1.65fr)}
   .panel,.paymentPanel,.nextStepPanel{padding:19px}
 }
 @media(max-width:760px){
@@ -128,7 +127,7 @@
   .eventBanner h2{font-size:25px}
   .eventFacts{grid-template-columns:minmax(0,1fr);gap:11px;padding:14px 17px}
   .eventFact,.eventFact:first-child,.eventFact:last-child{padding:0;border:0}
-  .eventDescription{grid-template-columns:minmax(0,1fr);gap:8px;padding:15px 17px 17px}
+  .eventDescription{padding:15px 17px 17px}
   .eventExtraFacts{gap:13px 22px}
   .contentGrid{gap:12px}
   .panel,.paymentPanel,.nextStepPanel{padding:16px;border-radius:9px}

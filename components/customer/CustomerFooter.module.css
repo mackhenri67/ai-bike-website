@@ -1,5 +1,38 @@
-/* Footer scale and spacing follow the supplied prototype. */
-.footer{width:100%;background:#111111;color:#e5e7eb}.container{max-width:1440px;min-height:430px;margin:0 auto;padding:80px clamp(32px,7.4vw,106px) 36px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:64px;align-items:start}.column{display:flex;flex-direction:column;align-items:flex-start;gap:14px;font-family:var(--font-condensed),"Arial Narrow",sans-serif}.column.navigation{display:flex;flex-direction:column;align-items:flex-start;gap:18px}.primaryLinks{display:grid;grid-template-columns:max-content max-content max-content;grid-template-areas:"home products ." "events about bike";column-gap:32px;row-gap:12px}.primaryLinks .link{font-weight:600}.primaryLinks .link:nth-child(1){grid-area:home}.primaryLinks .link:nth-child(2){grid-area:products}.primaryLinks .link:nth-child(3){grid-area:about}.primaryLinks .link:nth-child(4){grid-area:events}.primaryLinks .link:nth-child(5){grid-area:bike}.legalLinks{display:grid;grid-template-columns:max-content max-content;column-gap:32px;row-gap:12px}.link{color:#d1d5db;font-size:18px;line-height:1.4;transition:color .15s}.link:hover,.email:hover{color:#f2c300}.separator{grid-column:1/-1;width:100%;height:0;margin:10px 0 0;border:0}.brand{display:flex;flex-direction:column;align-items:center;align-self:end;gap:28px}.logo{width:90px;height:128px;object-fit:contain}.copyright{font-family:var(--font-condensed),"Arial Narrow",sans-serif;font-size:16px;line-height:1.5;color:#9ca3af;white-space:nowrap;margin:0}.column:last-child{justify-self:end}.follow{font-size:22px;line-height:1.3;font-weight:600;color:#f3f4f6;margin:0}.socialLink{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#050505;color:#fff}.socialLink svg{width:25px;height:25px}.socialLink:hover{background:#f2c300;color:#050505}.emailLabel{font-size:18px;color:#9ca3af;margin:0}.email{display:inline-flex;align-items:center;gap:8px;color:#f3f4f6;font-size:18px;overflow-wrap:anywhere}.email svg{flex-shrink:0}
-@media(max-width:900px){.container{padding:60px 32px 32px;min-height:360px;gap:32px}.primaryLinks,.legalLinks{column-gap:20px}.link,.email,.emailLabel{font-size:16px}.follow{font-size:20px}.logo{width:76px;height:108px}.copyright{font-size:14px}}
-@media(max-width:700px){.container{grid-template-columns:1fr 1fr;gap:36px;min-height:0;padding:48px 28px 30px}.brand{grid-column:1/-1;grid-row:2;justify-self:center}.column:last-child{justify-self:end}}
-@media(max-width:460px){.container{grid-template-columns:1fr;justify-items:center;gap:34px;padding:40px 20px 28px}.column{align-items:center;text-align:center}.column:last-child{justify-self:center}.brand{grid-column:auto;grid-row:auto;order:3}.navigation{align-items:center}.primaryLinks{grid-template-columns:max-content max-content max-content;grid-template-areas:"home products ." "events about bike";justify-content:center}.legalLinks{grid-template-columns:max-content max-content;justify-content:center}.copyright{white-space:normal;text-align:center}}
+.footer{width:100%;background:#111;color:#e5e7eb}
+.container{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:48px;width:min(1440px,100%);min-height:250px;margin:0 auto;padding:42px clamp(28px,6vw,88px) 34px}
+.brand{display:flex;flex-direction:column;align-items:flex-start;justify-self:start;gap:10px;min-width:0}
+.logo{display:block;width:76px;height:88px;object-fit:contain;object-position:left center}
+.copyright{margin:0;color:#9ca3af;font-family:var(--font-condensed),"Arial Narrow",sans-serif;font-size:14px;line-height:1.5}
+.column{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:13px;font-family:var(--font-condensed),"Arial Narrow",sans-serif}
+.navigation{justify-self:center;width:100%;max-width:360px}
+.columnTitle{margin:0;color:#facc15;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.primaryLinks{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:9px 26px}
+.link{color:#e5e7eb;font-size:16px;line-height:1.4;text-decoration:none;transition:color .15s ease}
+.link:hover,.legalLink:hover,.email:hover{color:#facc15}
+.legalLinks{display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:11px;border-top:1px solid #343434}
+.legalLink{color:#9ca3af;font-size:12px;line-height:1.4;text-decoration:none;transition:color .15s ease}
+.contact{justify-self:end;width:100%;max-width:245px}
+.follow{margin:0;color:#f3f4f6;font-size:20px;font-weight:650;line-height:1.3}
+.socialLink{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:50%;background:#050505;color:#fff;transition:background .15s ease,color .15s ease}
+.socialLink svg{width:23px;height:23px}
+.socialLink:hover{background:#facc15;color:#050505}
+.emailGroup{display:flex;flex-direction:column;gap:5px;margin-top:5px}
+.emailLabel{margin:0;color:#9ca3af;font-size:13px}
+.email{display:inline-flex;max-width:100%;align-items:center;gap:8px;color:#f3f4f6;font-size:15px;line-height:1.45;text-decoration:none;overflow-wrap:anywhere;transition:color .15s ease}
+.email svg{flex:0 0 auto}
+@media(max-width:760px){
+  .container{grid-template-columns:minmax(0,1fr);justify-items:center;gap:30px;min-height:0;padding:38px 24px 30px}
+  .brand{grid-row:1;align-items:center;justify-self:center;text-align:center}
+  .logo{width:68px;height:78px;object-position:center}
+  .navigation{grid-row:2;align-items:center;max-width:440px;text-align:center}
+  .primaryLinks{justify-content:center;column-gap:22px;row-gap:10px}
+  .legalLinks{justify-content:center}
+  .contact{grid-row:3;align-items:center;justify-self:center;text-align:center}
+  .emailGroup{align-items:center}
+}
+@media(max-width:380px){
+  .container{gap:25px;padding:34px 18px 26px}
+  .primaryLinks{grid-template-columns:repeat(2,minmax(0,max-content));column-gap:18px}
+  .link{font-size:15px}
+  .email{font-size:13px}
+}
