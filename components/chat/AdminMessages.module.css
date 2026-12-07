@@ -74,3 +74,10 @@
  .heading{align-items:flex-start;flex-direction:column}
  .awayTimes{grid-template-columns:1fr;gap:0}
 }
+
+
+/* Distinguish private customer chats from public event discussions. */
+.viewTabs{display:flex;gap:8px;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid #e7ebe3}
+.viewTab,.viewTabActive{min-height:37px;padding:8px 14px;border:1px solid #e1e6dd;border-radius:8px;background:#fff;color:#65705e;font-size:12px;font-weight:650;cursor:pointer}
+.viewTab:hover{background:#fafbf7}
+.viewTabActive{border-color:#d9c36c;background:#fff8df;color:#5c4c18}

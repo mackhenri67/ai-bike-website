@@ -6,6 +6,7 @@ import { getPublishedEventBySlug } from "@/lib/data/customer/events";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import { isEventRegistrationOpen } from "@/lib/event-registration-window";
+import EventQuestions from "@/components/customer/EventQuestions";
 import styles from "./detail.module.css";
 
 export const dynamic = "force-dynamic";
@@ -97,6 +98,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
             </div>
           </div>
         </article>
+        <EventQuestions eventId={event.id} eventSlug={event.slug} signedIn={Boolean(user)} />
       </div>
     </main>
     <CustomerFooter />

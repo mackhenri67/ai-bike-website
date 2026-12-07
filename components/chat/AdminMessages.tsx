@@ -5,6 +5,7 @@ import type { ChatAwaySettings } from "@/lib/data/admin/chat-away";
 import { saveChatAwaySettings } from "@/app/admin/(shell)/messages/away-message-actions";
 import ChatThread from "./ChatThread";
 import ChatIcon from "./ChatIcon";
+import AdminEventQA from "./AdminEventQA";
 import { Trash2Icon as TrashIcon } from "@/components/admin/icons";
 import { chatFetch, useChatThread } from "./useChatThread";
 import styles from "./AdminMessages.module.css";
@@ -28,6 +29,7 @@ export default function AdminMessages({
   initialAwaySettings: ChatAwaySettings;
   awaySettingsError: string | null;
 }) {
+  const [view, setView] = useState<"inbox" | "event-qa">("inbox");
   const [search, setSearch] = useState("");
   const [awayEnabled, setAwayEnabled] = useState(initialAwaySettings.enabled);
   const [awaySavedEnabled, setAwaySavedEnabled] = useState(initialAwaySettings.enabled);
@@ -115,7 +117,7 @@ export default function AdminMessages({
     <div className={styles.heading}>
       <div>
         <h1 className={styles.title}>Messages</h1>
-        <p className={styles.subtitle}>Read customer questions and reply as LNR Cycle Center.</p>
+        <p className={styles.subtitle}>Manage private customer conversations and public event discussions.</p>
       </div>
       <button
         type="button"
@@ -128,6 +130,11 @@ export default function AdminMessages({
         <span className={`${styles.awayStatus} ${awaySavedEnabled ? styles.awayStatusOn : ""}`}>{awaySavedEnabled ? "On" : "Off"}</span>
       </button>
     </div>
+    <div className={styles.viewTabs} role="tablist" aria-label="Message workspace">
+      <button type="button" role="tab" aria-selected={view === "inbox"} className={view === "inbox" ? styles.viewTabActive : styles.viewTab} onClick={() => setView("inbox")}>Private Messages</button>
+      <button type="button" role="tab" aria-selected={view === "event-qa"} className={view === "event-qa" ? styles.viewTabActive : styles.viewTab} onClick={() => setView("event-qa")}>Event Q&amp;A</button>
+    </div>
+    {view === "inbox" ? <>
     {notice?<p role="status">{notice}</p>:null}
     {error ? <p className={styles.error} role="status">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></p> : null}
     <div className={`${styles.inbox} ${selected ? styles.selected : ""}`}>
@@ -153,6 +160,7 @@ export default function AdminMessages({
     {deleteError?<p role="alert" className={styles.error}>{deleteError}</p>:null}
     <div className={styles.confirmActions}><button type="button" autoFocus disabled={deletingBusy} onClick={()=>setDeleting(null)}>Keep conversation</button><button type="button" disabled={deletingBusy} className={styles.deleteButton} onClick={()=>void removeConversation()}>{deletingBusy?"Deleting…":"Delete conversation"}</button></div>
    </dialog>:null}
+    </> : <AdminEventQA />}
     <dialog
       ref={awayDialog}
       className={styles.awayDialog}
