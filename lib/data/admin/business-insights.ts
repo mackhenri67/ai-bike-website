@@ -16,6 +16,7 @@ export type BusinessInsightsData = {
   events: EventInsight[];
   eventComparison: { currentRegistrations: number; previousRegistrations: number; currentRevenue: number; previousRevenue: number };
   upcomingEvents: { id: string; title: string; capacity: number; slotsBooked: number; eventDate: string }[];
+  pendingEventQuestions: number | null;
   recommendations: BusinessRecommendation[];
   error: string | null;
 };
@@ -43,7 +44,7 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     salesPerformance: { current: { ...emptySales }, previous: { ...emptySales } },
     events: [],
     eventComparison: { currentRegistrations: 0, previousRegistrations: 0, currentRevenue: 0, previousRevenue: 0 },
-    upcomingEvents: [], recommendations: [], error: null,
+    upcomingEvents: [], pendingEventQuestions: null, recommendations: [], error: null,
   };
   if (!admin) return { ...empty, error: "Business insights are unavailable because the admin database connection is not configured." };
 
@@ -54,11 +55,15 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     const previousSince = new Date(since);
     previousSince.setUTCDate(previousSince.getUTCDate() - 30);
     const now = nowDate.toISOString();
-    const [productsResult, itemsResult, registrationsResult, upcomingResult] = await Promise.all([
+    const [productsResult, itemsResult, registrationsResult, upcomingResult, eventQuestionsResult, adminAnswersResult] = await Promise.all([
       admin.from("products").select("id,name,stock,status,product_variants(stock,available,retired)").neq("status", "archived"),
       admin.from("orders").select("id,created_at,subtotal,discount,custom_build_id,labor_cost,order_items(product_id,product_name,quantity,line_total)").gte("created_at", previousSince.toISOString()).neq("status", "cancelled"),
       admin.from("event_registrations").select("created_at,event_id,category,amount_paid,event:events(title)").gte("created_at", previousSince.toISOString()).eq("payment_status", "paid").eq("status", "registered"),
       admin.from("events").select("id,title,capacity,slots_booked,event_date").eq("status", "published").gte("event_date", now).order("event_date", { ascending: true }).limit(6),
+      // Optional Q&A tables may not exist yet on older deployments. Keep this
+      // operational signal independent so the rest of Business Insights still loads.
+      admin.from("event_questions").select("id", { count: "exact", head: true }),
+      admin.from("event_question_answers").select("question_id").eq("author_role", "admin"),
     ]);
     const failure = productsResult.error ?? itemsResult.error ?? registrationsResult.error ?? upcomingResult.error;
     if (failure) return { ...empty, error: "Some business insights could not be loaded. Please try again later." };
@@ -139,6 +144,14 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     const upcomingEvents = ((upcomingResult.data ?? []) as { id: string; title: string; capacity: number; slots_booked: number; event_date: string }[]).map((event) => ({
       id: event.id, title: event.title, capacity: Number(event.capacity ?? 0), slotsBooked: Number(event.slots_booked ?? 0), eventDate: event.event_date,
     }));
+    const pendingEventQuestions = eventQuestionsResult.error || adminAnswersResult.error
+      ? null
+      : Math.max(
+          0,
+          (eventQuestionsResult.count ?? 0) -
+            new Set((adminAnswersResult.data ?? []).map((answer) => answer.question_id)).size,
+        );
+
     const eventComparison = {
       currentRegistrations: registrationRows.length,
       previousRegistrations: previousRegistrationRows.length,
@@ -193,7 +206,7 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     return {
       products: topProducts, slowMoving,
       inventory: { warningStock: warningStockProducts.length, lowStock: lowStockProducts.length, outOfStock: outOfStockProducts.length, fastSellingLowStock, replenishment },
-      salesPerformance, events, eventComparison, upcomingEvents,
+      salesPerformance, events, eventComparison, upcomingEvents, pendingEventQuestions,
       recommendations: recommendations.slice(0, 6), error: null,
     };
   } catch {

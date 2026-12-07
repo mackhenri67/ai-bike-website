@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { ChatConversation, ChatInbox } from "@/lib/chat/types";
 import type { ChatAwaySettings } from "@/lib/data/admin/chat-away";
@@ -29,7 +30,9 @@ export default function AdminMessages({
   initialAwaySettings: ChatAwaySettings;
   awaySettingsError: string | null;
 }) {
-  const [view, setView] = useState<"inbox" | "event-qa">("inbox");
+  const searchParams = useSearchParams();
+  const requestedView = searchParams.get("view");
+  const [view, setView] = useState<"inbox" | "event-qa">(requestedView === "event-qa" ? "event-qa" : "inbox");
   const [search, setSearch] = useState("");
   const [awayEnabled, setAwayEnabled] = useState(initialAwaySettings.enabled);
   const [awaySavedEnabled, setAwaySavedEnabled] = useState(initialAwaySettings.enabled);
@@ -41,6 +44,9 @@ export default function AdminMessages({
   useEffect(() => {
     if (awayState.saved && typeof awayState.enabled === "boolean") setAwaySavedEnabled(awayState.enabled);
   }, [awayState.saved, awayState.enabled]);
+  useEffect(() => {
+    if (requestedView === "event-qa") setView("event-qa");
+  }, [requestedView]);
   const [query, setQuery] = useState("");
   const [inbox, setInbox] = useState<ChatInbox & { query: string }>({ conversations: [], has_more: false, unread_count: 0, query: "" });
   const [selected, setSelected] = useState<ChatConversation | null>(null);

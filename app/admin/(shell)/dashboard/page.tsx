@@ -192,8 +192,6 @@ export default async function AdminDashboardPage() {
         comparisonError={revenueComparisons.error}
       />
 
-      <BusinessRecommendations data={businessInsights} />
-
       <BusinessInsights data={businessInsights} />
 
       <section className={styles.operationsSection} aria-label="Operational overview">
@@ -202,7 +200,7 @@ export default async function AdminDashboardPage() {
             <p className={styles.eyebrow}>KEEP THINGS MOVING</p>
             <h2 className={styles.sectionHeading}>Operations</h2>
             <p className={styles.sectionDescription}>
-              Outstanding follow-ups and upcoming event capacity.
+              Payment reviews, public event questions, drafts, and upcoming capacity.
             </p>
           </div>
         </div>
@@ -237,6 +235,15 @@ export default async function AdminDashboardPage() {
               </li>
               <li className={styles.attentionItem}>
                 <span className={styles.attentionCopy}>
+                  <strong>Event questions</strong>
+                  <small>Customer questions awaiting an LNR reply</small>
+                </span>
+                <Link href="/admin/messages?view=event-qa" className={`${styles.attentionCount} ${(businessInsights.pendingEventQuestions ?? 0) > 0 ? styles.attentionWarning : styles.attentionClear}`}>
+                  {businessInsights.pendingEventQuestions ?? "—"} <span>{businessInsights.pendingEventQuestions === 1 ? "question" : "questions"}</span>
+                </Link>
+              </li>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}>
                   <strong>Draft events</strong>
                   <small>Events not yet published to customers</small>
                 </span>
@@ -250,6 +257,8 @@ export default async function AdminDashboardPage() {
           <UpcomingEventCapacity data={businessInsights} />
         </div>
       </section>
+
+      <BusinessRecommendations data={businessInsights} />
     </section>
   );
 }

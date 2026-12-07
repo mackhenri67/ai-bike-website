@@ -92,3 +92,19 @@ test("admin answers to public event questions notify only the original asker", a
   assert.match(adminNotification, /event_question_answered/);
   assert.match(adminNotification, /#event-questions/);
 });
+
+
+test("admin dashboard surfaces unanswered community questions and deep-links to Event Q&A", async () => {
+  const insights = await source("lib/data/admin/business-insights.ts");
+  const dashboard = await source("app/admin/(shell)/dashboard/page.tsx");
+  const messages = await source("components/chat/AdminMessages.tsx");
+
+  assert.match(insights, /from\("event_questions"\)/);
+  assert.match(insights, /from\("event_question_answers"\)/);
+  assert.match(insights, /author_role", "admin"/);
+  assert.match(insights, /pendingEventQuestions/);
+  assert.match(dashboard, /Customer questions awaiting an LNR reply/);
+  assert.match(dashboard, /admin\/messages\?view=event-qa/);
+  assert.match(messages, /useSearchParams/);
+  assert.match(messages, /requestedView === "event-qa"/);
+});
