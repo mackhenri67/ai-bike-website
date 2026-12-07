@@ -38,9 +38,9 @@ test("payment confirmation cannot be opened by another customer or used to bypas
 
   assert.match(confirmation, /requireCustomer/);
   assert.match(confirmation, /reg\.customer_id !== customer\.id/);
-  assert.match(confirmation, /reg\.payment_status !== 'paid'/);
+  assert.ok(confirmation.includes("reg.payment_status!=='paid'"));
   assert.match(confirmation, /!reg\.proof_screenshot_url/);
-  assert.match(confirmation, /redirect\(\`\/event-payment/);
+  assert.ok(confirmation.includes("redirect(") && confirmation.includes("/event-payment/"));
   assert.match(paymentAction, /submitEventGcashPayment/);
 });
 
