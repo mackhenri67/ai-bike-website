@@ -1,10 +1,12 @@
 import { compactAiCatalogue } from "@/lib/ai-catalogue";
-import { describeBikeIntent, extractPromptBudget, inferBikeIntent } from "@/lib/bike-intent";
+import { recommendBikeAccessories } from "@/lib/bike-accessories";
+import { describeBikeIntent, extractPromptBudget, inferBikeIntent, resolveBikeRiderFit, type BikeRiderFit } from "@/lib/bike-intent";
 import { resolveCompatibleBikeBuild, type PreferredBikeSelection } from "@/lib/bike-compatibility";
 import { withAiDeadline, AiDeadlineError } from "@/lib/ai-request-deadline";
 import { NextResponse } from "next/server";
 import {
   getBikeBuilderSteps,
+  getBikeAccessoryProducts,
   type BuilderStep,
 } from "@/lib/data/customer/bike-builder";
 import { getUser } from "@/lib/supabase/server";
@@ -109,6 +111,33 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     }
     const budgetCents = budget === null ? null : Math.round(budget * 100);
 
+    if (body.riderFit !== undefined && body.riderFit !== null && !isRecord(body.riderFit)) {
+      return reply({ error: "Rider fit measurements must be sent as an object." }, 400);
+    }
+    const suppliedFit = (isRecord(body.riderFit) ? body.riderFit : {}) as Record<string, unknown>;
+    const readMeasurement = (
+      field: "heightCm" | "inseamCm",
+      minimum: number,
+      maximum: number,
+    ): number | null | "invalid" => {
+      const value = suppliedFit[field];
+      if (value === undefined || value === null || value === "") return null;
+      if (typeof value !== "number" || !Number.isFinite(value) || value < minimum || value > maximum) {
+        return "invalid";
+      }
+      return value;
+    };
+    const heightCm = readMeasurement("heightCm", 120, 220);
+    const inseamCm = readMeasurement("inseamCm", 40, 120);
+    if (heightCm === "invalid") {
+      return reply({ error: "Rider height must be between 120 and 220 cm." }, 400);
+    }
+    if (inseamCm === "invalid") {
+      return reply({ error: "Rider inseam must be between 40 and 120 cm." }, 400);
+    }
+    const riderFitInput: Partial<BikeRiderFit> = { heightCm, inseamCm };
+    const riderFit = resolveBikeRiderFit(prompt, riderFitInput);
+
     const apiKey = process.env.GROQ_API_KEY?.trim();
     if (!apiKey) {
       return reply({
@@ -192,7 +221,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         "Do not calculate, estimate, or mention a build total or any total price in your explanation. The server calculates the displayed total from the final selected catalogue items.",
         "The server has confirmed that every required category has in-stock products. Always return one closest available product for every step, even if the catalogue can only provide an approximate fit.",
       ].join("\n") },
-          { role: "user", content: JSON.stringify({ riderRequest: prompt, budgetPHP: budget, currency: "PHP", catalogue }) },
+          { role: "user", content: JSON.stringify({ riderRequest: prompt, riderProfile: riderFit, budgetPHP: budget, currency: "PHP", catalogue }) },
         ],
         response_format: {
           type: "json_schema",
@@ -399,6 +428,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       budgetCents,
       pricePriority,
       intent,
+      riderFit,
     );
     const budgetFallbackApplied = budgetCents !== null &&
       (!resolved || resolved.compatibility.status === "best_match");
@@ -410,6 +440,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         null,
         "cheapest",
         intent,
+        riderFit,
       );
     }
     if (!resolved) {
@@ -420,6 +451,31 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     const budgetExceeded = budgetCents !== null && resolved.totalCents > budgetCents;
     const budgetOverageCents = budgetExceeded ? resolved.totalCents - budgetCents! : 0;
 
+    const frameSelection = resolved.selections.find((selection) => selection.stepNumber === 1);
+    const frameSizeEntry = Object.entries(frameSelection?.axisValues ?? {})
+      .find(([label]) => /size|frame/i.test(label));
+    const frameSize = frameSizeEntry?.[1] ?? null;
+    const fitReview = riderFit.heightCm !== null || riderFit.inseamCm !== null
+      ? {
+          heightCm: riderFit.heightCm,
+          inseamCm: riderFit.inseamCm,
+          frameSize,
+          notice: riderFit.heightCm !== null && riderFit.inseamCm !== null
+            ? "Height set the starting frame size and inseam was used as a proportional fit check. Frame geometry varies by model, so ask LNR to confirm reach and standover before assembly."
+            : riderFit.heightCm !== null
+              ? "Height set the starting frame size. An inseam measurement can further refine the starting suggestion; LNR should confirm the final fit against the selected frame geometry."
+              : "Your inseam is recorded, but height is also needed for a reliable starting size. Ask LNR to confirm frame sizing and standover before assembly.",
+        }
+      : null;
+
+    const accessoryCatalogue = await getBikeAccessoryProducts();
+    signal.throwIfAborted();
+    const accessories = recommendBikeAccessories(
+      accessoryCatalogue.data ?? [],
+      intent,
+      prompt,
+    );
+
     return reply({
       selections: resolved.selections,
       // Never display the model's free-form cost claims. The summary is
@@ -427,6 +483,8 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       // the final server-selected catalogue records below.
       explanation: describeBikeIntent(intent, budgetFallbackApplied),
       intent,
+      fitReview,
+      accessories,
       totalCents: resolved.totalCents,
       total: resolved.totalCents / 100,
       currency: "PHP",
