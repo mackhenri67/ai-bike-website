@@ -21,25 +21,37 @@ const builderOptions = compile('lib/builder-options.ts', {
   '@/lib/product-options': productOptions
 });
 const bikeIntent = compile('lib/bike-intent.ts');
+const bikeAccessories = compile('lib/bike-accessories.ts', {
+  '@/lib/bike-intent': bikeIntent
+});
 const bikeCompatibility = compile('lib/bike-compatibility.ts', {
   '@/lib/product-options': productOptions,
   '@/lib/builder-options': builderOptions,
   '@/lib/bike-intent': bikeIntent
 });
-function route({ user = async () => ({ id: 'test' }), catalogue, generate } = {}) {
+function route({ user = async () => ({ id: 'test' }), catalogue, accessories, generate } = {}) {
   let calls = 0;
   const steps = [{ stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'frame', name: 'Frame', stock: 1, price: 500, variants: [] }] }];
+  const accessoryProducts = accessories ?? [
+    { id: 'helmet-city', name: 'City Commuter Helmet', slug: 'city-commuter-helmet', description: 'Comfortable helmet for daily city cycling', specs: [], price: 1200, stock: 5, image: null },
+    { id: 'lock-flex', name: 'Surelock Cable Lock', slug: 'surelock-cable-lock', description: 'Combination cable lock for bicycle security', specs: [], price: 500, stock: 6, image: null },
+    { id: 'light-set', name: 'Front and Rear Bike Lights', slug: 'front-rear-bike-lights', description: 'LED lights for commuting and low-light riding', specs: [], price: 900, stock: 4, image: null }
+  ];
   return compile('app/api/bike-recommendation/route.ts', {
     '@/lib/ai-catalogue': compile('lib/ai-catalogue.ts'),
     '@/lib/product-options': productOptions,
     '@/lib/builder-options': builderOptions,
     '@/lib/bike-compatibility': bikeCompatibility,
     '@/lib/bike-intent': bikeIntent,
+    '@/lib/bike-accessories': bikeAccessories,
     '@/lib/ai-request-deadline': { ...deadline,
       withAiDeadline: work => deadline.withAiDeadline(work, 100) },
     'next/server': { NextResponse: { json: (body, options) => ({ body, ...options }) } },
     '@/lib/supabase/server': { getUser: user },
-    '@/lib/data/customer/bike-builder': { getBikeBuilderSteps: async () => ({ data: catalogue ? catalogue(++calls) : steps }) },
+    '@/lib/data/customer/bike-builder': {
+      getBikeBuilderSteps: async () => ({ data: catalogue ? catalogue(++calls) : steps }),
+      getBikeAccessoryProducts: async () => ({ data: accessoryProducts })
+    },
   }, async (url, options) => {
     assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
     assert.equal(options.headers.Authorization, 'Bearer test-only');
@@ -47,10 +59,10 @@ function route({ user = async () => ({ id: 'test' }), catalogue, generate } = {}
     return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', intent: { ridingStyle: 'road', priorities: ['performance'], selectionMode: 'balanced', pricePreference: 'none' }, selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
   });
 }
-function request(prompt = 'Road bicycle', budget = 1000) {
+function request(prompt = 'Road bicycle', budget = 1000, riderFit = undefined) {
   return new Request('https://example.test/api/bike-recommendation', {
     method: 'POST',
-    body: JSON.stringify({ prompt, budget })
+    body: JSON.stringify({ prompt, budget, ...(riderFit ? { riderFit } : {}) })
   });
 }
 test('deadline aborts hung work and returns a typed error', async () => {
@@ -273,4 +285,27 @@ test('budget fallback runs when the only in-budget complete build has known comp
   assert.equal(result.body.budgetExceeded, true);
   assert.equal(result.body.compatibilityStatus, 'compatible');
   assert.match(result.body.explanation, /lowest-priced complete build/i);
+});
+
+
+test('rider fit measurements are validated and used without changing the bicycle budget total', async () => {
+  const invalid = await route().POST(request('Road bicycle', 1000, { heightCm: 230, inseamCm: 80 }));
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.body.error, /height must be between 120 and 220 cm/i);
+
+  const result = await route().POST(request('I need lights and a lock for city commuting', 1000, { heightCm: 170, inseamCm: 79 }));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.totalCents, 50000);
+  assert.equal(result.body.fitReview.heightCm, 170);
+  assert.equal(result.body.fitReview.inseamCm, 79);
+  assert.ok(Array.isArray(result.body.accessories));
+  assert.ok(result.body.accessories.some(item => item.category === 'lock'));
+  assert.ok(result.body.accessories.some(item => item.category === 'lights'));
+});
+
+test('the AI builder still succeeds when no accessories are available', async () => {
+  const result = await route({ accessories: [] }).POST(request('Road bicycle'));
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.accessories, []);
+  assert.equal(result.body.totalCents, 50000);
 });

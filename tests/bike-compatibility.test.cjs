@@ -357,3 +357,46 @@ test("a numeric budget ceiling does not become a cheapest or best-value instruct
   assert.equal(intent.selectionMode, "balanced");
   assert.ok(!intent.priorities.includes("value"));
 });
+
+
+test("inseam can refine height-based frame sizing by one size when leg proportions are notably shorter", () => {
+  const step = {
+    stepNumber: 1,
+    name: "Frameset",
+    axes: [{ label: "Size", options: ["XS", "Small", "Medium", "Large", "XL"] }],
+    products: [product("fit-frame", "Fit test frame")],
+  };
+  const preferred = new Map([[1, {
+    productId: "fit-frame",
+    variantOptions: {},
+    reason: "Preferred frame",
+  }]]);
+  const intent = bikeIntent.inferBikeIntent("Road bicycle");
+  const result = compatibility.resolveCompatibleBikeBuild(
+    [step], preferred, "Road bicycle", null, null, intent,
+    { heightCm: 170, inseamCm: 70 },
+  );
+  assert.ok(result);
+  assert.equal(result.selections[0].axisValues.Size, "Medium");
+});
+
+test("inseam can refine height-based frame sizing by one size when leg proportions are notably longer", () => {
+  const step = {
+    stepNumber: 1,
+    name: "Frameset",
+    axes: [{ label: "Size", options: ["XS", "Small", "Medium", "Large", "XL"] }],
+    products: [product("fit-frame-long", "Fit test frame")],
+  };
+  const preferred = new Map([[1, {
+    productId: "fit-frame-long",
+    variantOptions: {},
+    reason: "Preferred frame",
+  }]]);
+  const intent = bikeIntent.inferBikeIntent("Road bicycle");
+  const result = compatibility.resolveCompatibleBikeBuild(
+    [step], preferred, "Road bicycle", null, null, intent,
+    { heightCm: 170, inseamCm: 85 },
+  );
+  assert.ok(result);
+  assert.equal(result.selections[0].axisValues.Size, "XL");
+});
