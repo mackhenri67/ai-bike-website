@@ -16,54 +16,6 @@ import styles from "./page.module.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Order Details | LNR Cycle Center" };
 
-type ProgressStep = { stage: OrderFulfillmentStage; label: string };
-
-function money(value: number): string {
-  return new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
-}
-function dateTime(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
-}
-function compactDate(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
-function methodLabel(method: OrderRow["payment_method"]): string {
-  if (method === "gcash") return "GCash";
-  if (method === "cash") return "Cash";
-  return "Cash on Delivery";
-}
-function paymentLabel(status: OrderRow["payment_status"]): string {
-  switch (status) {
-    case "paid": return "Paid";
-    case "failed": return "Payment failed";
-    case "refunded": return "Refunded";
-    case "rejected": return "Payment rejected";
-    default: return "Pending";
-  }
-}
-function statusLabel(order: OrderRow): string {
-  switch (order.status) {
-    case "shipping": return "In progress";
-    case "completed": return order.fulfillment_method === "pickup" ? "Picked up" : "Delivered";
-    case "cancelled": return "Cancelled";
-    default: return "Processing";
-  }
-}
-function progressSteps(order: OrderRow): ProgressStep[] {
-  const placed: ProgressStep = { stage: "order_placed", label: "Order placed" };
-  if (order.fulfillment_method === "pickup") {
-    const prep: ProgressStep[] = order.custom_build_id
-      ? [{ stage: "parts_preparation", label: "Parts ready" }, { stage: "assembly", label: "Assembly" }, { stage: "quality_check", label: "Quality check" }]
-      : [{ stage: "to_pack", label: "Preparing" }, { stage: "packing", label: "Packing" }];
-    return [placed, ...prep, { stage: "ready_for_pickup", label: "Ready for pickup" }, { stage: "picked_up", label: "Picked up" }];
-  }
-  if (order.custom_build_id) return [placed, { stage: "parts_preparation", label: "Parts ready" }, { stage: "assembly", label: "Assembly" }, { stage: "quality_check", label: "Quality check" }, { stage: "ready_for_dispatch", label: "Ready to dispatch" }, { stage: "out_for_delivery", label: "Out for delivery" }, { stage: "delivered", label: "Delivered" }];
-  return [placed, { stage: "to_pack", label: "Preparing" }, { stage: "packing", label: "Packing" }, { stage: "ready_for_dispatch", label: "Ready to dispatch" }, { stage: "out_for_delivery", label: "Out for delivery" }, { stage: "delivered", label: "Delivered" }];
-}
 function stageLabel(stage: OrderFulfillmentStage): string {
   const labels: Record<OrderFulfillmentStage, string> = {
     order_placed: "Order placed", to_pack: "Preparing order", packing: "Packing", ready_for_dispatch: "Ready to dispatch",
@@ -73,18 +25,71 @@ function stageLabel(stage: OrderFulfillmentStage): string {
   return labels[stage];
 }
 
-function OrderProgress({ order }: { order: OrderRow }) {
-  const steps = progressSteps(order);
-  const history = order.fulfillment_history ?? [];
+type OrderMilestone = {
+  key: string;
+  label: string;
+  completed: boolean;
+  timestamp: string | null;
+};
+
+function orderMilestones(order: OrderRow): OrderMilestone[] {
+  const history = [...(order.fulfillment_history ?? [])].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+  );
   const historyByStage = new Map(history.map((entry) => [entry.stage, entry]));
-  const fallbackStage: OrderFulfillmentStage = order.status === "completed"
-    ? (order.fulfillment_method === "pickup" ? "picked_up" : "delivered")
-    : order.status === "cancelled" ? "cancelled" : order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : "order_placed");
-  const currentIndex = steps.findIndex((step) => step.stage === fallbackStage);
-  const latestHistoryIndex = steps.reduce((last, step, index) => historyByStage.has(step.stage) ? index : last, 0);
-  const activeIndex = order.status === "completed" ? steps.length - 1 : order.status === "cancelled" ? latestHistoryIndex : Math.max(currentIndex, latestHistoryIndex, 0);
-  const activeStep = steps[activeIndex];
-  const cancelledEntry = historyByStage.get("cancelled");
+  const pickup = order.fulfillment_method === "pickup";
+  const shippingStages: OrderFulfillmentStage[] = [
+    "to_pack", "packing", "parts_preparation", "assembly", "quality_check",
+    "ready_for_dispatch", "ready_for_pickup", "out_for_delivery", "picked_up", "delivered",
+  ];
+  const firstShippingUpdate = history.find((entry) => shippingStages.includes(entry.stage));
+  const shippingStarted =
+    order.status === "shipping" ||
+    order.status === "completed" ||
+    !!firstShippingUpdate;
+
+  const outStage: OrderFulfillmentStage = pickup ? "ready_for_pickup" : "out_for_delivery";
+  const finalStage: OrderFulfillmentStage = pickup ? "picked_up" : "delivered";
+  const outEntry = historyByStage.get(outStage);
+  const finalEntry = historyByStage.get(finalStage);
+  const isDelivered = order.status === "completed" || !!finalEntry;
+  const isOutForDelivery = !!outEntry || isDelivered;
+  const isCompleted = order.status === "completed";
+  const completedAt = order.completed_at ?? null;
+
+  return [
+    { key: "placed", label: "Order Placed", completed: true, timestamp: order.created_at },
+    { key: "shipping", label: "Shipping", completed: shippingStarted, timestamp: firstShippingUpdate?.created_at ?? null },
+    {
+      key: "out",
+      label: pickup ? "Ready for Pickup" : "Out for Delivery",
+      completed: isOutForDelivery,
+      timestamp: outEntry?.created_at ?? null,
+    },
+    {
+      key: "delivered",
+      label: pickup ? "Picked Up" : "Delivered",
+      completed: isDelivered,
+      timestamp: finalEntry?.created_at ?? (isDelivered ? completedAt : null),
+    },
+    {
+      key: "completed",
+      label: "Order Completed",
+      completed: isCompleted,
+      timestamp: isCompleted ? completedAt : null,
+    },
+  ];
+}
+
+function OrderProgress({ order }: { order: OrderRow }) {
+  const milestones = orderMilestones(order);
+  const activeIndex = order.status === "completed"
+    ? milestones.length - 1
+    : order.status === "cancelled"
+      ? milestones.reduce((last, step, index) => step.completed ? index : last, 0)
+      : Math.max(0, milestones.findIndex((step) => !step.completed));
+  const currentMilestone = milestones[Math.max(0, activeIndex)];
+  const cancelledEntry = order.fulfillment_history?.find((entry) => entry.stage === "cancelled");
 
   return (
     <section className={styles.progressPanel} aria-labelledby="progress-title">
@@ -92,40 +97,66 @@ function OrderProgress({ order }: { order: OrderRow }) {
         <div>
           <p className={styles.eyebrow}>ORDER STATUS</p>
           <h2 id="progress-title">
-            {order.status === "completed" ? (order.fulfillment_method === "pickup" ? "Your order has been picked up" : "Your order has been delivered") : order.status === "cancelled" ? "This order was cancelled" : stageLabel(activeStep.stage)}
+            {order.status === "completed"
+              ? "Order Completed"
+              : order.status === "cancelled"
+                ? "This order was cancelled"
+                : currentMilestone.label}
           </h2>
           <p className={styles.progressSubcopy}>
-            {order.status === "completed" ? "All fulfillment steps have been completed" : order.status === "cancelled" ? "This order is no longer being processed" : "Follow the progress of your order below"}
+            {order.status === "completed"
+              ? "Your order journey is complete"
+              : order.status === "cancelled"
+                ? "This order is no longer being processed"
+                : "Follow the main stages of your order below"}
           </p>
         </div>
         <span className={styles.progressCaption}>
-          {order.status === "completed" ? "Completed" : order.status === "cancelled" ? (cancelledEntry ? dateTime(cancelledEntry.created_at) : "Cancelled") : "Updates appear as your order moves"}
+          {order.status === "completed"
+            ? "Completed"
+            : order.status === "cancelled"
+              ? (cancelledEntry ? dateTime(cancelledEntry.created_at) : "Cancelled")
+              : "Order progress"}
         </span>
       </div>
-      {order.status === "cancelled" ? <p className={styles.cancelNotice}>Cancelled{cancelledEntry ? ` · ${dateTime(cancelledEntry.created_at)}` : ""}.</p> : null}
-      <ol className={styles.timeline} data-count={steps.length}>
-        {steps.map((step, index) => {
-          const entry = historyByStage.get(step.stage);
-          const completed = order.status === "completed" || index < activeIndex || (index === activeIndex && order.status !== "cancelled" && (historyByStage.has(step.stage) || step.stage === "order_placed"));
-          const current = order.status !== "completed" && order.status !== "cancelled" && index === activeIndex;
-          const timestamp = entry?.created_at ?? (step.stage === "order_placed" ? order.created_at : null);
+      {order.status === "cancelled" ? (
+        <p className={styles.cancelNotice}>
+          Cancelled{cancelledEntry ? ` · ${dateTime(cancelledEntry.created_at)}` : ""}.
+        </p>
+      ) : null}
+      <ol className={styles.timeline} data-count={milestones.length}>
+        {milestones.map((step, index) => {
+          const isCurrent =
+            order.status !== "completed" &&
+            order.status !== "cancelled" &&
+            index === activeIndex;
           return (
-            <li key={step.stage} className={`${styles.timelineStep} ${completed ? styles.timelineCompleted : ""} ${current ? styles.timelineCurrent : ""}`}>
-              <span className={styles.timelineMarker} aria-hidden="true">{completed ? "✓" : index + 1}</span>
+            <li
+              key={step.key}
+              className={`${styles.timelineStep} ${step.completed ? styles.timelineCompleted : ""} ${isCurrent ? styles.timelineCurrent : ""}`}
+            >
+              <span className={styles.timelineMarker} aria-hidden="true">
+                {step.completed ? "✓" : index + 1}
+              </span>
               <div className={styles.timelineCopy}>
                 <strong>{step.label}</strong>
-                {timestamp ? <time dateTime={timestamp}>{compactDate(timestamp)}</time> : <small>Upcoming</small>}
-                {current ? <span className={styles.currentLabel}>Current stage</span> : null}
+                {step.timestamp ? (
+                  <time dateTime={step.timestamp}>{compactDate(step.timestamp)}</time>
+                ) : step.completed ? (
+                  <small>Completed</small>
+                ) : (
+                  <small>Upcoming</small>
+                )}
+                {isCurrent ? <span className={styles.currentLabel}>Current stage</span> : null}
               </div>
             </li>
           );
         })}
       </ol>
-      {activeStep && order.status !== "completed" && order.status !== "cancelled" && historyByStage.get(activeStep.stage)?.note ? <p className={styles.progressNote}>{historyByStage.get(activeStep.stage)?.note}</p> : null}
       <div className={styles.progressFooter}>
         {order.status === "completed"
           ? <ReturnWindowNotice order={order} />
-          : <p>{order.status === "cancelled" ? "Your order and payment records remain available below." : "Need to make a change? Review the available order actions here."}</p>}
+          : <p>{order.status === "cancelled" ? "Your order and payment records remain available below." : "Detailed progress updates are shown in Fulfillment Updates."}</p>}
         <OrderDetailsActions order={order} />
       </div>
     </section>
