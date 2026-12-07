@@ -127,10 +127,17 @@ export default function EventTicketCard({
         </div>
 
         <dl className={styles.details}>
-          <div className={`${styles.field} ${styles.fieldWide}`}>
+          <div className={`${styles.field} ${reg.customer_phone ? "" : styles.fieldWide}`}>
             <dt>Rider</dt>
             <dd>{reg.rider_name || "Not provided"}</dd>
           </div>
+
+          {reg.customer_phone ? (
+            <div className={styles.field}>
+              <dt>Phone number</dt>
+              <dd>{reg.customer_phone}</dd>
+            </div>
+          ) : null}
 
           <div className={`${styles.field} ${reg.plate_number ? "" : styles.fieldWide}`}>
             <dt>Category</dt>
