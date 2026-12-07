@@ -9,6 +9,7 @@ import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import { PRODUCT_PLACEHOLDER_SRC, STORE_INFO } from "@/components/customer/data";
 import OrderDetailsActions from "@/components/customer/OrderDetailsActions";
+import ProofOfPaymentViewer from "@/components/customer/ProofOfPaymentViewer";
 import { getOrderReturnDeadline } from "@/lib/account-orders";
 import styles from "./page.module.css";
 
@@ -300,7 +301,7 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
                     <DetailRow label="Reference" value={reference} />
                     <DetailRow label="GCash sender" value={order.payment_receipt?.sender ?? null} />
                   </dl>
-                  {order.payment_receipt?.url ? <a href={order.payment_receipt.url} target="_blank" rel="noreferrer" className={styles.receiptLink}>View payment receipt</a> : null}
+                  {order.payment_receipt?.url ? <ProofOfPaymentViewer src={order.payment_receipt.url} /> : null}
                   {order.payment_status === "pending" && order.payment_method === "gcash" ? <Link href={`/gcash-payment/${encodeURIComponent(order.order_number)}`} className={styles.primaryLink}>Continue GCash payment</Link> : null}
                 </div>
               </section>

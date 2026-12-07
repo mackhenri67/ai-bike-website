@@ -1,0 +1,86 @@
+.trigger{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:36px;
+  margin-top:11px;
+  padding:9px 12px;
+  border:1px solid #2563eb;
+  border-radius:7px;
+  background:#2563eb;
+  color:#fff;
+  font:700 10px/1.25 inherit;
+  text-align:center;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.trigger:hover{background:#1d4ed8;border-color:#1d4ed8}
+.trigger:active{transform:translateY(1px)}
+.trigger:focus-visible,.close:focus-visible{outline:2px solid #60a5fa;outline-offset:3px}
+.dialog{
+  width:min(760px,calc(100vw - 32px));
+  max-width:none;
+  max-height:calc(100dvh - 40px);
+  padding:0;
+  overflow:hidden;
+  border:1px solid #e5e7eb;
+  border-radius:13px;
+  background:#fff;
+  color:#202820;
+  box-shadow:0 24px 80px rgba(0,0,0,.28);
+}
+.dialog::backdrop{background:rgba(15,23,42,.62);backdrop-filter:blur(2px)}
+.window{display:flex;flex-direction:column;max-height:calc(100dvh - 40px);background:#fff}
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:15px 18px;
+  border-bottom:1px solid #edf0f3;
+}
+.eyebrow{margin:0 0 3px;color:#8a94a3;font-size:8px;font-weight:800;letter-spacing:.1em}
+.header h2{margin:0;color:#243044;font-size:15px;font-weight:750}
+.close{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 32px;
+  width:32px;
+  height:32px;
+  border:0;
+  border-radius:50%;
+  background:#f1f5f9;
+  color:#526174;
+  font:400 23px/1 Arial,sans-serif;
+  cursor:pointer;
+}
+.close:hover{background:#e2e8f0;color:#1f2937}
+.imageArea{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:180px;
+  max-height:calc(100dvh - 108px);
+  padding:16px;
+  overflow:auto;
+  background:#f7f8fa;
+}
+.imageArea img{
+  display:block;
+  max-width:100%;
+  max-height:calc(100dvh - 150px);
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  border-radius:5px;
+  background:#fff;
+}
+@media(max-width:600px){
+  .dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius:10px}
+  .window{max-height:calc(100dvh - 24px)}
+  .header{padding:12px 14px}
+  .imageArea{padding:10px}
+  .imageArea img{max-height:calc(100dvh - 124px)}
+}
