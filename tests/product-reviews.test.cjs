@@ -31,7 +31,7 @@ test('My Orders provides individual product ratings on completed product orders'
   assert.match(panel, /ProductReviewPanel/);
   assert.match(panel, /order\.status === "completed" && !order\.custom_build_id \? items\.filter\(item=>item\.product_id\)/);
   assert.match(panel, /className=\{styles\.orderRateButton\}/);
-  assert.match(panel, /item\.product_review\?\.status==="approved"/);
+  assert.match(panel, /item\.product_review\?\.status\s*===\s*"approved"/);
   assert.match(profile, /listCustomerProductReviews\(customerId\)/);
   assert.match(profile, /product_review: item\.product_id \? reviewsByProduct\.get\(item\.product_id\)/);
   assert.match(productReviews, /export function ProductReviewPanel/);
@@ -64,7 +64,8 @@ test('My Orders product rating button matches the existing custom-build Rate but
   assert.match(panel, /className=\{styles\.orderRateButton\}/);
   assert.doesNotMatch(panel, /orderProductRateButton/);
   assert.match(css, /\.orderCancelButton,\.orderReturnButton,\.orderRateButton\{/);
-  assert.match(css, /grid-template-columns:minmax\(0,1fr\) 116px/);
+  assert.match(css, /\.orderItemReviewRow\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.doesNotMatch(css, /\.orderItemReviewRow\{[^}]*116px/);
 });
 
 test('My Orders replaces item detail links with Order ID above Order Date metadata', () => {
