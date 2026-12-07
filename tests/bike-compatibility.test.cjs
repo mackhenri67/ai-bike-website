@@ -400,3 +400,25 @@ test("inseam can refine height-based frame sizing by one size when leg proportio
   assert.ok(result);
   assert.equal(result.selections[0].axisValues.Size, "XL");
 });
+
+
+test("natural-language rider style recognizes commuting and recreational use", () => {
+  assert.equal(bikeIntent.inferBikeIntent("I ride to work every weekday").ridingStyle, "commuting");
+  assert.equal(bikeIntent.inferBikeIntent("I want a recreational bike for weekends").ridingStyle, "casual");
+  assert.equal(bikeIntent.inferBikeIntent("I want a gravel bike for bikepacking").ridingStyle, "gravel");
+});
+
+test("rider fit parser accepts feet/inches, centimetres, and inseam measurements", () => {
+  assert.ok(Math.abs(bikeIntent.parseRiderHeightCm("I'm 4'11\"") - 149.86) < 0.01);
+  assert.equal(bikeIntent.parseRiderHeightCm("170 cm tall"), 170);
+  assert.ok(Math.abs(bikeIntent.parseRiderInseamCm("inseam is 29 inches") - 73.66) < 0.01);
+  assert.equal(bikeIntent.parseRiderInseamCm("inside leg: 80 cm"), 80);
+});
+
+test("explicit fit form values take precedence over measurements parsed from the prompt", () => {
+  const fit = bikeIntent.resolveBikeRiderFit("I am 165 cm tall; inseam 75 cm", {
+    heightCm: 178,
+    inseamCm: 84,
+  });
+  assert.deepEqual({ ...fit }, { heightCm: 178, inseamCm: 84 });
+});
