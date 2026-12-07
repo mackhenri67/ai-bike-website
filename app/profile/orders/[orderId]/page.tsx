@@ -167,8 +167,12 @@ function DetailRow({ label, value }: { label: string; value: string | null | und
 
 function FulfillmentPanel({ order }: { order: OrderRow }) {
   const history = [...(order.fulfillment_history ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  const activity = history.length ? history : [{ stage: "order_placed" as const, created_at: order.created_at, note: null }];
   const pickup = order.fulfillment_method === "pickup";
+  const finalStage: OrderFulfillmentStage = pickup ? "picked_up" : "delivered";
+  const hasFinalActivity = history.some((entry) => entry.stage === finalStage);
+  const activity = order.status === "completed" && !hasFinalActivity
+    ? [{ stage: finalStage, created_at: order.completed_at ?? order.updated_at, note: null }, ...history]
+    : history.length ? history : [{ stage: "order_placed" as const, created_at: order.created_at, note: null }];
   const address = pickup ? [STORE_INFO.name, STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ") : order.shipping_address || "Not provided";
   return (
     <section className={styles.fulfillmentPanel} aria-labelledby="fulfillment-title">
@@ -190,21 +194,25 @@ function FulfillmentPanel({ order }: { order: OrderRow }) {
             {activity.slice(0, 6).map((entry, index) => (
               <li className={styles.activityItem} key={`${entry.stage}-${entry.created_at}-${index}`}>
                 <span className={styles.activityMarker} aria-hidden="true" />
-                <div><strong>{stageLabel(entry.stage)}</strong><time dateTime={entry.created_at}>{dateTime(entry.created_at)}</time>{entry.note ? <p>{entry.note}</p> : null}</div>
+                <div><strong>{stageLabel(entry.stage)}</strong><time dateTime={entry.created_at}>{dateTime(entry.created_at)}</time>{entry.note ? <p>{entry.note}</p> : null}
+                {entry.stage === finalStage && order.delivery_proof && order.status === "completed" ? (
+                  <details className={styles.proofDisclosure}>
+                    <summary className={styles.proofButton}>View Proof of Delivery</summary>
+                    <div className={styles.proofContent}>
+                      <p className={styles.proofProvided}>Provided by LNR Cycle Center</p>
+                      {order.delivery_proof.note ? <p className={styles.proofNote}>{order.delivery_proof.note}</p> : null}
+                      {order.delivery_proof.photo_paths.length ? (
+                        <div className={styles.proofGrid}>
+                          {order.delivery_proof.photo_paths.map((src, photoIndex) => <a href={src} target="_blank" rel="noreferrer" key={src} className={styles.proofImageLink}><img src={src} alt={`Proof of delivery ${photoIndex + 1}`} /><span>Photo {photoIndex + 1}</span></a>)}
+                        </div>
+                      ) : <p className={styles.muted}>No delivery photos were attached.</p>}
+                    </div>
+                  </details>
+                ) : null}</div>
               </li>
             ))}
           </ol>
-          {order.delivery_proof ? (
-            <div className={styles.proofSection}>
-              <div className={styles.proofHeading}><h3>Proof of delivery</h3><span>Provided by LNR Cycle Center</span></div>
-              {order.delivery_proof.note ? <p className={styles.proofNote}>{order.delivery_proof.note}</p> : null}
-              {order.delivery_proof.photo_paths.length ? (
-                <div className={styles.proofGrid}>
-                  {order.delivery_proof.photo_paths.map((src, index) => <a href={src} target="_blank" rel="noreferrer" key={src} className={styles.proofImageLink}><img src={src} alt={`Proof of delivery ${index + 1}`} /><span>Photo {index + 1}</span></a>)}
-                </div>
-              ) : <p className={styles.muted}>No delivery photos were attached.</p>}
-            </div>
-          ) : null}
+
         </div>
       </div>
     </section>
