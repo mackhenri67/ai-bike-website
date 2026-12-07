@@ -56,6 +56,32 @@ type AiCompatibilityReview = {
   }>;
 };
 
+type AiFitReview = {
+  heightCm: number | null;
+  inseamCm: number | null;
+  frameSize: string | null;
+  notice: string;
+};
+
+type AiIntentSummary = {
+  ridingStyle: string;
+  priorities: string[];
+};
+
+type AiAccessorySuggestion = {
+  category: string;
+  reason: string;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    price: number;
+    stock: number;
+    image: string | null;
+  };
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -97,9 +123,9 @@ function hasChosenOptions(step: BuilderStep, selection?: Selection): boolean {
 }
 
 const AI_SUGGESTIONS = [
-  "Aggressive downhill, I ride in the rain, 5'10\"",
-  "Weekend trails on a tight budget",
-  "Racing cross-country, lightest possible",
+  "Daily commuting, rainy weather, 170cm, needs lights and a lock",
+  "Mountain trails, rocky terrain, 4'11\", comfort and control",
+  "Road riding and long distances, 175cm, lightweight and efficient",
 ];
 
 export default function CustomBikeBuilder({
@@ -120,12 +146,17 @@ export default function CustomBikeBuilder({
   const [added, setAdded] = useState(false);
   const [aiGenerated, setAiGenerated] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
+  const [heightInput, setHeightInput] = useState("");
+  const [inseamInput, setInseamInput] = useState("");
   const [aiBudget, setAiBudget] = useState<number | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [loginRequired, setLoginRequired] = useState(false);
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiCompatibility, setAiCompatibility] = useState<AiCompatibilityReview | null>(null);
+  const [aiFitReview, setAiFitReview] = useState<AiFitReview | null>(null);
+  const [aiIntent, setAiIntent] = useState<AiIntentSummary | null>(null);
+  const [aiAccessories, setAiAccessories] = useState<AiAccessorySuggestion[]>([]);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -169,6 +200,9 @@ export default function CustomBikeBuilder({
     setAiGenerated(false);
     setAiBudget(null);
     setAiCompatibility(null);
+    setAiFitReview(null);
+    setAiIntent(null);
+    setAiAccessories([]);
     setAiExplanation("");
     setAiError(null);
     setLoginRequired(false);
@@ -202,6 +236,9 @@ export default function CustomBikeBuilder({
     setAiError(null);
     setLoginRequired(false);
     setAiCompatibility(null);
+    setAiFitReview(null);
+    setAiIntent(null);
+    setAiAccessories([]);
     setAiExplanation("");
     setAiBudget(null);
     const riderPrompt = prompt.trim();
@@ -222,13 +259,28 @@ export default function CustomBikeBuilder({
       return;
     }
 
+    const heightCm = heightInput.trim() === "" ? null : Number(heightInput);
+    const inseamCm = inseamInput.trim() === "" ? null : Number(inseamInput);
+    if (heightCm !== null && (!Number.isFinite(heightCm) || heightCm < 120 || heightCm > 220)) {
+      setAiError("Enter a rider height between 120 and 220 cm, or leave it empty.");
+      return;
+    }
+    if (inseamCm !== null && (!Number.isFinite(inseamCm) || inseamCm < 40 || inseamCm > 120)) {
+      setAiError("Enter an inseam between 40 and 120 cm, or leave it empty.");
+      return;
+    }
+
     setAiLoading(true);
     try {
       const response = await fetch("/api/bike-recommendation", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ prompt: riderPrompt, budget }),
+        body: JSON.stringify({
+          prompt: riderPrompt,
+          budget,
+          riderFit: { heightCm, inseamCm },
+        }),
       });
       let data: unknown;
       try {
@@ -339,7 +391,71 @@ export default function CustomBikeBuilder({
           typeof check.detail === "string",
       );
 
+      const fitValue = isRecord(data.fitReview) ? data.fitReview : null;
+      const fitReview: AiFitReview | null =
+        fitValue &&
+        (fitValue.heightCm === null || (typeof fitValue.heightCm === "number" && Number.isFinite(fitValue.heightCm))) &&
+        (fitValue.inseamCm === null || (typeof fitValue.inseamCm === "number" && Number.isFinite(fitValue.inseamCm))) &&
+        (fitValue.frameSize === null || typeof fitValue.frameSize === "string") &&
+        typeof fitValue.notice === "string"
+          ? {
+              heightCm: fitValue.heightCm as number | null,
+              inseamCm: fitValue.inseamCm as number | null,
+              frameSize: fitValue.frameSize as string | null,
+              notice: fitValue.notice.slice(0, 500),
+            }
+          : null;
+
+      const intentValue = isRecord(data.intent) ? data.intent : null;
+      const intentSummary: AiIntentSummary | null =
+        intentValue && typeof intentValue.ridingStyle === "string"
+          ? {
+              ridingStyle: intentValue.ridingStyle,
+              priorities: Array.isArray(intentValue.priorities)
+                ? intentValue.priorities.filter((value): value is string => typeof value === "string").slice(0, 5)
+                : [],
+            }
+          : null;
+
+      // Accessories are optional suggestions. Ignore malformed entries rather
+      // than failing an otherwise valid, complete bicycle build.
+      const accessorySuggestions: AiAccessorySuggestion[] = Array.isArray(data.accessories)
+        ? data.accessories.flatMap((entry): AiAccessorySuggestion[] => {
+            if (!isRecord(entry) || typeof entry.category !== "string" || typeof entry.reason !== "string" || !isRecord(entry.product)) return [];
+            const product = entry.product;
+            if (
+              typeof product.id !== "string" ||
+              typeof product.name !== "string" ||
+              typeof product.slug !== "string" ||
+              (product.description !== null && typeof product.description !== "string") ||
+              typeof product.price !== "number" ||
+              !Number.isFinite(product.price) ||
+              product.price < 0 ||
+              typeof product.stock !== "number" ||
+              !Number.isFinite(product.stock) ||
+              product.stock <= 0 ||
+              (product.image !== null && typeof product.image !== "string")
+            ) return [];
+            return [{
+              category: entry.category,
+              reason: entry.reason.slice(0, 300),
+              product: {
+                id: product.id,
+                name: product.name,
+                slug: product.slug,
+                description: product.description,
+                price: product.price,
+                stock: product.stock,
+                image: product.image,
+              },
+            }];
+          })
+        : [];
+
       setSelections(suggested);
+      setAiFitReview(fitReview);
+      setAiIntent(intentSummary);
+      setAiAccessories(accessorySuggestions);
       // This is a server-generated interpretation summary, not the model's
       // free-form explanation, so it cannot invent totals or claim a cheapest build.
       setAiExplanation(typeof data.explanation === "string" ? data.explanation.slice(0, 1_000) : "");
@@ -443,15 +559,15 @@ export default function CustomBikeBuilder({
             </div>
 
             <p className={styles.aiDesc}>
-              Describe your terrain, weather, height, and riding needs. AI will
-              choose available product variations, including sizing where supported,
-              then show you the complete build to review and edit before checkout.
+              Describe your riding style, terrain, weather, budget and preferred accessories.
+              AI will match available parts, check compatibility, estimate rider fit and suggest
+              relevant in-stock accessories for you to review separately.
             </p>
 
             <div className={styles.textarea}>
               <textarea
                 className={styles.textareaInput}
-                placeholder="e.g. Rocky enduro trails, wet season, 175cm, mid budget"
+                placeholder="e.g. Daily commute in rainy weather, 170cm, needs lights and a lock, ₱35,000"
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 aria-label="Describe how and where you ride"
@@ -459,6 +575,45 @@ export default function CustomBikeBuilder({
                 disabled={aiLoading}
               />
             </div>
+
+            <details className={styles.fitDetails}>
+              <summary>Fine-tune rider fit <span>(optional)</span></summary>
+              <p className={styles.fitHelp}>
+                Height can also be included in your prompt. Inseam helps refine the starting frame-size suggestion.
+              </p>
+              <div className={styles.fitGrid}>
+                <label className={styles.fitField}>
+                  <span className={styles.axisLabel}>Height (cm)</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="120"
+                    max="220"
+                    step="0.1"
+                    className={styles.budgetInput}
+                    placeholder="e.g. 170"
+                    value={heightInput}
+                    onChange={(event) => setHeightInput(event.target.value)}
+                    disabled={aiLoading}
+                  />
+                </label>
+                <label className={styles.fitField}>
+                  <span className={styles.axisLabel}>Inseam (cm)</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="40"
+                    max="120"
+                    step="0.1"
+                    className={styles.budgetInput}
+                    placeholder="e.g. 79"
+                    value={inseamInput}
+                    onChange={(event) => setInseamInput(event.target.value)}
+                    disabled={aiLoading}
+                  />
+                </label>
+              </div>
+            </details>
 
             <label className={styles.budgetField}>
               <span className={styles.axisLabel}>
@@ -866,6 +1021,19 @@ export default function CustomBikeBuilder({
           <section className={styles.optionsCard} aria-label="AI recommendation">
             <h2 className={styles.optionsTitle}>Suggested parts for your request</h2>
             {aiExplanation ? <p className={styles.aiDesc}>{aiExplanation}</p> : null}
+            {aiIntent ? (
+              <div className={styles.intentSummary}>
+                <span className={styles.intentLabel}>Riding style</span>
+                <strong>{aiIntent.ridingStyle.replace(/_/g, " ")}</strong>
+                {aiIntent.priorities.length ? (
+                  <div className={styles.intentTags}>
+                    {aiIntent.priorities.map((priority) => (
+                      <span key={priority}>{priority.replace(/_/g, " ")}</span>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             <p className={styles.aiDesc}>
               AI interpreted your request and selected available parts and variations. Review them below and change anything you want before buying or adding your build to the cart.
             </p>
@@ -909,6 +1077,63 @@ export default function CustomBikeBuilder({
                 ))}
               </ul>
             </details>
+          </section>
+        ) : null}
+
+        {aiGenerated && aiFitReview ? (
+          <section className={styles.optionsCard} aria-label="Rider fit starting point">
+            <h2 className={styles.optionsTitle}>Rider fit starting point</h2>
+            <div className={styles.fitSummary}>
+              {aiFitReview.heightCm !== null ? <span>Height: <strong>{aiFitReview.heightCm} cm</strong></span> : null}
+              {aiFitReview.inseamCm !== null ? <span>Inseam: <strong>{aiFitReview.inseamCm} cm</strong></span> : null}
+              {aiFitReview.frameSize ? <span>Suggested frame size: <strong>{aiFitReview.frameSize}</strong></span> : null}
+            </div>
+            <p className={styles.aiDesc}>{aiFitReview.notice}</p>
+          </section>
+        ) : null}
+
+        {aiGenerated ? (
+          <section className={styles.optionsCard} aria-label="Recommended bicycle accessories">
+            <div className={styles.accessoryHeader}>
+              <div>
+                <h2 className={styles.optionsTitle}>Recommended accessories</h2>
+                <p className={styles.aiDesc}>
+                  Optional in-stock extras matched to your riding style and request.
+                </p>
+              </div>
+              <span className={styles.accessoryOptional}>Optional</span>
+            </div>
+            {aiAccessories.length ? (
+              <div className={styles.accessoryGrid}>
+                {aiAccessories.map((suggestion) => (
+                  <article className={styles.accessoryCard} key={suggestion.product.id}>
+                    <Link href={"/products/" + suggestion.product.slug} className={styles.accessoryProductLink}>
+                      <div className={styles.accessoryThumb}>
+                        <Image
+                          src={suggestion.product.image ?? PRODUCT_PLACEHOLDER_SRC}
+                          alt={suggestion.product.name}
+                          fill
+                          sizes="(max-width: 640px) 100px, 120px"
+                          className={styles.accessoryThumbImg}
+                        />
+                      </div>
+                      <div className={styles.accessoryDetails}>
+                        <span className={styles.accessoryCategory}>{suggestion.category.replace(/-/g, " ")}</span>
+                        <strong>{suggestion.product.name}</strong>
+                        <span className={styles.accessoryPrice}>{formatPeso(suggestion.product.price)}</span>
+                        <span className={styles.accessoryReason}>{suggestion.reason}</span>
+                        <span className={styles.accessoryView}>View accessory <span aria-hidden="true">↗</span></span>
+                      </div>
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className={styles.aiDesc}>There are no relevant in-stock accessories in the catalogue for this request yet.</p>
+            )}
+            <p className={styles.accessoryNote}>
+              Accessories are not included in your bike build total or parts budget. Open an item to review its options and purchase it separately.
+            </p>
           </section>
         ) : null}
 

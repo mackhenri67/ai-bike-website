@@ -1206,3 +1206,247 @@
   font-size:13px;
   line-height:1.65;
 }
+
+
+/* Optional rider-fit details in the AI prompt card. */
+.fitDetails {
+  margin-top: 15px;
+  padding: 11px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.fitDetails summary {
+  color: #374151;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fitDetails summary span {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.fitHelp {
+  margin: 8px 0 10px;
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.fitGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fitField {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-width: 520px) {
+  .fitGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Transparent riding intent and body-fit summary. */
+.intentSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+  margin-top: 13px;
+}
+
+.intentLabel {
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.intentSummary > strong {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #edf5ef;
+  color: #315d43;
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: capitalize;
+}
+
+.intentTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.intentTags span {
+  padding: 4px 7px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  color: #6b7280;
+  font-size: 9px;
+  text-transform: capitalize;
+}
+
+.fitSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fitSummary span {
+  padding: 8px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.fitSummary strong {
+  color: #111827;
+}
+
+/* Optional accessory suggestions remain visually separate from the bike total. */
+.accessoryHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.accessoryOptional {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #edf5ef;
+  color: #315d43;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.accessoryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.accessoryCard {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.accessoryCard:hover {
+  border-color: #cbd5ce;
+  box-shadow: 0 3px 12px #1118270b;
+}
+
+.accessoryProductLink {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  gap: 11px;
+  padding: 11px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.accessoryThumb {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  flex: 0 0 84px;
+  overflow: hidden;
+  border: 1px solid #f0f1f2;
+  border-radius: 8px;
+  background: #f9fafb;
+}
+
+.accessoryThumbImg {
+  object-fit: contain;
+  padding: 5px;
+}
+
+.accessoryDetails {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.accessoryCategory {
+  color: #6b7280;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.accessoryDetails > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #111827;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.accessoryPrice {
+  color: #315d43;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.accessoryReason {
+  color: #6b7280;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.accessoryView {
+  margin-top: auto;
+  padding-top: 4px;
+  color: #315d43;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.accessoryNote {
+  margin: 12px 0 0;
+  color: #6b7280;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .accessoryGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .accessoryProductLink {
+    gap: 9px;
+    padding: 9px;
+  }
+
+  .accessoryThumb {
+    width: 70px;
+    height: 70px;
+    flex-basis: 70px;
+  }
+}
