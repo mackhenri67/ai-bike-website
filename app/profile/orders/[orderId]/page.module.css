@@ -431,3 +431,34 @@
  .progressFooter .actions{width:100%;justify-content:flex-start}
  .returnWindowNotice p{font-size:10px}
 }
+
+
+/* Keep both five-step regular orders and six-step custom builds on one line. */
+.timeline[data-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+.timeline[data-count="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.timelineStep{min-width:0}
+.timelineCopy strong{max-width:100%;font-size:clamp(8px,.8vw,9px);line-height:1.3}
+
+@media(max-width:680px){
+  /* Preserve one horizontal milestone row on narrow screens; allow scrolling
+     rather than wrapping milestones into a second row. */
+  .timeline{
+    display:grid;
+    width:100%;
+    max-width:100%;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    grid-auto-flow:column;
+    row-gap:0;
+    padding:3px 0 8px;
+  }
+  .timeline[data-count="5"]{grid-template-columns:repeat(5,minmax(94px,1fr))}
+  .timeline[data-count="6"]{grid-template-columns:repeat(6,minmax(94px,1fr))}
+  .timelineStep{padding:0 4px}
+  .timelineStep::before{display:block;top:13px}
+  .timelineMarker{width:25px;height:25px;margin-bottom:7px}
+  .timelineCopy strong{font-size:8px;white-space:nowrap}
+  .timelineCopy time,.timelineCopy small,.currentLabel{font-size:8px}
+}
