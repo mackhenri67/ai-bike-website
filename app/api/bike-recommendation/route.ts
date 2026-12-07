@@ -1,12 +1,10 @@
 import { compactAiCatalogue } from "@/lib/ai-catalogue";
-import { recommendBikeAccessories } from "@/lib/bike-accessories";
 import { describeBikeIntent, extractPromptBudget, inferBikeIntent, resolveBikeRiderFit, type BikeRiderFit } from "@/lib/bike-intent";
 import { resolveCompatibleBikeBuild, type PreferredBikeSelection } from "@/lib/bike-compatibility";
 import { withAiDeadline, AiDeadlineError } from "@/lib/ai-request-deadline";
 import { NextResponse } from "next/server";
 import {
   getBikeBuilderSteps,
-  getBikeAccessoryProducts,
   type BuilderStep,
 } from "@/lib/data/customer/bike-builder";
 import { getUser } from "@/lib/supabase/server";
@@ -468,14 +466,6 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         }
       : null;
 
-    const accessoryCatalogue = await getBikeAccessoryProducts();
-    signal.throwIfAborted();
-    const accessories = recommendBikeAccessories(
-      accessoryCatalogue.data ?? [],
-      intent,
-      prompt,
-    );
-
     return reply({
       selections: resolved.selections,
       // Never display the model's free-form cost claims. The summary is
@@ -484,7 +474,6 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       explanation: describeBikeIntent(intent, budgetFallbackApplied),
       intent,
       fitReview,
-      accessories,
       totalCents: resolved.totalCents,
       total: resolved.totalCents / 100,
       currency: "PHP",
