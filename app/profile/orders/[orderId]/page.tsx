@@ -9,6 +9,7 @@ import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import { PRODUCT_PLACEHOLDER_SRC, STORE_INFO } from "@/components/customer/data";
 import OrderDetailsActions from "@/components/customer/OrderDetailsActions";
+import { getOrderReturnDeadline } from "@/lib/account-orders";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -128,6 +129,32 @@ function OrderProgress({ order }: { order: OrderRow }) {
   );
 }
 
+function ReturnWindowNotice({ order }: { order: OrderRow }) {
+  if (order.status !== "completed" || !order.completed_at) return null;
+  const deadline = getOrderReturnDeadline(order.completed_at);
+  if (!deadline) return null;
+
+  const expired = Date.now() >= deadline.getTime();
+  const formattedDeadline = deadline.toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  return (
+    <div className={`${styles.returnWindowNotice} ${expired ? styles.returnWindowExpired : ""}`} role="note">
+      <span className={styles.returnWindowIcon} aria-hidden="true">!</span>
+      <p>
+        {expired ? (
+          <>The 3-day Return/Refund request period ended on <strong>{formattedDeadline}</strong>. Contact LNR Cycle Center if you need assistance.</>
+        ) : (
+          <>Please check your product(s) and file a Return/Refund request by <strong>{formattedDeadline}</strong> if needed. Requests must be filed within 3 days (72 hours) after delivery or pickup.</>
+        )}
+      </p>
+    </div>
+  );
+}
+
 function OrderItemImage({ item }: { item: NonNullable<OrderRow["order_items"]>[number] }) {
   const image = item.product?.product_images?.find((candidate) => candidate.is_primary)?.url ?? item.product?.product_images?.[0]?.url ?? PRODUCT_PLACEHOLDER_SRC;
   return <img src={image} alt="" className={styles.productImage} />;
@@ -223,6 +250,7 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
             </div>
           </header>
           <OrderProgress order={order} />
+          <ReturnWindowNotice order={order} />
           <FulfillmentPanel order={order} />
           <div className={styles.contentGrid}>
             <section className={styles.mainPanel} aria-labelledby="items-title">

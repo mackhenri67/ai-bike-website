@@ -413,3 +413,50 @@
 @media(max-width:760px){.contentGrid,.fulfillmentGrid{grid-template-columns:minmax(0,1fr)}.summaryPanel{position:static}.trackingBlock{padding-top:2px}}
 @media(max-width:680px){.page{padding:22px 13px 42px}.container{gap:12px}.pageHeading{align-items:flex-start;flex-direction:row;gap:10px}.headingRight{align-items:flex-end;flex-direction:column;gap:5px}.headingMeta{text-align:right;font-size:9px}.progressPanel,.fulfillmentPanel,.mainPanel,.summaryPanel{padding:16px;border-radius:9px}.progressHeader{flex-direction:row;align-items:flex-start;gap:8px;margin-bottom:13px}.progressHeader h2{font-size:15px}.progressCaption{max-width:110px;white-space:normal;text-align:right;font-size:9px}.timeline,.timeline[data-count="5"],.timeline[data-count="7"]{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px}.timelineStep::before{display:none}.timelineMarker{margin-bottom:6px}.progressFooter{align-items:flex-start;flex-direction:column;gap:10px}.progressFooter .actions{justify-content:flex-start;width:100%}.fulfillmentHeading{align-items:flex-start}.fulfillmentGrid{gap:15px}.contentGrid{gap:12px}.productRow{grid-template-columns:56px minmax(0,1fr);gap:8px 10px}.productImage{width:56px;height:56px}.productAmounts{grid-column:2;align-items:flex-start}}
 @media(max-width:420px){.pageHeading{flex-direction:column;align-items:flex-start}.headingRight{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.headingMeta{text-align:left}.progressHeader{flex-direction:column}.progressCaption{max-width:none;text-align:left}.timeline,.timeline[data-count="5"],.timeline[data-count="7"]{grid-template-columns:repeat(2,minmax(0,1fr))}.proofHeading{align-items:flex-start;flex-direction:column;gap:3px}}
+
+
+/* Clear three-day return/refund reminder tied to the recorded delivery/pickup timestamp. */
+.returnWindowNotice{
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  padding:12px 15px;
+  border:1px solid #eadca7;
+  border-radius:9px;
+  background:#fff9e8;
+  color:#655322;
+}
+.returnWindowNotice p{
+  margin:0;
+  font-size:11px;
+  line-height:1.6;
+}
+.returnWindowNotice strong{
+  color:#493b17;
+  font-weight:800;
+}
+.returnWindowIcon{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 18px;
+  width:18px;
+  height:18px;
+  margin-top:1px;
+  border-radius:50%;
+  background:#e9d58b;
+  color:#5e4a13;
+  font-size:11px;
+  font-weight:800;
+}
+.returnWindowExpired{
+  border-color:#e5e9e2;
+  background:#f5f7f3;
+  color:#687363;
+}
+.returnWindowExpired strong{color:#3f4b3c}
+.returnWindowExpired .returnWindowIcon{background:#e1e8dc;color:#52674a}
+@media(max-width:680px){
+  .returnWindowNotice{padding:11px 12px}
+  .returnWindowNotice p{font-size:10px}
+}

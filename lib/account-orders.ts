@@ -32,6 +32,14 @@ export function canCancelCustomerOrder(order: Pick<OrderRow, "status" | "fulfill
 }
 
 
+/** The customer return/refund deadline is exactly 72 hours after delivery or pickup completion. */
+export function getOrderReturnDeadline(completedAt: string | null | undefined): Date | null {
+ if (!completedAt) return null;
+ const completedTimestamp = Date.parse(completedAt);
+ if (!Number.isFinite(completedTimestamp)) return null;
+ return new Date(completedTimestamp + 72 * 60 * 60 * 1000);
+}
+
 /** Return/refund requests are allowed only during the exact 72 hours after order completion. */
 export function isOrderWithinReturnWindow(
  order: Pick<OrderRow, "status" | "completed_at">,
@@ -39,8 +47,8 @@ export function isOrderWithinReturnWindow(
 ): boolean {
  if (order.status !== "completed" || !order.completed_at) return false;
  const completedAt = Date.parse(order.completed_at);
- const windowMs = 72 * 60 * 60 * 1000;
- return Number.isFinite(completedAt) && now >= completedAt && now < completedAt + windowMs;
+ const deadline = getOrderReturnDeadline(order.completed_at);
+ return Number.isFinite(completedAt) && !!deadline && now >= completedAt && now < deadline.getTime();
 }
 
 

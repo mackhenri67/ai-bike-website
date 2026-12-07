@@ -6,7 +6,7 @@ import ts from 'typescript';
 const unit={exports:{}};
 const source=ts.transpileModule(readFileSync(new URL('../lib/account-orders.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
 vm.runInThisContext('(function(exports){'+source+'})')(unit.exports);
-const {filterAccountOrders,isOrderWithinReturnWindow}=unit.exports;
+const {filterAccountOrders,isOrderWithinReturnWindow,getOrderReturnDeadline}=unit.exports;
 const orders=[
  {id:'a',order_number:'ORD-100',status:'pending',order_items:[{product_name:'Everyday Helmet'}]},
  {id:'b',order_number:'ORD-101',status:'shipping',order_items:[{product_name:'Wheelset'}]},
@@ -64,4 +64,12 @@ test('Return button eligibility is limited to the 72 hours after completion',()=
  assert.equal(isOrderWithinReturnWindow({...order,completed_at:null},atCompletion),false);
  assert.equal(isOrderWithinReturnWindow({...order,completed_at:'not-a-date'},atCompletion),false);
  assert.equal(isOrderWithinReturnWindow(order,atCompletion-1),false);
+});
+
+test('Return deadline is exactly 72 hours after delivery or pickup completion',()=>{
+ const completedAt='2026-12-01T12:00:00.000Z';
+ const deadline=getOrderReturnDeadline(completedAt);
+ assert.equal(deadline.toISOString(),'2026-12-04T12:00:00.000Z');
+ assert.equal(getOrderReturnDeadline(null),null);
+ assert.equal(getOrderReturnDeadline('not-a-date'),null);
 });
