@@ -104,3 +104,27 @@ export type EventInput = {
   banner_image_url: string | null; status: EventStatus; registration_categories: EventRegistrationCategory[];
   early_bird_enabled?: boolean; early_bird_registration_limit?: number | null; early_bird_deadline?: string | null;
 };
+
+
+export type CustomerProductReviewSummary = {
+  id: string;
+  rating: number;
+  review_text: string;
+  display_name: string;
+  created_at: string;
+};
+export type CustomerProductOwnReview = {
+  id: string;
+  order_id: string;
+  status: "approved" | "rejected";
+  rating: number;
+  review_text: string;
+  admin_note: string | null;
+};
+export type ProductReviewPageData = {
+  reviews: CustomerProductReviewSummary[];
+  averageRating: number | null;
+  reviewCount: number;
+  eligibleOrderId: string | null;
+  ownReview: CustomerProductOwnReview | null;
+};

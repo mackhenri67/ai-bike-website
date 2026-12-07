@@ -4,6 +4,9 @@ import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import ProductDetail from "@/components/customer/ProductDetail";
 import { getCatalogProductBySlug } from "@/lib/products";
+import { getUser } from "@/lib/supabase/server";
+import { getCustomerByAuthUserId } from "@/lib/data/customer/customers";
+import { getProductReviewPageData } from "@/lib/data/customer/product-reviews";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -28,10 +31,14 @@ export default async function ProductPage({ params }: Props) {
   const product = await getCatalogProductBySlug(slug);
   if (!product) notFound();
 
+  const user = await getUser();
+  const customer = user ? await getCustomerByAuthUserId(user.id) : null;
+  const reviewData = await getProductReviewPageData(product.id, customer?.id ?? null);
+
   return (
     <>
       <CustomerHeader />
-      <ProductDetail product={product} />
+      <ProductDetail product={product} reviewData={{ ...reviewData, isSignedIn: Boolean(user) }} />
       <CustomerFooter />
     </>
   );

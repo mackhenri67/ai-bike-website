@@ -1,0 +1,50 @@
+.section{padding:42px 0 72px;background:#f8f9fa}
+.container{max-width:1080px;margin:0 auto;padding:0 24px}
+.headingRow{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}
+.eyebrow{margin:0 0 7px;color:#8a741f;font-size:10px;font-weight:800;letter-spacing:.12em}
+.headingRow h2{margin:0;color:#1f2937;font-size:25px;font-weight:750;letter-spacing:-.025em}
+.description{margin:7px 0 0;color:#667085;font-size:13px;line-height:1.55}
+.summary{display:grid;justify-items:end;gap:5px;flex-shrink:0}
+.summary>strong{color:#202b3b;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}
+.summary>strong span{font-size:12px;color:#98a2b3;font-weight:500}
+.summary small{color:#667085;font-size:11px}
+.stars{display:inline-flex;gap:2px;line-height:1;font-size:16px}
+.starFilled{color:#e3b51e}.starEmpty{color:#d8dde4}
+.contentGrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:22px;align-items:start}
+.reviewList{display:grid;gap:12px;min-width:0}
+.reviewCard,.form,.ownReview,.eligibility,.empty{padding:18px;border:1px solid #e4e7ec;border-radius:12px;background:#fff}
+.reviewTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.reviewTop>div{display:grid;gap:4px;min-width:0}
+.reviewTop strong{color:#344054;font-size:13px;font-weight:700}
+.reviewTop small{color:#237548;font-size:10px;font-weight:650}
+.reviewTop time{color:#98a2b3;font-size:10px;white-space:nowrap}
+.reviewCard p,.ownReview p{margin:10px 0 0;color:#475467;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{margin:0;color:#7b8492;font-size:13px;line-height:1.6}
+.reviewFormSide{min-width:0}
+.form,.ownReview,.eligibility{display:grid;gap:13px}
+.form h3{margin:0;color:#344054;font-size:16px;font-weight:700}
+.formHint,.eligibility p{margin:0;color:#667085;font-size:11px;line-height:1.55}
+.adminNote{margin:0;padding:10px;border-radius:8px;background:#fff8e6;color:#795b00;font-size:11px;line-height:1.5}
+.ratingField{margin:0;padding:0;border:0}
+.ratingField legend,.label{margin-bottom:7px;color:#475467;font-size:12px;font-weight:650}
+.ratingChoices{display:flex;align-items:center;gap:6px}
+.ratingChoice,.ratingActive{position:relative;display:grid;place-items:center;width:32px;height:32px;border:1px solid #e4e7ec;border-radius:7px;background:#fff;color:#cbd1da;font-size:21px;cursor:pointer}
+.ratingActive{border-color:#e5ce7b;background:#fff9e5;color:#b88b0b}
+.ratingChoice input,.ratingActive input{position:absolute;opacity:0;width:1px;height:1px}
+.ratingChoice:focus-within,.ratingActive:focus-within{outline:2px solid #b28c1c;outline-offset:3px}
+.ratingValue{margin-left:5px;color:#667085;font-size:11px}
+.label{display:grid;gap:7px}
+.label textarea{width:100%;min-height:110px;box-sizing:border-box;padding:11px;border:1px solid #d5dbe4;border-radius:8px;background:#fff;color:#344054;font:inherit;font-size:12px;resize:vertical}
+.label textarea:focus{outline:2px solid #d9bd50;outline-offset:2px}
+.consent{display:flex;align-items:flex-start;gap:8px;color:#667085;font-size:10px;line-height:1.55}
+.consent input{margin-top:2px;accent-color:#a28118}
+.submit{justify-self:start;min-height:38px;padding:9px 15px;border:1px solid #d9b936;border-radius:8px;background:#e8c332;color:#30280c;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.submit:disabled{opacity:.6;cursor:wait}
+.error,.success{margin:0;padding:9px 10px;border-radius:7px;font-size:11px;line-height:1.5}
+.error{background:#fef2f2;color:#b42318}.success{background:#edf8f0;color:#18723b}
+.ownReview>strong,.eligibility>strong{color:#344054;font-size:14px}
+.ownReview .stars{margin-top:8px}
+.eligibility a{color:#755d16;font-size:12px;font-weight:700;text-decoration:none}.eligibility a:hover{text-decoration:underline}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px){.contentGrid{grid-template-columns:minmax(0,1fr)}.headingRow{align-items:flex-start}.container{padding:0 18px}}
+@media(max-width:480px){.section{padding:32px 0 52px}.headingRow{gap:12px;flex-direction:column}.summary{justify-items:start;grid-template-columns:auto auto;align-items:center}.summary small{grid-column:1/-1}.headingRow h2{font-size:22px}.reviewCard,.form,.ownReview,.eligibility,.empty{padding:15px}.submit{width:100%}}

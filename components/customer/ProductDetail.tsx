@@ -12,6 +12,8 @@ import { CartIcon, ChevronDownIcon } from "./icons";
 import type { CatalogProductDetail } from "@/lib/products";
 import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import styles from "./ProductDetail.module.css";
+import ProductReviews from "./ProductReviews";
+import type { ProductReviewPageData } from "@/lib/data/types";
 
 /**
  * Product information section — breadcrumb, image gallery, and the purchase
@@ -20,8 +22,10 @@ import styles from "./ProductDetail.module.css";
  */
 export default function ProductDetail({
   product,
+  reviewData,
 }: {
   product: CatalogProductDetail;
+  reviewData: ProductReviewPageData & { isSignedIn: boolean };
 }) {
   const router = useRouter();
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -249,6 +253,16 @@ export default function ProductDetail({
           </div>
         </div>
       </div>
+      <ProductReviews
+        productId={product.id}
+        productSlug={product.slug}
+        reviews={reviewData.reviews}
+        averageRating={reviewData.averageRating}
+        reviewCount={reviewData.reviewCount}
+        eligibleOrderId={reviewData.eligibleOrderId}
+        ownReview={reviewData.ownReview}
+        isSignedIn={reviewData.isSignedIn}
+      />
     </main>
   );
 }
