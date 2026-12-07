@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const source = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+test("customers can discover published events and open an event detail page", async () => {
+  const listing = await source("app/events/page.tsx");
+  const detail = await source("app/events/[slug]/page.tsx");
+  const data = await source("lib/data/customer/events.ts");
+
+  assert.match(listing, /listPublishedEvents\(!showAll\)/);
+  assert.match(listing, /href={\`\/events\/\$\{event\.slug\}\`}/);
+  assert.match(data, /from\("events"\).*?eq\("status",\s*"published"\)/s);
+  assert.match(detail, /getPublishedEventBySlug\(slug\)/);
+  assert.match(detail, /<EventQuestions eventId={event\.id}/);
+});
+
+test("event registration validates the signed-in customer and event requirements before creating a ticket", async () => {
+  const page = await source("app/events/[slug]/register/page.tsx");
+  const action = await source("app/events/[slug]/register/action.ts");
+  const data = await source("lib/data/customer/events.ts");
+
+  assert.match(page, /getUser\(\)/);
+  assert.match(page, /getMyActiveEventRegistration\(event\.id\)/);
+  assert.match(action, /getUser\(\)/);
+  assert.match(action, /isEventRegistrationOpen\(event\)/);
+  assert.match(action, /emergency_contact_name/);
+  assert.match(action, /emergency_contact_phone/);
+  assert.match(action, /categories\.some\(\(item\) => item\.name === category\)/);
+  assert.match(data, /lnr_register_event_with_contact_v2/);
+  assert.match(data, /ACTIVE_EVENT_REGISTRATION_MESSAGE/);
+});
+
+test("payment confirmation cannot be opened by another customer or used to bypass payment submission", async () => {
+  const confirmation = await source("app/event-payment/[code]/confirmation/page.tsx");
+  const paymentAction = await source("app/event-payment/[code]/action.ts");
+
+  assert.match(confirmation, /requireCustomer/);
+  assert.match(confirmation, /reg\.customer_id !== customer\.id/);
+  assert.match(confirmation, /reg\.payment_status !== 'paid'/);
+  assert.match(confirmation, /!reg\.proof_screenshot_url/);
+  assert.match(confirmation, /redirect\(\`\/event-payment/);
+  assert.match(paymentAction, /submitEventGcashPayment/);
+});
+
+test("the confirmation screen and My Events expose the same ticket for follow-up", async () => {
+  const confirmation = await source("app/event-payment/[code]/confirmation/page.tsx");
+  const myEvents = await source("app/my-events/page.tsx");
+  const ticket = await source("components/customer/EventTicketCard.tsx");
+  const details = await source("app/profile/events/[registrationId]/page.tsx");
+
+  assert.match(confirmation, /<EventTicketCard registration={reg}/);
+  assert.match(confirmation, /Go to My Events/);
+  assert.match(myEvents, /listMyEventRegistrations\(customer\.id\)/);
+  assert.match(ticket, /reg\.registration_code/);
+  assert.match(ticket, /reg\.category/);
+  assert.match(details, /<EventTicketCard registration={registration}/);
+});
+
+test("event announcements are shown only to customers with active, paid registrations", async () => {
+  const data = await source("lib/data/customer/events.ts");
+  const details = await source("app/profile/events/[registrationId]/page.tsx");
+  const migration = await source("supabase/migrations/0042_approved_event_announcements_only.sql");
+
+  assert.match(data, /\.eq\("status",\s*"registered"\)/);
+  assert.match(data, /\.eq\("payment_status",\s*"paid"\)/);
+  assert.match(details, /canViewEventAnnouncements\(registration\)/);
+  assert.match(migration, /r\.status = 'registered'/);
+  assert.match(migration, /r\.payment_status = 'paid'/);
+  assert.match(migration, /purge_unapproved_event_announcement_notifications/);
+});
+
+test("time-sensitive event reminders are sent only to confirmed participants and are deduplicated", async () => {
+  const reminders = await source("app/api/cron/event-reminders/route.ts");
+
+  assert.match(reminders, /authorization.*CRON_SECRET/s);
+  assert.match(reminders, /\.eq\("status",\s*"registered"\)/);
+  assert.match(reminders, /\.eq\("payment_status",\s*"paid"\)/);
+  assert.match(reminders, /event-reminder-24h:/);
+  assert.match(reminders, /onConflict:\s*"dedupe_key"/);
+});
+
+test("admin answers to public event questions notify only the original asker", async () => {
+  const adminNotification = await source("supabase/migrations/0045_notify_customer_event_question_answers.sql");
+  const qAndA = await source("components/customer/EventQuestions.tsx");
+
+  assert.match(qAndA, /id="event-questions"/);
+  assert.match(adminNotification, /new\.author_role is distinct from 'admin'/);
+  assert.match(adminNotification, /v_question\.author_user_id/);
+  assert.match(adminNotification, /event_question_answered/);
+  assert.match(adminNotification, /#event-questions/);
+});
