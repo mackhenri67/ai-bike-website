@@ -41,7 +41,7 @@ export function BusinessRecommendations({
               </div>
     
               {data.recommendations.length ? (
-                <div className={styles.recommendationGrid}>
+                <div className={`${styles.recommendationGrid}${[2, 4].includes(data.recommendations.length) ? " " + styles.recommendationGridTwoColumn : ""}`}>
                   {data.recommendations.map((recommendation) => (
                     <article className={styles.recommendationCard} key={recommendation.id}>
                       <div className={styles.recommendationTop}>
@@ -277,15 +277,32 @@ export default function BusinessInsights({
                       <div className={styles.productMain}>
                         <div className={styles.productTop}>
                           <strong title={product.name}>{product.name}</strong>
-                          <span>{product.quantitySold} sold</span>
+                          <span>
+                            {product.customBuildQuantitySold > 0
+                              ? product.retailQuantitySold > 0
+                                ? product.retailQuantitySold + " sold · " + product.customBuildQuantitySold + " in builds"
+                                : product.customBuildQuantitySold + " in builds"
+                              : product.quantitySold + " sold"}
+                          </span>
                         </div>
                         <div className={styles.productTrack}>
                           <span style={{ width: barWidth }} />
                         </div>
                       </div>
-                      <strong className={styles.productRevenue}>
-                        {formatPeso(product.revenue)}
-                      </strong>
+                      <div className={styles.productRevenueCell}>
+                        {product.customBuildQuantitySold > 0 && product.retailQuantitySold === 0 ? (
+                          <span className={styles.includedRevenue}>Included in custom builds</span>
+                        ) : (
+                          <>
+                            <strong className={styles.productRevenue}>
+                              {formatPeso(product.revenue)}
+                            </strong>
+                            {product.customBuildQuantitySold > 0 ? (
+                              <small className={styles.productRevenueNote}>Retail revenue only</small>
+                            ) : null}
+                          </>
+                        )}
+                      </div>
                     </div>
                   );
                 })}

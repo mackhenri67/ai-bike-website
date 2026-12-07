@@ -2,7 +2,7 @@ import "server-only";
 import { getStockStatus } from "@/lib/order-stock-status";
 import { getAdminClient } from "@/lib/supabase/admin";
 
-export type ProductInsight = { id: string; name: string; quantitySold: number; revenue: number; stock: number; availableStock: number };
+export type ProductInsight = { id: string; name: string; quantitySold: number; retailQuantitySold: number; customBuildQuantitySold: number; revenue: number; stock: number; availableStock: number };
 export type EventInsight = { id: string; title: string; registrations: number; revenue: number; categoryBreakdown: { name: string; count: number }[] };
 export type ReplenishmentInsight = { id: string; name: string; availableStock: number; quantitySold: number; stockStatus: "warning" | "low" | "out" | "healthy"; estimatedDaysOfStock: number | null; targetStock: number | null; suggestedQuantity: number | null };
 export type SalesPerformanceTotals = { orders: number; productSales: number; customBuildOrders: number; customBuildSales: number; laborRevenue: number; ticketSales: number; totalSales: number };
@@ -56,7 +56,7 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     previousSince.setUTCDate(previousSince.getUTCDate() - 30);
     const now = nowDate.toISOString();
     const [productsResult, itemsResult, registrationsResult, upcomingResult, eventQuestionsResult, adminAnswersResult] = await Promise.all([
-      admin.from("products").select("id,name,stock,status,product_variants(stock,available,retired)").neq("status", "archived"),
+      admin.from("products").select("id,name,stock,status").neq("status", "archived"),
       admin.from("orders").select("id,created_at,subtotal,discount,custom_build_id,labor_cost,order_items(product_id,product_name,quantity,line_total)").gte("created_at", previousSince.toISOString()).neq("status", "cancelled"),
       admin.from("event_registrations").select("created_at,event_id,category,amount_paid,event:events(title)").gte("created_at", previousSince.toISOString()).eq("payment_status", "paid").eq("status", "registered"),
       admin.from("events").select("id,title,capacity,slots_booked,event_date").eq("status", "published").gte("event_date", now).order("event_date", { ascending: true }).limit(6),
@@ -68,7 +68,7 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     const failure = productsResult.error ?? itemsResult.error ?? registrationsResult.error ?? upcomingResult.error;
     if (failure) return { ...empty, error: "Some business insights could not be loaded. Please try again later." };
 
-    type ProductRow = { id: string; name: string; stock: number; status: string; product_variants?: { stock: number; available: boolean; retired?: boolean }[] | null };
+    type ProductRow = { id: string; name: string; stock: number; status: string };
     type ItemRow = { product_id: string | null; product_name: string; quantity: number; line_total: number };
     type OrderRow = { created_at: string; subtotal: number; discount: number | null; custom_build_id: string | null; labor_cost: number | null; order_items: ItemRow[] | null };
     type RegistrationRow = { created_at: string; event_id: string; category: string | null; amount_paid: number; event: { title: string } | { title: string }[] | null };
@@ -81,19 +81,23 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     const previousRegistrationRows = allRegistrationRows.filter((row) => { const created = new Date(row.created_at); return created >= previousSince && created < since; });
     const salesPerformance = { current: summarizeSales(orderRows, registrationRows), previous: summarizeSales(previousOrderRows, previousRegistrationRows) };
 
-    const productSales = new Map<string, { quantitySold: number; revenue: number }>();
+    const productSales = new Map<string, { quantitySold: number; retailQuantitySold: number; customBuildQuantitySold: number; revenue: number }>();
     for (const order of orderRows) {
       const items = order.order_items ?? [];
       const grossItemsTotal = items.reduce((sum, item) => sum + Number(item.line_total ?? 0), 0);
       const netItemsTotal = netOrderAmount(order);
       for (const item of items) {
         if (!item.product_id) continue;
-        const current = productSales.get(item.product_id) ?? { quantitySold: 0, revenue: 0 };
+        const current = productSales.get(item.product_id) ?? { quantitySold: 0, retailQuantitySold: 0, customBuildQuantitySold: 0, revenue: 0 };
         // Build components also consume inventory, so include their quantities
         // in stock-demand estimates. Keep their bundled value under custom-build
         // revenue instead of counting it again as standalone product sales.
-        current.quantitySold += Number(item.quantity ?? 0);
-        if (!order.custom_build_id) {
+        const itemQuantity = Number(item.quantity ?? 0);
+        current.quantitySold += itemQuantity;
+        if (order.custom_build_id) {
+          current.customBuildQuantitySold += itemQuantity;
+        } else {
+          current.retailQuantitySold += itemQuantity;
           const gross = Number(item.line_total ?? 0);
           current.revenue += grossItemsTotal > 0 ? gross * (netItemsTotal / grossItemsTotal) : 0;
         }
@@ -101,17 +105,28 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
       }
     }
     const products = productRows.map((product) => {
-      const variants = product.product_variants ?? [];
-      const availableStock = variants.length > 0 ? variants.reduce((sum, variant) => sum + (variant.available && !variant.retired ? Number(variant.stock ?? 0) : 0), 0) : Number(product.stock ?? 0);
-      const sales = productSales.get(product.id) ?? { quantitySold: 0, revenue: 0 };
-      return { id: product.id, name: product.name, quantitySold: sales.quantitySold, revenue: sales.revenue, stock: Number(product.stock ?? 0), availableStock };
+      // The Products page displays and edits products.stock (variant stock is
+      // already rolled into that field when product options are saved). Use the
+      // same persisted total here so dashboard counts match the inventory table.
+      const availableStock = Number(product.stock ?? 0);
+      const sales = productSales.get(product.id) ?? { quantitySold: 0, retailQuantitySold: 0, customBuildQuantitySold: 0, revenue: 0 };
+      return {
+        id: product.id,
+        name: product.name,
+        quantitySold: sales.quantitySold,
+        retailQuantitySold: sales.retailQuantitySold,
+        customBuildQuantitySold: sales.customBuildQuantitySold,
+        revenue: sales.revenue,
+        stock: availableStock,
+        availableStock,
+      };
     });
     const topProducts = [...products].filter((product) => product.quantitySold > 0).sort((a, b) => b.quantitySold - a.quantitySold).slice(0, 5);
     const slowMoving = [...products].filter((product) => product.availableStock > 0 && product.quantitySold <= 2).sort((a, b) => a.quantitySold - b.quantitySold || b.availableStock - a.availableStock).slice(0, 5);
     const warningStockProducts = products.filter((product) => getStockStatus(product.availableStock) === "warning");
     const lowStockProducts = products.filter((product) => getStockStatus(product.availableStock) === "low");
     const outOfStockProducts = products.filter((product) => getStockStatus(product.availableStock) === "out");
-    const fastSellingLowStock = products.filter((product) => product.quantitySold >= 5 && product.availableStock < 5).sort((a, b) => b.quantitySold - a.quantitySold).slice(0, 5);
+    const fastSellingLowStock = products.filter((product) => product.quantitySold >= 5 && (getStockStatus(product.availableStock) === "low" || getStockStatus(product.availableStock) === "out")).sort((a, b) => b.quantitySold - a.quantitySold).slice(0, 5);
 
     // Estimate a 45-day stock target from the last 30 days of sales.
     // Do not invent an order amount when an item has no recent sales history.
@@ -181,7 +196,11 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     for (const product of slowMoving.filter((item) => item.availableStock >= 10).slice(0, 2)) {
       recommendations.push({
         id: "slow-stock-" + product.id, level: "opportunity", category: "Inventory", title: "Review slow-moving inventory",
-        detail: product.name + " has " + product.availableStock + " available units but recorded only " + product.quantitySold + " sales in the last 30 days. Consider reviewing purchasing, display, or promotion.",
+        detail: product.name + " has " + product.availableStock + " available units but " +
+          (product.quantitySold === 0
+            ? "recorded no sales"
+            : "recorded " + product.quantitySold + " sale" + (product.quantitySold === 1 ? "" : "s")) +
+          " in the last 30 days. Consider reviewing purchasing, display, or promotion.",
         evidence: product.availableStock + " available · " + product.quantitySold + " sold in 30 days", href: "/admin/products",
       });
     }
