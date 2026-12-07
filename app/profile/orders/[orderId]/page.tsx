@@ -79,15 +79,26 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
     (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );
   const pickup = order.fulfillment_method === "pickup";
-  const shippingStages: OrderFulfillmentStage[] = [
-    "to_pack", "packing", "parts_preparation", "assembly", "quality_check",
-    "ready_for_dispatch", "ready_for_pickup", "out_for_delivery", "picked_up", "delivered",
-  ];
-  const firstShippingUpdate = history.find((entry) => shippingStages.includes(entry.stage));
-  const shipped =
-    order.status === "shipping" ||
+
+  // Delivery orders are packed when ready for dispatch; pickup orders reach
+  // the equivalent point when they are ready for collection.
+  const packedStages: OrderFulfillmentStage[] = pickup
+    ? ["ready_for_pickup", "picked_up", "delivered"]
+    : ["ready_for_dispatch", "out_for_delivery", "delivered"];
+  const packedEntry = history.find((entry) => packedStages.includes(entry.stage));
+  const packed =
     order.status === "completed" ||
-    !!firstShippingUpdate;
+    !!packedEntry ||
+    packedStages.includes(order.fulfillment_stage as OrderFulfillmentStage);
+
+  const shippedStages: OrderFulfillmentStage[] = pickup
+    ? ["ready_for_pickup", "picked_up", "delivered"]
+    : ["out_for_delivery", "delivered"];
+  const shippedEntry = history.find((entry) => shippedStages.includes(entry.stage));
+  const shipped =
+    order.status === "completed" ||
+    !!shippedEntry ||
+    shippedStages.includes(order.fulfillment_stage as OrderFulfillmentStage);
 
   const deliveredStages: OrderFulfillmentStage[] = pickup
     ? ["picked_up", "delivered"]
@@ -103,16 +114,22 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
   return [
     { key: "placed", label: "Order Placed", completed: true, timestamp: order.created_at },
     {
+      key: "packed",
+      label: "Order Packed",
+      completed: packed,
+      timestamp: packedEntry?.created_at ?? (packed ? completedAt ?? order.updated_at : null),
+    },
+    {
       key: "shipped",
-      label: "Order Shipped Out",
+      label: pickup ? "Ready for Pickup" : "Order Shipped Out",
       completed: shipped,
-      timestamp: firstShippingUpdate?.created_at ?? (shipped ? order.updated_at : null),
+      timestamp: shippedEntry?.created_at ?? (shipped ? completedAt ?? order.updated_at : null),
     },
     {
       key: "delivered",
-      label: "Order Delivered",
+      label: pickup ? "Picked Up" : "Order Delivered",
       completed: delivered,
-      timestamp: deliveredEntry?.created_at ?? (delivered ? completedAt : null),
+      timestamp: deliveredEntry?.created_at ?? (delivered ? completedAt ?? order.updated_at : null),
     },
     {
       key: "completed",
