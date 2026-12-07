@@ -127,3 +127,16 @@ test('My Orders product review uses the custom-build review wrapper with no extr
   assert.match(css, /\.orderBuildReview\{/);
   assert.match(css, /\.orderBuildReview :global\(form\)/);
 });
+
+
+test('My Orders product review form appears below the At a Glance status and Rate action strip', () => {
+  const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  const itemListStart = panel.indexOf('className={styles.orderPreviewItems}');
+  const statusStrip = panel.indexOf('className={styles.orderStatusActions}');
+  const itemList = panel.slice(itemListStart, statusStrip);
+  const actionStripStart = panel.indexOf('className={styles.orderActionButtons}', statusStrip);
+  const productPanel = panel.indexOf('className={styles.orderBuildReview} data-stop-order-navigation', actionStripStart);
+  assert.doesNotMatch(itemList, /ProductReviewPanel|product-review-/);
+  assert.ok(productPanel > actionStripStart, 'product review panel should follow the At a Glance/Rate controls');
+  assert.match(panel.slice(productPanel - 120, productPanel + 150), /expandedProductReviews/);
+});

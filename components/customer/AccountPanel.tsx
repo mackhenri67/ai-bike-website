@@ -174,15 +174,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           <div className={styles.orderPreviewItems}>
             {items.length?items.map((item,index)=><div key={item.id} className={styles.orderItemReviewRow}>
               <OrderItemPreview item={item} orderNumber={index===0?order.order_number:undefined} orderDate={index===0?date(order.created_at):undefined}/>
-              {order.status==="completed" && !order.custom_build_id && item.product_id && expandedProductReviews.has(item.id) ? (
-                <div id={"product-review-" + item.id} className={styles.orderBuildReview} data-stop-order-navigation>
-                  <ProductReviewPanel
-                    productId={item.product_id}
-                    orderId={order.id}
-                    review={item.product_review??null}
-                  />
-                </div>
-              ) : null}
+
             </div>):<p className={styles.emptyItem}>No item details were saved for this order.</p>}
           </div>
           <div className={styles.orderStatusActions}>
@@ -238,6 +230,15 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
               )) : null}
             </div>
           </div>
+          {order.status === "completed" && !order.custom_build_id ? items.filter(item=>item.product_id && expandedProductReviews.has(item.id)).map(item => (
+            <div key={item.id} id={"product-review-" + item.id} className={styles.orderBuildReview} data-stop-order-navigation>
+              <ProductReviewPanel
+                productId={item.product_id!}
+                orderId={order.id}
+                review={item.product_review??null}
+              />
+            </div>
+          )) : null}
           {order.status === "completed" && order.custom_build_id && expandedBuildReviews.has(order.id) ? (
             <div id={`build-review-${order.id}`} className={styles.orderBuildReview}>
               <BuildReviewForm orderId={order.id} review={order.build_review ?? null}/>
