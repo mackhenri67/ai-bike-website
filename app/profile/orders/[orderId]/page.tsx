@@ -16,6 +16,47 @@ import styles from "./page.module.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Order Details | LNR Cycle Center" };
 
+function money(value: number): string {
+  return new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
+}
+
+function dateTime(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
+}
+
+function compactDate(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function methodLabel(method: OrderRow["payment_method"]): string {
+  if (method === "gcash") return "GCash";
+  if (method === "cash") return "Cash";
+  return "Cash on Delivery";
+}
+
+function paymentLabel(status: OrderRow["payment_status"]): string {
+  switch (status) {
+    case "paid": return "Paid";
+    case "failed": return "Payment failed";
+    case "refunded": return "Refunded";
+    case "rejected": return "Payment rejected";
+    default: return "Pending";
+  }
+}
+
+function statusLabel(order: OrderRow): string {
+  switch (order.status) {
+    case "shipping": return "In progress";
+    case "completed": return order.fulfillment_method === "pickup" ? "Picked up" : "Delivered";
+    case "cancelled": return "Cancelled";
+    default: return "Processing";
+  }
+}
+
 function stageLabel(stage: OrderFulfillmentStage): string {
   const labels: Record<OrderFulfillmentStage, string> = {
     order_placed: "Order placed", to_pack: "Preparing order", packing: "Packing", ready_for_dispatch: "Ready to dispatch",
@@ -52,8 +93,8 @@ function orderMilestones(order: OrderRow): OrderMilestone[] {
   const finalStage: OrderFulfillmentStage = pickup ? "picked_up" : "delivered";
   const outEntry = historyByStage.get(outStage);
   const finalEntry = historyByStage.get(finalStage);
-  const isDelivered = order.status === "completed" || !!finalEntry;
-  const isOutForDelivery = !!outEntry || isDelivered;
+  const isDelivered = order.status === "completed" || !!finalEntry || order.fulfillment_stage === finalStage;
+  const isOutForDelivery = !!outEntry || isDelivered || order.fulfillment_stage === outStage;
   const isCompleted = order.status === "completed";
   const completedAt = order.completed_at ?? null;
 
