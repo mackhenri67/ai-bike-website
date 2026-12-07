@@ -14,9 +14,10 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const COOLDOWN_MS = 30_000;
-// A basic cooldown for one running server. Use shared storage if deploying
-// multiple server instances; this map is not a distributed rate limiter.
+const REFINEMENT_COOLDOWN_MS = 8_000;
+// Basic per-instance cooldowns. Use shared storage for distributed limiting.
 const nextRequestAt = new Map<string, number>();
+const nextRefinementAt = new Map<string, number>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -162,10 +163,10 @@ async function refineBikeBuild(
   const offeredIds = new Map(catalogue.map((step) => [step.stepNumber, new Set(step.products.map((product) => product.id))]));
 
   const now = Date.now();
-  for (const [id, expiry] of nextRequestAt) {
-    if (expiry <= now) nextRequestAt.delete(id);
+  for (const [id, expiry] of nextRefinementAt) {
+    if (expiry <= now) nextRefinementAt.delete(id);
   }
-  const retryAt = nextRequestAt.get(userId);
+  const retryAt = nextRefinementAt.get(userId);
   if (retryAt && retryAt > now) {
     const seconds = Math.ceil((retryAt - now) / 1_000);
     return reply(
@@ -174,10 +175,12 @@ async function refineBikeBuild(
       { "Retry-After": String(seconds) },
     );
   }
-  if (nextRequestAt.size >= 2_000) {
+  if (nextRefinementAt.size >= 2_000) {
     return reply({ error: "The AI builder is busy. Please try again shortly." }, 503);
   }
-  nextRequestAt.set(userId, now + COOLDOWN_MS);
+  // Refinements have their own short cooldown, so the first refinement can
+  // run immediately after the original AI build has completed.
+  nextRefinementAt.set(userId, now + REFINEMENT_COOLDOWN_MS);
 
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {

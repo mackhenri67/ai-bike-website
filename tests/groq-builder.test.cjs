@@ -333,3 +333,30 @@ test('refinement refuses stale or unavailable existing parts before calling the 
   assert.equal(calls, 0);
   assert.equal(result.body.code, 'CURRENT_BUILD_STALE');
 });
+
+test('the customer can refine immediately after the first AI build completes', async () => {
+  const handler = route({
+    generate: async (params) => {
+      const schemaName = params.response_format.json_schema.name;
+      const isRefinement = schemaName === 'bike_build_refinement';
+      const content = isRefinement
+        ? {
+            status: 'ok',
+            explanation: 'Updated the requested part.',
+            selections: [{ stepNumber: 1, productId: 'frame', reason: 'Refined selection', variantOptions: [] }]
+          }
+        : {
+            status: 'ok',
+            explanation: 'Initial suggestion.',
+            intent: { ridingStyle: 'road', priorities: [], selectionMode: 'balanced', pricePreference: 'none' },
+            selections: [{ stepNumber: 1, productId: 'frame', reason: 'Initial selection', variantOptions: [] }]
+          };
+      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(content) } }] }) };
+    }
+  });
+  const initial = await handler.POST(request());
+  assert.equal(initial.status, 200);
+  const refined = await handler.POST(refinementRequest());
+  assert.equal(refined.status, 200);
+  assert.equal(refined.body.selections.length, 1);
+});
