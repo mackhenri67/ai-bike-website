@@ -39,7 +39,41 @@ export async function listMyEventRegistrations(customerId: string): Promise<Quer
   const supabase = await createClient(); if (!supabase) return { data: null, error: null };
   const { data, error } = await supabase.from("event_registrations").select(REGISTRATION_SELECT).eq("customer_id", customerId).order("created_at", { ascending: false });
   if (error) return { data: null, error: toFriendlyDbError(error) };
-  return { data: await Promise.all(((data as unknown as EventRegistrationRow[]) ?? []).map(signedRegistration)), error: null };
+
+  // Attendance is written by the authenticated admin QR check-in flow. Load it
+  // with the service-role client after the customer-scoped query has identified
+  // exactly which registrations belong to this customer.
+  const registrations = await Promise.all(((data as unknown as EventRegistrationRow[]) ?? []).map(signedRegistration));
+  const admin = getAdminClient();
+  const attendanceById = new Map<string, { attendance_status: EventRegistrationRow["attendance_status"]; completed_at: string | null; completed_by: string | null }>();
+  if (admin && registrations.length) {
+    const { data: attendanceRows, error: attendanceError } = await admin
+      .from("event_registrations")
+      .select("id,attendance_status,completed_at,completed_by")
+      .in("id", registrations.map((registration) => registration.id));
+    if (!attendanceError) {
+      for (const row of attendanceRows ?? []) {
+        attendanceById.set(row.id, {
+          attendance_status: row.attendance_status,
+          completed_at: row.completed_at,
+          completed_by: row.completed_by,
+        });
+      }
+    }
+  }
+
+  return {
+    data: registrations.map((registration) => {
+      const attendance = attendanceById.get(registration.id);
+      return {
+        ...registration,
+        attendance_status: attendance?.attendance_status ?? "not_checked_in",
+        completed_at: attendance?.completed_at ?? null,
+        completed_by: attendance?.completed_by ?? null,
+      };
+    }),
+    error: null,
+  };
 }
 
 
