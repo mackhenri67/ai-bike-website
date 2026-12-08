@@ -85,6 +85,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
     const qrFile = form.get("qrFile");
     if (gcashName.length < 2 || gcashName.length > 120) return fail("Enter the name registered to your GCash account.");
     if (!/^\+?[0-9][0-9\s-]{6,19}$/.test(gcashNumber)) return fail("Enter a valid GCash mobile number.");
+    const gcashDigits = gcashNumber.replace(/[^0-9]/g, "");
+    if (gcashDigits.length < 7 || gcashDigits.length > 15) return fail("Enter a valid GCash mobile number.");
     if (qrFile != null && !(qrFile instanceof File)) return fail("Choose a valid QR image.");
     if (qrFile instanceof File && qrFile.size > 0 && (!MIME.has(qrFile.type.toLowerCase()) || qrFile.size > 10 * 1024 * 1024)) return fail("Use a JPG, PNG or WebP QR image up to 10 MB.");
 
