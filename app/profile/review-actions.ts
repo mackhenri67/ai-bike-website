@@ -51,13 +51,12 @@ export async function submitBuildReview(formData: FormData): Promise<ReviewActio
     .select("id")
     .eq("order_id", orderId)
     .eq("customer_id", customer.id)
-    .in("status", ["pending", "approved", "return_selected", "received", "refunded"])
     .limit(1)
     .maybeSingle();
   if (activeReturnError)
     return { error: "We could not verify the order's return/refund status. Please try again.", success: false };
   if (activeReturn)
-    return { error: "Build ratings are unavailable while this order has an active return/refund request.", success: false };
+    return { error: "Build ratings are unavailable while this order remains in Returns / refunds history.", success: false };
 
   const { data: existing, error: existingError } = await admin
     .from("customer_build_reviews")
