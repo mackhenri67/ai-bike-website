@@ -46,10 +46,19 @@ export async function cancelAccountItem(kind: "order" | "event", id: string): Pr
       return {error:"The GCash payment status is unclear. Your order has NOT been cancelled. Please contact LNR Cycle Center so the payment can be verified first.",refundFollowUp:null};
     }
   } else {
-    const { data: registration } = await admin.from("event_registrations")
-      .select("id,registration_code,amount_paid,payment_method,payment_status")
+    const { data: registration, error: registrationError } = await admin.from("event_registrations")
+      .select("id,registration_code,amount_paid,payment_method,payment_status,status,attendance_status")
       .eq("id", id).eq("customer_id", customer.id).maybeSingle();
-    if (registration && registration.payment_method === "gcash" && Number(registration.amount_paid) > 0 && registration.payment_status === "paid") {
+    if (registrationError || !registration) {
+      return { error: "The event registration could not be verified. It has not been cancelled. Please try again.", refundFollowUp: null };
+    }
+    if (registration.attendance_status === "completed") {
+      return { error: "This ticket has already been completed at the event and can no longer be cancelled.", refundFollowUp: null };
+    }
+    if (registration.status === "cancelled") {
+      return { error: "This event registration is already cancelled.", refundFollowUp: null };
+    }
+    if (registration.payment_method === "gcash" && Number(registration.amount_paid) > 0 && registration.payment_status === "paid") {
       refundFollowUp = { type: "event", id: registration.id, reference: registration.registration_code };
     }
   }
