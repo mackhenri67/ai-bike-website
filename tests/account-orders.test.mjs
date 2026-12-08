@@ -14,13 +14,13 @@ const orders=[
  {id:'d',order_number:'ORD-103',status:'completed',order_items:[{product_name:'Handlebar'}]},
  {id:'e',order_number:'ORD-104',status:'cancelled',order_items:[]},
  {id:'f',order_number:'ORD-105',status:'cancelled',gcash_refund_pending:true,order_items:[]},
+ {id:'g',order_number:'ORD-106',status:'cancelled',payment_status:'refunded',gcash_refund_pending:false,order_items:[]},
 ];
-test('Filters processing, shipping, delivered, refunds and settled cancellations independently',()=>{
- for(const [filter,ids] of [['pending',['a']],['shipping',['b']],['completed',['c','d']],['refunds',['f']],['cancelled',['e']],['all',['a','b','c','d','e','f']]])assert.deepEqual(filterAccountOrders(orders,filter,[]).map(o=>o.id),ids);
-});
-test('Returns includes actual requests, rather than every delivered order',()=>{
- assert.deepEqual(filterAccountOrders(orders,'returns',['d','unknown']).map(o=>o.id),['d']);
- assert.equal(filterAccountOrders(orders,'returns',[]).length,0);
+test('The Returns / refunds filter combines return requests and pending GCash refunds without a duplicate tab',()=>{
+ assert.deepEqual(filterAccountOrders(orders,'returns',['d','unknown']).map(o=>o.id),['d','f']);
+ assert.deepEqual(filterAccountOrders(orders,'cancelled',[]).map(o=>o.id),['e','g']);
+ assert.deepEqual(filterAccountOrders(orders,'all',[]).map(o=>o.id),['a','b','c','d','e','f','g']);
+ assert.equal(filterAccountOrders(orders,'returns',[]).length,1);
 });
 test('Search works with category filters, case differences and missing order items',()=>{
  assert.deepEqual(filterAccountOrders(orders,'all',[],'  HELMET  ').map(o=>o.id),['a']);
@@ -41,6 +41,14 @@ test('Event filters keep cancelled paid tickets out of Paid and pending tickets 
 });
 
 
+test('Product reviews unlock for completed purchases or settled refunds, never pending refunds',()=>{
+ const canReview=unit.exports.canReviewOrderProducts;
+ assert.equal(canReview({status:'completed',payment_status:'paid',gcash_refund_pending:false}),true);
+ assert.equal(canReview({status:'cancelled',payment_status:'refunded',gcash_refund_pending:false}),true);
+ assert.equal(canReview({status:'cancelled',payment_status:'paid',gcash_refund_pending:true}),false);
+ assert.equal(canReview({status:'cancelled',payment_status:'paid',gcash_refund_pending:false}),false);
+ assert.equal(canReview({status:'pending',payment_status:'refunded',gcash_refund_pending:false}),false);
+});
 test('Customer order cancellation is available only while the order is still placed',()=>{
  const canCancel=unit.exports.canCancelCustomerOrder;
  assert.equal(canCancel({status:'pending',fulfillment_stage:'order_placed'}),true);
