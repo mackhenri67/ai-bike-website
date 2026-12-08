@@ -3,19 +3,19 @@
   align-items:center;
   justify-content:center;
   gap:8px;
-  min-height:40px;
-  padding:10px 14px;
-  border:0;
-  border-radius:7px;
-  background:transparent;
-  color:#725b16;
+  min-height:43px;
+  padding:11px 16px;
+  border:1px solid #e2c45f;
+  border-radius:8px;
+  background:#f3d76d;
+  color:#31280a;
   font:inherit;
   font-size:13px;
   font-weight:750;
   text-align:left;
   cursor:pointer;
 }
-.openButton:hover{text-decoration:underline;text-underline-offset:3px}
+.openButton:hover{background:#efd15a;border-color:#c4a42b}
 .openButton:focus-visible,.printButton:focus-visible,.close:focus-visible{
   outline:3px solid #d6b83f;
   outline-offset:3px;
