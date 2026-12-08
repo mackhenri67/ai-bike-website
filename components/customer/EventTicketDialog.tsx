@@ -43,41 +43,39 @@ export default function EventTicketDialog({
       <dialog
         ref={dialogRef}
         className={styles.dialog}
-        aria-labelledby="event-ticket-dialog-title"
+        aria-label="Event entry pass"
         onCancel={(event) => {
           event.preventDefault();
           closeDialog();
         }}
+        onClose={() => setOpen(false)}
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDialog();
         }}
       >
-        <div className={styles.modal}>
-          <header className={styles.toolbar}>
-            <div>
-              <p className={styles.eyebrow}>YOUR EVENT ENTRY PASS</p>
-              <h2 id="event-ticket-dialog-title">Event e-ticket</h2>
-            </div>
-            <div className={styles.actions}>
-              <button type="button" className={styles.printButton} onClick={printTicket}>
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M5.5 7V2.75h9V7M5.5 14H4a1.75 1.75 0 0 1-1.75-1.75v-3.5A1.75 1.75 0 0 1 4 7h12a1.75 1.75 0 0 1 1.75 1.75v3.5A1.75 1.75 0 0 1 16 14h-1.5" />
-                  <path d="M5.5 11.5h9v5.75h-9zM14.5 9.75h.01" />
-                </svg>
-                Print e-ticket
-              </button>
-              <button
-                type="button"
-                className={styles.closeButton}
-                onClick={closeDialog}
-                aria-label="Close e-ticket"
-              >
-                ×
-              </button>
-            </div>
-          </header>
+        <div className={styles.dialogContent}>
+          <button
+            type="button"
+            className={styles.printButton}
+            onClick={printTicket}
+            aria-label="Print e-ticket"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5.5 7V2.75h9V7M5.5 14H4a1.75 1.75 0 0 1-1.75-1.75v-3.5A1.75 1.75 0 0 1 4 7h12a1.75 1.75 0 0 1 1.75 1.75v3.5A1.75 1.75 0 0 1 16 14h-1.5" />
+              <path d="M5.5 11.5h9v5.75h-9zM14.5 9.75h.01" />
+            </svg>
+            Print
+          </button>
+          <button
+            type="button"
+            className={styles.close}
+            onClick={closeDialog}
+            aria-label="Close e-ticket"
+          >
+            ×
+          </button>
 
-          <div className={styles.ticketContent}>
+          <div className={styles.ticketSurface}>
             <EventTicketCard registration={registration} />
           </div>
         </div>
