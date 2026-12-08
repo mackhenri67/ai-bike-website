@@ -54,6 +54,7 @@ export async function createStaffAccountAction(
     };
   }
 
+  revalidatePath("/admin/customers");
   revalidatePath("/admin/staff-accounts");
   return { error: null, success: `Staff account created for ${fullName}.` };
 }
@@ -89,6 +90,7 @@ export async function toggleStaffAccountStatusAction(
     return { error: "The staff account status could not be updated." };
   }
 
+  revalidatePath("/admin/customers");
   revalidatePath("/admin/staff-accounts");
   return { error: null };
 }
