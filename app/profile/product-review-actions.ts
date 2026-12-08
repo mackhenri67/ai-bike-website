@@ -43,13 +43,13 @@ export async function submitProductReview(formData: FormData): Promise<ProductRe
     gcash_refund_pending: false,
   })) return { error: "You can review this product after delivery or once its refund has been completed.", success: false };
 
-  // An order with a submitted return/refund request cannot be rated while it
-  // appears in the customer's Returns / refunds history.
+  // Any return/refund record keeps the order in Returns / refunds history,
+  // so product ratings stay unavailable for that order.
   const { data: returnRequest, error: returnRequestError } = await admin.from("return_requests")
     .select("id").eq("order_id", orderId).eq("customer_id", customer.id)
-    .in("status", ["pending", "approved", "return_selected", "received", "refunded"]).limit(1).maybeSingle();
+    .limit(1).maybeSingle();
   if (returnRequestError) return { error: "We could not verify the order's return/refund status. Please try again.", success: false };
-  if (returnRequest) return { error: "Product ratings are unavailable while this order has a return/refund request.", success: false };
+  if (returnRequest) return { error: "Product ratings are unavailable while this order remains in Returns / refunds history.", success: false };
 
   const { data: purchasedItem, error: itemError } = await admin.from("order_items")
     .select("id").eq("order_id", orderId).eq("product_id", productId).limit(1).maybeSingle();
