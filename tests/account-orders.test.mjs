@@ -6,7 +6,7 @@ import ts from 'typescript';
 const unit={exports:{}};
 const source=ts.transpileModule(readFileSync(new URL('../lib/account-orders.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
 vm.runInThisContext('(function(exports){'+source+'})')(unit.exports);
-const {filterAccountOrders,isOrderWithinReturnWindow,getOrderReturnDeadline,getGcashCancellationEligibility}=unit.exports;
+const {filterAccountOrders,isOrderWithinReturnWindow,getOrderReturnDeadline,getGcashCancellationEligibility,isReturnRequestBlockingRating}=unit.exports;
 const orders=[
  {id:'a',order_number:'ORD-100',status:'pending',order_items:[{product_name:'Everyday Helmet'}]},
  {id:'b',order_number:'ORD-101',status:'shipping',order_items:[{product_name:'Wheelset'}]},
@@ -41,6 +41,10 @@ test('Event filters keep cancelled paid tickets out of Paid and pending tickets 
 });
 
 
+test('Only active return/refund requests block product ratings; rejected and customer-cancelled requests unlock them',()=>{
+ for(const status of ["pending","approved","return_selected","received","refunded"])assert.equal(isReturnRequestBlockingRating(status),true);
+ for(const status of ["rejected","cancelled"])assert.equal(isReturnRequestBlockingRating(status),false);
+});
 test('Product reviews unlock for completed purchases or settled refunds, never pending refunds',()=>{
  const canReview=unit.exports.canReviewOrderProducts;
  assert.equal(canReview({status:'completed',payment_status:'paid',gcash_refund_pending:false}),true);
