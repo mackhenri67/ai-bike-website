@@ -8,6 +8,7 @@ import { canViewEventAnnouncements } from "@/lib/account-orders";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import CustomerGcashRefundDetails from "@/components/customer/GcashRefundDetails";
+import EventTicketDialog from "@/components/customer/EventTicketDialog";
 import styles from "../event-details-layout.module.css";
 
 export const dynamic = "force-dynamic";
@@ -269,7 +270,7 @@ export default async function CustomerEventDetailsPage({
                 <p className={styles.eyebrow}>ON EVENT DAY</p>
                 <h2>Keep your entry pass ready</h2>
                 <p>Your e-ticket contains your registration code and participant details. Present it at the event booth when asked.</p>
-                <Link className={styles.ticketJumpLink} href={"/profile?tab=events&ticket=" + encodeURIComponent(registration.registration_code)}>View your e-ticket <span aria-hidden="true">↓</span></Link>
+                <EventTicketDialog registration={registration} />
               </section>
 
               <section className={styles.paymentPanel} aria-labelledby="payment-title">
