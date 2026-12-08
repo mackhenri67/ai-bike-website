@@ -1,6 +1,6 @@
 export const RETURN_BUCKET="return-evidence";
 export const RETURN_MIME_TYPES=["image/jpeg","image/png","image/webp","video/mp4","video/webm","video/quicktime"] as const;
-export const RETURN_LABELS={pending:"Awaiting admin review",approved:"Approved — choose return method",rejected:"Request rejected",return_selected:"Return method selected",received:"Returned item received",refunded:"Refund recorded"} as const;
+export const RETURN_LABELS={pending:"Awaiting admin review",approved:"Approved — choose return method",rejected:"Request rejected",cancelled:"Cancelled by you",return_selected:"Return method selected",received:"Returned item received",refunded:"Refund recorded"} as const;
 export type ReturnStatus=keyof typeof RETURN_LABELS;
 export type ReturnEvidence={id:string;mime_type:string;file_name:string;byte_size:number};
 export type ReturnRecord={
