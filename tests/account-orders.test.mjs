@@ -6,7 +6,7 @@ import ts from 'typescript';
 const unit={exports:{}};
 const source=ts.transpileModule(readFileSync(new URL('../lib/account-orders.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
 vm.runInThisContext('(function(exports){'+source+'})')(unit.exports);
-const {filterAccountOrders,isOrderWithinReturnWindow,getOrderReturnDeadline,getGcashCancellationEligibility,isReturnRequestBlockingRating}=unit.exports;
+const {filterAccountOrders,isOrderWithinReturnWindow,getOrderReturnDeadline,getGcashCancellationEligibility,isReturnRequestBlockingRating,canCancelCustomerReturnRequest}=unit.exports;
 const orders=[
  {id:'a',order_number:'ORD-100',status:'pending',order_items:[{product_name:'Everyday Helmet'}]},
  {id:'b',order_number:'ORD-101',status:'shipping',order_items:[{product_name:'Wheelset'}]},
@@ -103,4 +103,13 @@ test('Return deadline is exactly 72 hours after delivery or pickup completion',(
  assert.equal(deadline.toISOString(),'2026-12-04T12:00:00.000Z');
  assert.equal(getOrderReturnDeadline(null),null);
  assert.equal(getOrderReturnDeadline('not-a-date'),null);
+});
+
+
+test('Return request cancellation is restricted to Pending within the original 72-hour window',()=>{
+ assert.equal(canCancelCustomerReturnRequest('pending',true),true);
+ assert.equal(canCancelCustomerReturnRequest('pending',false),false);
+ for(const status of ['approved','return_selected','received','refunded','rejected','cancelled']) {
+  assert.equal(canCancelCustomerReturnRequest(status,true),false);
+ }
 });
