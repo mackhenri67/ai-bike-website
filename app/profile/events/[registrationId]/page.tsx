@@ -265,6 +265,13 @@ export default async function CustomerEventDetailsPage({
             </section>
 
             <aside className={styles.sideColumn}>
+              <section className={styles.nextStepPanel}>
+                <p className={styles.eyebrow}>ON EVENT DAY</p>
+                <h2>Keep your entry pass ready</h2>
+                <p>Your e-ticket contains your registration code and participant details. Present it at the event booth when asked.</p>
+                <Link className={styles.ticketJumpLink} href={"/profile?tab=events&ticket=" + encodeURIComponent(registration.registration_code)}>View your e-ticket <span aria-hidden="true">↓</span></Link>
+              </section>
+
               <section className={styles.paymentPanel} aria-labelledby="payment-title">
                 <p className={styles.eyebrow}>PAYMENT SUMMARY</p>
                 <h2 id="payment-title">Registration fee</h2>
@@ -306,13 +313,6 @@ export default async function CustomerEventDetailsPage({
                     View payment instructions
                   </Link>
                 ) : null}
-              </section>
-
-              <section className={styles.nextStepPanel}>
-                <p className={styles.eyebrow}>ON EVENT DAY</p>
-                <h2>Keep your entry pass ready</h2>
-                <p>Your e-ticket contains your registration code and participant details. Present it at the event booth when asked.</p>
-                <Link className={styles.ticketJumpLink} href={"/profile?tab=events&ticket=" + encodeURIComponent(registration.registration_code)}>View your e-ticket <span aria-hidden="true">↓</span></Link>
               </section>
             </aside>
           </div>
