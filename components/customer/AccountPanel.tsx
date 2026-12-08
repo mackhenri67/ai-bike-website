@@ -314,7 +314,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     })}</ul>:<p className={styles.empty}>{orders.length?"No orders match this filter or search.":"No orders yet."} <Link href="/products">Browse products</Link>.</p>):(visibleRegistrations.length?<ul className={`${styles.list} ${styles.eventGlanceList}`}>{visibleRegistrations.map(reg=>{
       const canViewAnnouncements=canViewEventAnnouncements(reg);
       const recentEventAnnouncements=canViewAnnouncements?eventAnnouncements.filter(announcement=>announcement.event_id===reg.event_id).slice(0,3):[];
-      const paymentLabel=reg.status==='cancelled'?'Cancelled':reg.payment_status==='paid'?'Confirmed':reg.payment_status==='rejected'?'Payment rejected':reg.proof_screenshot_url?'Awaiting review':'Awaiting payment';
+      const paymentLabel=reg.status==='cancelled'?'Cancelled':reg.attendance_status==='completed'?'Completed':reg.payment_status==='paid'?'Confirmed':reg.payment_status==='rejected'?'Payment rejected':reg.proof_screenshot_url?'Awaiting review':'Awaiting payment';
       const paymentClass=reg.status==='cancelled'?styles.cancelled:reg.payment_status==='paid'?styles.confirmed:reg.payment_status==='rejected'?styles.payRejected:styles.waiting;
       return <li key={reg.id} className={styles.eventGlanceCard}>
         <div className={styles.eventGlanceMain}>
