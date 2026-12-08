@@ -44,7 +44,9 @@ test('Event filters keep cancelled paid tickets out of Paid and pending tickets 
 test('Product reviews unlock for completed purchases or settled refunds, never pending refunds',()=>{
  const canReview=unit.exports.canReviewOrderProducts;
  assert.equal(canReview({status:'completed',payment_status:'paid',gcash_refund_pending:false}),true);
+ assert.equal(canReview({status:'completed',payment_status:'paid',gcash_refund_pending:false,hasReturnRequest:true}),false);
  assert.equal(canReview({status:'cancelled',payment_status:'refunded',gcash_refund_pending:false}),true);
+ assert.equal(canReview({status:'cancelled',payment_status:'refunded',gcash_refund_pending:false,hasReturnRequest:true}),false);
  assert.equal(canReview({status:'cancelled',payment_status:'paid',gcash_refund_pending:true}),false);
  assert.equal(canReview({status:'cancelled',payment_status:'paid',gcash_refund_pending:false}),false);
  assert.equal(canReview({status:'pending',payment_status:'refunded',gcash_refund_pending:false}),false);
