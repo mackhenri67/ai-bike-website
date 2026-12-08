@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireAdminOrStaff } from "@/lib/auth/guards";
 import { listNewOrderIds, updateOrderStatus } from "@/lib/data/admin/orders";
 import { reviewGcashPayment } from "@/lib/data/admin/gcash";
 import type { OrderStatus } from "@/lib/data/types";
@@ -17,7 +17,7 @@ export async function updateOrderStatusAction(
   orderId: string,
   status: OrderStatus,
 ): Promise<{ error: string | null }> {
-  const user = await requireAdmin();
+  const user = await requireAdminOrStaff();
 
   if (!VALID_STATUSES.includes(status)) {
     return { error: "Invalid order status." };
@@ -42,7 +42,7 @@ export async function updateFulfillmentStageAction(
   stage: string,
   note?: string | null,
 ): Promise<{ error: string | null }> {
-  const user = await requireAdmin();
+  const user = await requireAdminOrStaff();
   const allowed = ["packing", "ready_for_dispatch", "out_for_delivery", "assembly", "quality_check", "ready_for_pickup", "picked_up"];
   if (!allowed.includes(stage)) return { error: "Invalid fulfillment stage." };
   const { getAdminClient } = await import("@/lib/supabase/admin");
@@ -70,7 +70,7 @@ export async function getNewOrderIds(): Promise<{
   ids: string[];
   error: string | null;
 }> {
-  await requireAdmin();
+  await requireAdminOrStaff();
 
   const result = await listNewOrderIds();
   if (result.error) return { ids: [], error: result.error };
@@ -88,7 +88,7 @@ export async function reviewGcashPaymentAction(
   decision: ReviewGcashDecision,
   reason?: string | null,
 ): Promise<{ error: string | null }> {
-  const user = await requireAdmin();
+  const user = await requireAdminOrStaff();
 
   if (decision !== "paid" && decision !== "rejected") {
     return { error: "Invalid review decision." };

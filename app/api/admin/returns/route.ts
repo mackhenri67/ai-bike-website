@@ -1,8 +1,8 @@
-import {returnActor,returnBody,returnClient,returnHttp,returnRpc,returnUuid,ReturnError} from "@/lib/returns/server";
+import {returnAdminOrStaffActor,returnBody,returnClient,returnHttp,returnRpc,returnUuid,ReturnError} from "@/lib/returns/server";
 import {RETURN_LABELS} from "@/lib/returns/types";
 export const dynamic="force-dynamic";export const runtime="nodejs";
 export function GET(request:Request){return returnHttp(async()=>{
- await returnActor(true);const p=new URL(request.url).searchParams;const page=Math.min(1000,Math.max(0,Number(p.get("page"))||0));
+ await returnAdminOrStaffActor();const p=new URL(request.url).searchParams;const page=Math.min(1000,Math.max(0,Number(p.get("page"))||0));
  if(!Number.isInteger(page))throw new ReturnError("Invalid page.");
  if(p.get("missingDates")==="1"){
   const {data,error,count}=await returnClient().from("orders").select("id,order_number,customer_name,created_at",{count:"exact"}).eq("status","completed").is("completed_at",null).order("created_at",{ascending:false}).range(page*50,page*50+49);
@@ -20,7 +20,7 @@ export function GET(request:Request){return returnHttp(async()=>{
  return {requests:data??[],total:count??0,page,hasMore:(page+1)*50<(count??0)};
 });}
 export function POST(request:Request){return returnHttp(async()=>{
- const {user}=await returnActor(true);const b=await returnBody(request);
+ const {user}=await returnAdminOrStaffActor();const b=await returnBody(request);
  if(b.operation==="record_completion"){
   if(typeof b.when!=="string"||!Number.isFinite(Date.parse(b.when)))throw new ReturnError("Enter a valid delivery date.");
   await returnRpc("lnr_set_return_completion",{p_user:user.id,p_order:returnUuid(b.order),p_when:b.when});

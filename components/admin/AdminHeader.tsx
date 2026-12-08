@@ -3,6 +3,7 @@
 import type { User } from "@supabase/supabase-js";
 import { usePathname } from "next/navigation";
 import styles from "./AdminHeader.module.css";
+import { isStaff } from "@/lib/auth/roles";
 
 const names: Record<string, string> = {
   dashboard: "Overview",
@@ -19,10 +20,13 @@ const names: Record<string, string> = {
 export default function AdminHeader({ user }: { user: User | null }) {
   const path = usePathname();
   const section = names[path.split("/")[2] ?? "dashboard"] ?? "Overview";
+  const staff = isStaff(user);
   const meta = user?.user_metadata as Record<string, unknown> | undefined;
   const name =
-    typeof meta?.admin_display_name === "string" && meta.admin_display_name.trim()
+    !staff && typeof meta?.admin_display_name === "string" && meta.admin_display_name.trim()
       ? meta.admin_display_name.trim()
+      : staff && typeof meta?.staff_display_name === "string" && meta.staff_display_name.trim()
+        ? meta.staff_display_name.trim()
       : typeof meta?.full_name === "string" && meta.full_name.trim()
         ? meta.full_name.trim()
         : "Administrator";
@@ -36,7 +40,7 @@ export default function AdminHeader({ user }: { user: User | null }) {
       <div className={styles.identity}>
         <div className={styles.text}>
           <p className={styles.name}>{name}</p>
-          <p className={styles.role}>Administrator</p>
+          <p className={styles.role}>{staff ? "Store Staff" : "Administrator"}</p>
         </div>
         <span className={styles.avatar} aria-hidden="true">{initials}</span>
       </div>

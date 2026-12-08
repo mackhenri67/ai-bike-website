@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireAdminOrStaff } from "@/lib/auth/guards";
 import {
   reviewRegistrationPayment,
   updateRegistrationStatus,
@@ -15,7 +15,7 @@ export async function reviewRegistrationAction(
   decision: RegistrationReviewDecision,
   reason?: string | null,
 ): Promise<{ error: string | null }> {
-  const user = await requireAdmin();
+  const user = await requireAdminOrStaff();
 
   if (decision !== "paid" && decision !== "rejected") {
     return { error: "Invalid review decision." };
@@ -43,7 +43,7 @@ export async function updateRegistrationStatusAction(
   registrationId: string,
   status: RegistrationStatus,
 ): Promise<{ error: string | null }> {
-  const admin = await requireAdmin();
+  const admin = await requireAdminOrStaff();
 
   if (!VALID_STATUS.includes(status)) {
     return { error: "Invalid registration status." };

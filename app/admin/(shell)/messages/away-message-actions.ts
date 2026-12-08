@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireAdminOrStaff } from "@/lib/auth/guards";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_CHAT_AWAY_SETTINGS } from "@/lib/data/admin/chat-away";
 
@@ -21,7 +21,7 @@ export async function saveChatAwaySettings(
   _previous: AwayMessageSettingsState,
   form: FormData,
 ): Promise<AwayMessageSettingsState> {
-  const admin = await requireAdmin();
+  const admin = await requireAdminOrStaff();
   const enabled = form.get("enabled") === "on";
   const message = String(form.get("message") ?? "").trim();
   const startTime = parseTime(form.get("start_time"));

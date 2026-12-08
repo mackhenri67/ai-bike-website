@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireAdmin, requireAdminOrStaff } from "@/lib/auth/guards";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { toFriendlyDbError } from "@/lib/data/admin/errors";
 import { deleteEvent, updateEventStatus, upsertEvent } from "@/lib/data/admin/events";
@@ -85,7 +85,7 @@ export async function deleteEventAction(id: string): Promise<{ error: string | n
 
 const VALID_STATUS: EventStatus[] = ["draft", "published", "cancelled"];
 export async function updateEventStatusAction(id: string, status: EventStatus): Promise<{ error: string | null }> {
-  await requireAdmin();
+  await requireAdminOrStaff();
   if (!VALID_STATUS.includes(status)) return { error: "Invalid event status." };
   const result = await updateEventStatus(id, status);
   if (result.error) return { error: result.error };
@@ -100,7 +100,7 @@ export async function publishEventAnnouncementAction(
   title: string,
   message: string,
 ): Promise<{ error: string | null; recipientCount: number }> {
-  const adminUser = await requireAdmin();
+  const adminUser = await requireAdminOrStaff();
   const normalizedTitle = typeof title === "string" ? title.trim() : "";
   const normalizedMessage = typeof message === "string" ? message.trim() : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) {

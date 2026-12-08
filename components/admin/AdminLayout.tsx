@@ -16,7 +16,7 @@ type AdminLayoutProps = {
  *
  *   <AdminLayout>
  *     <NewOrdersProvider>   (client – real-time new orders count)
- *       <AdminSidebar />    (fixed 255px left)
+ *       <AdminSidebar user={user} />    (fixed 255px left)
  *       <AdminHeader />     (top-right user area)
  *       {children}          (page content)
  *     </NewOrdersProvider>

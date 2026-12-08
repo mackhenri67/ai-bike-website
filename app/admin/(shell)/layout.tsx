@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireAdminOrStaff } from "@/lib/auth/guards";
 import AdminLayout from "@/components/admin/AdminLayout";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export default async function AdminShellLayout({
 }: {
   children: ReactNode;
 }) {
-  const user = await requireAdmin();
+  const user = await requireAdminOrStaff();
 
   return <AdminLayout user={user}>{children}</AdminLayout>;
 }

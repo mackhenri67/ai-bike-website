@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getUser, getAdminUser } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { isAdmin } from "@/lib/auth/roles";
+import { isAdmin, isStaff } from "@/lib/auth/roles";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -31,8 +31,14 @@ export async function chatActor(admin: boolean) {
   // Always read the corresponding cookie jar; never fall back to the other login.
   const user = admin ? await getAdminUser() : await getUser();
   if (!user) throw new ChatError("Please sign in again to use messages.", 401);
-  if (admin && !isAdmin(user)) throw new ChatError("Administrator access required.", 403);
-  if (!admin && isAdmin(user)) throw new ChatError("Sign in with a customer account.", 403);
+  if (admin && !isAdmin(user) && !isStaff(user)) throw new ChatError("Administrator or staff access required.", 403);
+  if (!admin && (isAdmin(user) || isStaff(user))) throw new ChatError("Sign in with a customer account.", 403);
+  return user;
+}
+export async function chatAdminActor() {
+  const user = await getAdminUser();
+  if (!user) throw new ChatError("Please sign in again to use messages.", 401);
+  if (!isAdmin(user)) throw new ChatError("Administrator access required.", 403);
   return user;
 }
 export async function chatRpc(name: string, params: Record<string, unknown>) {

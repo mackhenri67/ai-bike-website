@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
+import { isStaff } from "@/lib/auth/roles";
 import { adminSignOut } from "@/app/admin/actions";
 import { useNewOrders } from "./NewOrdersContext";
 import AdminNavItem from "./AdminNavItem";
@@ -40,12 +42,16 @@ const NAV_ITEMS = [
  * screens it collapses into an off-canvas drawer opened by the menu
  * button.
  */
-export default function AdminSidebar() {
+export default function AdminSidebar({ user }: { user: User | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const { unreadCount } = useNewOrders();
   const messageCount = useAdminMessageCount();
+  const staff = isStaff(user);
+  const visibleItems = staff
+    ? NAV_ITEMS.filter((item) => ["/admin/dashboard", "/admin/orders", "/admin/events", "/admin/messages"].includes(item.href))
+    : NAV_ITEMS;
 
   // "/admin" is the dashboard's redirect target, so count it as active.
   const effectivePath = pathname === "/admin" ? "/admin/dashboard" : pathname;
@@ -94,7 +100,7 @@ export default function AdminSidebar() {
         {/* Primary navigation */}
         <nav className={styles.nav} aria-label="Admin navigation">
           <p className={styles.navLabel}>Workspace</p>
-          {NAV_ITEMS.map((item) => (
+          {visibleItems.map((item) => (
             <AdminNavItem
               key={item.href}
               href={item.href}

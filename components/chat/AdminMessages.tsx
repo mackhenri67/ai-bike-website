@@ -16,19 +16,21 @@ function merge(old: ChatConversation[], next: ChatConversation[]) {
   next.forEach(item => map.set(item.id, item));
   return [...map.values()].sort((a, b) => Date.parse(b.last_message_at) - Date.parse(a.last_message_at) || b.id.localeCompare(a.id));
 }
-function Conversation({ conversation, back, remove }: { conversation: ChatConversation; back: () => void; remove: () => void }) {
+function Conversation({ conversation, back, remove, canDelete }: { conversation: ChatConversation; back: () => void; remove: () => void; canDelete: boolean }) {
   const chat = useChatThread(`/api/admin/messages/${conversation.id}`, 5000, "admin");
   return <div className={styles.conversation}>
-    <header className={styles.threadHeader}><button type="button" className={styles.back} onClick={back}>← Inbox</button><div className={styles.threadIdentity}><h2>{conversation.customer_name}</h2><p>{conversation.customer_email || "Customer conversation"}</p></div><button type="button" className={styles.deleteIconButton} onClick={remove} aria-label="Delete conversation" title="Delete conversation"><TrashIcon size={19}/></button></header>
+    <header className={styles.threadHeader}><button type="button" className={styles.back} onClick={back}>← Inbox</button><div className={styles.threadIdentity}><h2>{conversation.customer_name}</h2><p>{conversation.customer_email || "Customer conversation"}</p></div>{canDelete ? <button type="button" className={styles.deleteIconButton} onClick={remove} aria-label="Delete conversation" title="Delete conversation"><TrashIcon size={19}/></button> : null}</header>
     <ChatThread chat={chat} role="admin" name={conversation.customer_name}/>
   </div>;
 }
 export default function AdminMessages({
   initialAwaySettings,
   awaySettingsError,
+  canDeleteConversations = true,
 }: {
   initialAwaySettings: ChatAwaySettings;
   awaySettingsError: string | null;
+  canDeleteConversations?: boolean;
 }) {
   const searchParams = useSearchParams();
   const requestedView = searchParams.get("view");
@@ -158,9 +160,9 @@ export default function AdminMessages({
           {inbox.has_more ? <button type="button" className={styles.loadMore} onClick={() => void more()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more conversations"}</button> : null}
         </div>
       </aside>
-      <div className={styles.threadPane}>{selected ? <Conversation key={selected.id} conversation={selected} back={() => setSelected(null)} remove={()=>{setDeleteError(null);setDeleting(selected);}}/> : <div className={styles.welcome}><ChatIcon size={42}/><h2>Your customer inbox</h2><p>Select a conversation to read messages and send a reply.</p></div>}</div>
+      <div className={styles.threadPane}>{selected ? <Conversation key={selected.id} conversation={selected} back={() => setSelected(null)} canDelete={canDeleteConversations} remove={()=>{setDeleteError(null);setDeleting(selected);}}/> : <div className={styles.welcome}><ChatIcon size={42}/><h2>Your customer inbox</h2><p>Select a conversation to read messages and send a reply.</p></div>}</div>
     </div>
-  {deleting ? <dialog ref={confirmDialog} className={styles.confirmDialog} aria-labelledby="delete-conversation-title" onCancel={event=>{if(deletingBusy)event.preventDefault();else setDeleting(null);}}>
+  {canDeleteConversations && deleting ? <dialog ref={confirmDialog} className={styles.confirmDialog} aria-labelledby="delete-conversation-title" onCancel={event=>{if(deletingBusy)event.preventDefault();else setDeleting(null);}}>
     <h2 id="delete-conversation-title">Delete conversation?</h2>
     <p>This permanently removes the conversation with {deleting.customer_name}, including messages and image attachments, for both you and the customer. The customer can start a new conversation afterward.</p>
     {deleteError?<p role="alert" className={styles.error}>{deleteError}</p>:null}

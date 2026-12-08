@@ -36,7 +36,7 @@ export default async function AdminLoginPage({
 
   if (isAdmin(user)) redirect(redirectTo);
   if (isStaff(user)) {
-    redirect(redirectTo.startsWith("/admin/event-check-in/") ? redirectTo : "/admin/staff");
+    redirect(redirectTo.startsWith("/admin/event-check-in/") ? redirectTo : "/admin/dashboard");
   }
 
   const googleError =

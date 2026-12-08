@@ -8,7 +8,7 @@ import { getCustomerDefaultLocation } from "@/lib/data/customer/locations";
 function adminDestination(value: string | null, staff: boolean) {
   const candidate = sanitizeNext(value, "/admin");
   if (candidate.startsWith("/admin/event-check-in/")) return candidate;
-  return staff ? "/admin/staff" : "/admin";
+  return staff ? "/admin/dashboard" : "/admin";
 }
 
 export async function GET(request: Request) {

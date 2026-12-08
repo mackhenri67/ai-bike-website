@@ -1,12 +1,12 @@
 import {randomUUID} from "node:crypto";
-import {returnActor,returnClient,returnHttp,returnUuid,ReturnError,noStore} from "@/lib/returns/server";
+import {returnAdminOrStaffActor,returnClient,returnHttp,returnUuid,ReturnError,noStore} from "@/lib/returns/server";
 import {NextResponse} from "next/server";
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
 const BUCKET="return-evidence";
 export async function POST(request:Request,context:{params:Promise<{id:string}>}){
  return returnHttp(async()=>{
-  const {user}=await returnActor(true);
+  const {user}=await returnAdminOrStaffActor();
   const id=returnUuid((await context.params).id);
   const form=await request.formData();
   const file=form.get("file");
@@ -34,7 +34,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
 }
 export async function GET(_request:Request,context:{params:Promise<{id:string}>}){
  return returnHttp(async()=>{
-  await returnActor(true);
+  await returnAdminOrStaffActor();
   const id=returnUuid((await context.params).id);
   const {data,error}=await returnClient().from("return_requests").select("refund_receipt_path").eq("id",id).maybeSingle();
   if(error||!data?.refund_receipt_path)throw new ReturnError("Refund receipt not found.",404);

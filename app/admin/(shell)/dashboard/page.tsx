@@ -10,6 +10,10 @@ import {
 } from "@/lib/data/admin/dashboard";
 import { getBusinessInsights } from "@/lib/data/admin/business-insights";
 import { formatPeso } from "@/components/customer/data";
+import { requireAdminOrStaff } from "@/lib/auth/guards";
+import { isStaff } from "@/lib/auth/roles";
+import { getAdminClient } from "@/lib/supabase/admin";
+import type { User } from "@supabase/supabase-js";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -18,7 +22,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-type StatIconName = "processing" | "inventory" | "sales";
+type StatIconName = "processing" | "inventory" | "sales" | "events" | "messages";
 
 function StatIcon({ name }: { name: StatIconName }) {
   return (
@@ -44,6 +48,16 @@ function StatIcon({ name }: { name: StatIconName }) {
           <path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Z" />
           <path d="m3.5 7.7 8.5 4.4 8.5-4.4M12 12.1V21" />
         </>
+      ) : name === "events" ? (
+        <>
+          <rect x="3.5" y="5" width="17" height="16" rx="2" />
+          <path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h3M8 17h6" />
+        </>
+      ) : name === "messages" ? (
+        <>
+          <path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-3.5 2v-5.2A7.5 7.5 0 1 1 20.5 11.5Z" />
+          <path d="M8 11h8M8 14h5" />
+        </>
       ) : (
         <>
           <path d="M4 19V5M4 19h16" />
@@ -54,7 +68,212 @@ function StatIcon({ name }: { name: StatIconName }) {
   );
 }
 
+async function StaffDashboard({ user }: { user: User }) {
+  const admin = getAdminClient();
+  const now = new Date();
+  const todayLabel = now.toLocaleDateString("en-PH", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "Asia/Manila",
+  });
+
+  let newOrders: number | null = null;
+  let inProgressOrders: number | null = null;
+  let upcomingEventCount: number | null = null;
+  let pendingSignups: number | null = null;
+  let unreadMessages: number | null = null;
+  let upcomingEvents: { id: string; title: string; event_date: string; location: string }[] = [];
+
+  if (admin) {
+    const [newOrderResult, inProgressResult, eventsResult, signupsResult, messagesResult] = await Promise.all([
+      admin.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      admin.from("orders").select("id", { count: "exact", head: true }).eq("status", "shipping"),
+      admin.from("events").select("id,title,event_date,location", { count: "exact" }).eq("status", "published").gte("event_date", now.toISOString()).order("event_date", { ascending: true }).limit(4),
+      admin.from("event_registrations").select("id", { count: "exact", head: true }).eq("status", "registered").eq("payment_status", "pending"),
+      admin.rpc("lnr_chat_inbox", {
+        p_user: user.id,
+        p_query: "",
+        p_summary: true,
+        p_before_time: null,
+        p_before_id: null,
+      }),
+    ]);
+
+    newOrders = newOrderResult.error ? null : newOrderResult.count ?? 0;
+    inProgressOrders = inProgressResult.error ? null : inProgressResult.count ?? 0;
+    upcomingEventCount = eventsResult.error ? null : eventsResult.count ?? 0;
+    pendingSignups = signupsResult.error ? null : signupsResult.count ?? 0;
+    const messageSummary = messagesResult.data as { unread_count?: number } | null;
+    unreadMessages = messagesResult.error || typeof messageSummary?.unread_count !== "number"
+      ? null
+      : messageSummary.unread_count;
+    upcomingEvents = (eventsResult.data ?? []) as typeof upcomingEvents;
+  }
+
+  const cards = [
+    { label: "New Orders", value: newOrders, foot: "Orders awaiting action", href: "/admin/orders?tab=pending", icon: "processing" as const },
+    { label: "In Progress", value: inProgressOrders, foot: "Orders being fulfilled", href: "/admin/orders?tab=shipping", icon: "inventory" as const },
+    { label: "Upcoming Events", value: upcomingEventCount, foot: "Published events ahead", href: "/admin/events", icon: "events" as const },
+    { label: "Pending Signups", value: pendingSignups, foot: "Registrations awaiting review", href: "/admin/events?tab=signups", icon: "events" as const },
+    { label: "Unread Messages", value: unreadMessages, foot: "Customer messages awaiting reply", href: "/admin/messages", icon: "messages" as const },
+  ];
+
+  const formatEventDate = (value: string) =>
+    new Date(value).toLocaleDateString("en-PH", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "Asia/Manila",
+    });
+
+  return (
+    <section className={styles.page}>
+      <header className={styles.pageHeader}>
+        <div>
+          <p className={styles.eyebrow}>STORE OPERATIONS</p>
+          <h1 className={styles.title}>Dashboard</h1>
+          <p className={styles.pageDescription}>
+            Your operational overview of orders, event registrations, and customer messages.
+          </p>
+        </div>
+        <div className={styles.headerMeta}>
+          <span className={styles.dateBadge}>{todayLabel}</span>
+          <span className={styles.liveBadge}>
+            <span className={styles.liveDot} />
+            Live overview
+          </span>
+        </div>
+      </header>
+
+      <section className={styles.overviewSection} aria-label="Store operations overview">
+        <div className={styles.sectionHeadingRow}>
+          <div>
+            <h2 className={styles.sectionHeading}>At a glance</h2>
+            <p className={styles.sectionDescription}>
+              The items that need attention across your accessible work areas.
+            </p>
+          </div>
+        </div>
+        <div className={`${styles.stats} ${styles.staffStats}`}>
+          {cards.map((card) => (
+            <Link key={card.label} href={card.href} className={`${styles.card} ${card.icon === "inventory" ? styles.inventoryCard : styles.processingCard}`}>
+              <div className={styles.cardTop}>
+                <p className={styles.cardLabel}>{card.label}</p>
+                <span className={styles.cardIcon}><StatIcon name={card.icon} /></span>
+              </div>
+              <p className={styles.cardValue}>{card.value === null ? "—" : card.value}</p>
+              <span className={styles.cardFoot}>{card.foot}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.operationsSection} aria-label="Staff work areas">
+        <div className={styles.sectionHeadingRow}>
+          <div>
+            <p className={styles.eyebrow}>YOUR WORK AREAS</p>
+            <h2 className={styles.sectionHeading}>Operational activity</h2>
+            <p className={styles.sectionDescription}>
+              Open the same Orders, Events, and Messages workspaces used by the administrator.
+            </p>
+          </div>
+        </div>
+        <div className={styles.operationsGrid}>
+          <article className={styles.operationCard}>
+            <div className={styles.operationHeader}>
+              <div>
+                <span className={styles.panelEyebrow}>ORDER MANAGEMENT</span>
+                <h3 className={styles.panelTitle}>Order queue</h3>
+                <p className={styles.panelMeta}>Review orders and continue fulfillment.</p>
+              </div>
+              <span className={styles.headerIcon}><StatIcon name="processing" /></span>
+            </div>
+            <ul className={styles.attentionList}>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}><strong>New orders</strong><small>Orders awaiting processing</small></span>
+                <Link href="/admin/orders?tab=pending" className={styles.attentionCount}>{newOrders ?? "—"} <span>orders</span></Link>
+              </li>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}><strong>In progress</strong><small>Orders currently being fulfilled</small></span>
+                <Link href="/admin/orders?tab=shipping" className={styles.attentionCount}>{inProgressOrders ?? "—"} <span>orders</span></Link>
+              </li>
+            </ul>
+            <Link href="/admin/orders" className={styles.manageButton}>Open Orders <span aria-hidden="true">→</span></Link>
+          </article>
+
+          <article className={styles.operationCard}>
+            <div className={styles.operationHeader}>
+              <div>
+                <span className={styles.panelEyebrow}>EVENT MANAGEMENT</span>
+                <h3 className={styles.panelTitle}>Events and signups</h3>
+                <p className={styles.panelMeta}>View event details, registrations, payments, and check-ins.</p>
+              </div>
+              <span className={styles.headerIcon}><StatIcon name="events" /></span>
+            </div>
+            <ul className={styles.attentionList}>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}><strong>Upcoming events</strong><small>Published events scheduled ahead</small></span>
+                <Link href="/admin/events" className={styles.attentionCount}>{upcomingEventCount ?? "—"} <span>events</span></Link>
+              </li>
+              <li className={styles.attentionItem}>
+                <span className={styles.attentionCopy}><strong>Pending signups</strong><small>Registrations awaiting payment review</small></span>
+                <Link href="/admin/events?tab=signups" className={styles.attentionCount}>{pendingSignups ?? "—"} <span>riders</span></Link>
+              </li>
+            </ul>
+            <Link href="/admin/events" className={styles.manageButton}>Open Events <span aria-hidden="true">→</span></Link>
+          </article>
+        </div>
+      </section>
+
+      <section className={styles.operationsSection} aria-label="Upcoming events">
+        <div className={styles.sectionHeadingRow}>
+          <div>
+            <h2 className={styles.sectionHeading}>Upcoming events</h2>
+            <p className={styles.sectionDescription}>The next published events on the store calendar.</p>
+          </div>
+          <Link href="/admin/events" className={styles.textLink}>View all events <span aria-hidden="true">→</span></Link>
+        </div>
+        <div className={styles.operationsGrid}>
+          <article className={styles.operationCard}>
+            {upcomingEvents.length ? (
+              <ul className={styles.attentionList}>
+                {upcomingEvents.map((event) => (
+                  <li key={event.id} className={styles.attentionItem}>
+                    <span className={styles.attentionCopy}>
+                      <strong>{event.title}</strong>
+                      <small>{event.location} · {formatEventDate(event.event_date)}</small>
+                    </span>
+                    <Link href="/admin/events" className={styles.manageButton}>View</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.emptyEvent}>{admin ? "No upcoming published events." : "The store service is unavailable."}</p>
+            )}
+          </article>
+          <article className={styles.operationCard}>
+            <div className={styles.operationHeader}>
+              <div>
+                <span className={styles.panelEyebrow}>CUSTOMER SUPPORT</span>
+                <h3 className={styles.panelTitle}>Messages</h3>
+                <p className={styles.panelMeta}>Read customer conversations, reply, and participate in Event Q&amp;A.</p>
+              </div>
+              <span className={styles.headerIcon}><StatIcon name="messages" /></span>
+            </div>
+            <p className={styles.panelMeta}>Unread messages: <strong>{unreadMessages ?? "—"}</strong></p>
+            <Link href="/admin/messages" className={styles.manageButton}>Open Messages <span aria-hidden="true">→</span></Link>
+          </article>
+        </div>
+      </section>
+    </section>
+  );
+}
+
 export default async function AdminDashboardPage() {
+  const user = await requireAdminOrStaff();
+  if (isStaff(user)) return <StaffDashboard user={user} />;
   const [
     statsResult,
     dailyRevenue,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getAdminUser } from "@/lib/supabase/server";
-import { isAdmin } from "@/lib/auth/roles";
+import { isAdmin, isStaff } from "@/lib/auth/roles";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ const ALLOWED = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 export async function POST(request: Request, { params }: { params: Promise<{ orderId: string }> }) {
   const user = await getAdminUser();
-  if (!user || !isAdmin(user)) return NextResponse.json({ error: "Administrator access required." }, { status: 401 });
+  if (!user || (!isAdmin(user) && !isStaff(user))) return NextResponse.json({ error: "Administrator or staff access required." }, { status: 401 });
   const admin = getAdminClient();
   if (!admin) return NextResponse.json({ error: "Storage is unavailable." }, { status: 503 });
   const { orderId } = await params;

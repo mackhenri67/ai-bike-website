@@ -49,7 +49,17 @@ export async function updateSession(request: NextRequest) {
   const administrator = isAdmin(user);
   const staff = isStaff(user);
   const staffAllowedPath =
-    path === "/admin/staff" ||
+    path === "/admin" ||
+    path === "/admin/dashboard" ||
+    path.startsWith("/admin/dashboard/") ||
+    path === "/admin/orders" ||
+    path.startsWith("/admin/orders/") ||
+    path === "/admin/events" ||
+    path.startsWith("/admin/events/") ||
+    path === "/admin/registrations" ||
+    path.startsWith("/admin/registrations/") ||
+    path === "/admin/messages" ||
+    path.startsWith("/admin/messages/") ||
     path.startsWith("/admin/event-check-in/");
 
   if (adminPage && !authPage) {
@@ -63,7 +73,7 @@ export async function updateSession(request: NextRequest) {
 
     if (staff && !administrator && !staffAllowedPath) {
       const url = request.nextUrl.clone();
-      url.pathname = "/admin/staff";
+      url.pathname = "/admin/dashboard";
       url.search = "";
       return go(url);
     }
@@ -72,7 +82,7 @@ export async function updateSession(request: NextRequest) {
   if (path === "/admin/login" && (administrator || staff)) {
     const checkInNext = safeCheckInNext(request.nextUrl.searchParams.get("next"));
     const url = request.nextUrl.clone();
-    url.pathname = checkInNext ?? (staff && !administrator ? "/admin/staff" : "/admin");
+    url.pathname = checkInNext ?? (staff && !administrator ? "/admin/dashboard" : "/admin");
     url.search = "";
     return go(url);
   }

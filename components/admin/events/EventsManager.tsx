@@ -39,7 +39,7 @@ const EVENT_SORT_OPTIONS: { value: EventSortOption; label: string }[] = [
   { value: "signups-desc", label: "Sign ups: High to low" },
   { value: "signups-asc", label: "Sign ups: Low to high" },
 ];
-type EventsManagerProps = { embedded?: boolean; initialEvents: EventRow[]; error?: string | null };
+type EventsManagerProps = { embedded?: boolean; initialEvents: EventRow[]; error?: string | null; canManageEvents?: boolean };
 
 const EMPTY_FORM: EventForm = {
   title: "", slug: "", category: "Fun Ride", customDiscipline: "", description: "", location: "",
@@ -65,7 +65,7 @@ function toDateTimeLocal(value: string | null | undefined): string {
   return new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-export default function EventsManager({ initialEvents, embedded = false, error: initialError }: EventsManagerProps) {
+export default function EventsManager({ initialEvents, embedded = false, error: initialError, canManageEvents = true }: EventsManagerProps) {
   const [deletedEventIds, setDeletedEventIds] = useState<ReadonlySet<string>>(() => new Set());
   const [modal, setModal] = useState<ModalState>(null);
   const [pendingDelete, setPendingDelete] = useState<EventRow | null>(null);
@@ -238,7 +238,7 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
 
   return <div className={styles.page}>
     <div className={styles.header}><div>{!embedded ? <h1 className={styles.title}>Events</h1> : null}<p className={styles.description}>Create rides, set slots, and manage sign ups.</p></div>
-      <button type="button" className={styles.addButton} onClick={openAdd}><PlusIcon size={16} />New event</button>
+      {canManageEvents ? <button type="button" className={styles.addButton} onClick={openAdd}><PlusIcon size={16} />New event</button> : null}
     </div>
     {error ? <p className={styles.error}>{error}</p> : null}
     <div className={styles.card}>
@@ -281,8 +281,8 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
         <td className={styles.td}><span className={`${styles.badge} ${styles[STATUS_BADGE_CLASS[event.status]]}`}>{event.status === "cancelled" ? "closed" : event.status}</span></td>
         <td className={styles.td}><div className={styles.actions}><RecordPreviewButton kind="event" record={event} />
           <button type="button" className={styles.announceButton} onClick={() => openAnnouncement(event)} disabled={event.status !== "published"} aria-label={`Send announcement for ${event.title}`} title={event.status === "published" ? "Send event announcement" : "Publish this event before sending announcements"}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 11 18-5-5 17-4-7-9-5Z"/><path d="m12 16 4-8"/></svg></button>
-          <button type="button" onClick={() => openEdit(event)} aria-label={`Edit ${event.title}`} className={`${styles.iconButton} ${styles.editButton}`}><PencilIcon size={16} /></button>
-          <button type="button" onClick={() => setPendingDelete(event)} aria-label={`Delete ${event.title}`} className={`${styles.iconButton} ${styles.dangerButton}`}><TrashIcon size={16} /></button>
+          {canManageEvents ? <><button type="button" onClick={() => openEdit(event)} aria-label={`Edit ${event.title}`} className={`${styles.iconButton} ${styles.editButton}`}><PencilIcon size={16} /></button>
+          <button type="button" onClick={() => setPendingDelete(event)} aria-label={`Delete ${event.title}`} className={`${styles.iconButton} ${styles.dangerButton}`}><TrashIcon size={16} /></button></> : null}
         </div></td>
       </tr>)}</tbody></table></div>
       {visibleEvents.length === 0 ? <p className={styles.empty}>{initialEvents.length === 0 ? "No events yet. Create your first ride to start taking sign ups." : "No events match your search or filters."}</p> : null}

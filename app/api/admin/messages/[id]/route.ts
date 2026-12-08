@@ -1,5 +1,5 @@
 import { getAdminClient } from "@/lib/supabase/admin";
-import { chatActor, chatOrigin, ChatError, chatCursor, chatRequest, chatRpc, chatUuid, postChat } from "@/lib/chat/server";
+import { chatActor, chatAdminActor, chatOrigin, ChatError, chatCursor, chatRequest, chatRpc, chatUuid, postChat } from "@/lib/chat/server";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };

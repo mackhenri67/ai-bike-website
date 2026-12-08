@@ -46,7 +46,7 @@ export async function adminLogin(
   }
 
   if (isStaff(data.user) && !isAdmin(data.user)) {
-    redirect(redirectTo || "/admin/staff");
+    redirect(redirectTo || "/admin/dashboard");
   }
   redirect(redirectTo || "/admin");
 }
