@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireCustomer } from "@/lib/auth/guards";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCustomerByAuthUserId } from "@/lib/data/customer/customers";
-import { canReviewOrderProducts } from "@/lib/account-orders";
+import { canReviewOrderProducts, isReturnRequestBlockingRating } from "@/lib/account-orders";
 
 export type ProductReviewActionResult = { error: string | null; success: boolean };
 
@@ -43,13 +43,13 @@ export async function submitProductReview(formData: FormData): Promise<ProductRe
     gcash_refund_pending: false,
   })) return { error: "You can review this product after delivery or once its refund has been completed.", success: false };
 
-  // Any return/refund record keeps the order in Returns / refunds history,
-  // so product ratings stay unavailable for that order.
-  const { data: returnRequest, error: returnRequestError } = await admin.from("return_requests")
-    .select("id").eq("order_id", orderId).eq("customer_id", customer.id)
-    .limit(1).maybeSingle();
+  // Any in-progress return/refund request blocks ratings. Rejected and
+  // customer-cancelled requests are terminal and allow ratings again.
+  const { data: returnRequests, error: returnRequestError } = await admin.from("return_requests")
+    .select("status").eq("order_id", orderId).eq("customer_id", customer.id);
   if (returnRequestError) return { error: "We could not verify the order's return/refund status. Please try again.", success: false };
-  if (returnRequest) return { error: "Product ratings are unavailable while this order remains in Returns / refunds history.", success: false };
+  if ((returnRequests ?? []).some((request) => isReturnRequestBlockingRating(request.status)))
+    return { error: "Product ratings are unavailable while this order has an active return/refund request.", success: false };
 
   const { data: purchasedItem, error: itemError } = await admin.from("order_items")
     .select("id").eq("order_id", orderId).eq("product_id", productId).limit(1).maybeSingle();
