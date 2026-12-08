@@ -199,7 +199,9 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         : order.status==="cancelled"?styles.cancelled
           : order.status==="shipping"?styles.shipping:styles.waiting;
       const items=order.order_items??[];
-      const canRateProducts=canReviewOrderProducts({...order,hasReturnRequest:returnRatingBlockedOrderIds.includes(order.id)}) && !returnsLoading && !returnsError;
+      const hasActiveReturnRequest=returnRatingBlockedOrderIds.includes(order.id);
+      const canRateProducts=canReviewOrderProducts({...order,hasReturnRequest:hasActiveReturnRequest}) && !returnsLoading && !returnsError;
+      const canRateBuild=!hasActiveReturnRequest && !returnsLoading && !returnsError;
       return <li
         key={order.id}
         className={`${styles.row} ${styles.orderRow}`}
@@ -246,7 +248,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                   Refund/Return
                 </button>
               ) : null}
-              {order.status === "completed" && order.custom_build_id ? (
+              {order.status === "completed" && order.custom_build_id && canRateBuild ? (
                 <button
                   type="button"
                   className={styles.orderRateButton}
@@ -286,7 +288,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
               />
             </div>
           )) : null}
-          {order.status === "completed" && order.custom_build_id && expandedBuildReviews.has(order.id) ? (
+          {order.status === "completed" && order.custom_build_id && canRateBuild && expandedBuildReviews.has(order.id) ? (
             <div id={`build-review-${order.id}`} className={styles.orderBuildReview}>
               <BuildReviewForm orderId={order.id} review={order.build_review ?? null}/>
             </div>
