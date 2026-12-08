@@ -98,6 +98,21 @@ export async function reviewRegistrationPayment(input: { registrationId: string;
 }
 export async function updateRegistrationStatus(registrationId: string, status: EventRegistrationRow["status"], adminId: string): Promise<QueryResult<null>> {
   const admin = getAdminClient(); if (!admin) return { data: null, error: missingServiceRoleMessage() };
+  if (status === "cancelled") {
+    const { data: registration, error: lookupError } = await admin
+      .from("event_registrations")
+      .select("status,attendance_status")
+      .eq("id", registrationId)
+      .maybeSingle();
+    if (lookupError) return { data: null, error: toFriendlyDbError(lookupError) };
+    if (!registration) return { data: null, error: "The event registration could not be found." };
+    if (registration.attendance_status === "completed") {
+      return { data: null, error: "This registration is already completed and can no longer be cancelled." };
+    }
+    if (registration.status === "cancelled") {
+      return { data: null, error: "This event registration is already cancelled." };
+    }
+  }
   const { error } = await admin.rpc("lnr_set_registration_status", { p_registration: registrationId, p_status: status, p_admin: adminId });
   return { data: null, error: error ? toFriendlyDbError(error) : null };
 }
