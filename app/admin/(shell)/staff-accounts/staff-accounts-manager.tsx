@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { Fragment, useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   createStaffAccountAction,
@@ -9,15 +9,44 @@ import {
 } from "./actions";
 import styles from "./staff-accounts-manager.module.css";
 
+export type StaffAccountActivity = {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  description: string;
+  entity_type: string | null;
+  entity_label: string | null;
+  created_at: string;
+};
+
 export type StaffAccountSummary = {
   id: string;
   name: string;
   email: string;
   createdAt: string;
   active: boolean;
+  recentActivity: StaffAccountActivity[];
 };
 
 const INITIAL_STATE: StaffCreateState = { error: null, success: null };
+
+const ACTION_LABELS: Record<string, string> = {
+  page_view: "Page visit",
+  order_status_changed: "Order status changed",
+  order_fulfillment_stage_changed: "Fulfillment updated",
+  gcash_payment_approved: "GCash payment approved",
+  gcash_payment_rejected: "GCash payment rejected",
+  registration_payment_approved: "Registration payment approved",
+  registration_payment_rejected: "Registration payment rejected",
+  registration_status_changed: "Registration status changed",
+  event_status_changed: "Event status changed",
+  event_announcement_published: "Announcement published",
+  event_ticket_checked_in: "Ticket checked in",
+  message_sent: "Message sent",
+  store_sale_recorded: "Store sale recorded",
+  return_reviewed: "Return reviewed",
+  return_completion_recorded: "Return completion recorded",
+};
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -26,18 +55,28 @@ function formatDate(value: string) {
     : date.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
 }
 
+function formatDateTime(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleString("en-PH", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+}
+
 export default function StaffAccountsManager({
   accounts,
   loadError,
+  activityLoadError,
 }: {
   accounts: StaffAccountSummary[];
   loadError: string | null;
+  activityLoadError: string | null;
 }) {
   const router = useRouter();
   const [state, formAction, isCreating] = useActionState(createStaffAccountAction, INITIAL_STATE);
   const [isPending, startTransition] = useTransition();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
 
   function toggleAccount(account: StaffAccountSummary) {
     const nextActive = !account.active;
@@ -100,7 +139,7 @@ export default function StaffAccountsManager({
         <div className={styles.panelHeading}>
           <div>
             <h2>Staff access</h2>
-            <p>Review accounts and enable or suspend staff access.</p>
+            <p>Review accounts and enable or suspend staff access. Expand an account to view its recent activity.</p>
           </div>
           <span className={styles.total}>{accounts.length}</span>
         </div>
@@ -119,17 +158,30 @@ export default function StaffAccountsManager({
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
-                <tr><th>Staff member</th><th>Created</th><th>Status</th><th>Access</th></tr>
+                <tr><th>Staff member</th><th>Created</th><th>Status</th><th>Activity</th><th>Access</th></tr>
               </thead>
               <tbody>
                 {accounts.map((account) => (
-                  <tr key={account.id}>
+                  <Fragment key={account.id}>
+                  <tr>
                     <td>
                       <strong>{account.name}</strong>
                       <span>{account.email}</span>
                     </td>
                     <td>{formatDate(account.createdAt)}</td>
                     <td><span className={account.active ? styles.active : styles.inactive}>{account.active ? "Active" : "Disabled"}</span></td>
+                    <td>
+                      <button
+                        type="button"
+                        className={styles.activitySummary}
+                        aria-expanded={expandedActivityId === account.id}
+                        onClick={() => setExpandedActivityId((current) => current === account.id ? null : account.id)}
+                      >
+                        <span>{expandedActivityId === account.id ? "Hide activity" : "View activity"}</span>
+                        <span className={styles.activityCount}>{account.recentActivity.length}</span>
+                        <span className={styles.activityChevron} aria-hidden="true" />
+                      </button>
+                    </td>
                     <td>
                       <button
                         type="button"
@@ -141,6 +193,42 @@ export default function StaffAccountsManager({
                       </button>
                     </td>
                   </tr>
+                  {expandedActivityId === account.id ? (
+                    <tr className={styles.expandedActivityRow}>
+                      <td colSpan={5}>
+                        <div className={styles.expandedActivity}>
+                          <div className={styles.activityPopoverHeading}>
+                            <strong>{account.name}</strong>
+                            <span>Recent account activity</span>
+                          </div>
+                          {activityLoadError ? (
+                            <p className={styles.activityEmpty}>{activityLoadError}</p>
+                          ) : account.recentActivity.length === 0 ? (
+                            <p className={styles.activityEmpty}>No recorded activity for this account yet.</p>
+                          ) : (
+                            <ul className={styles.activityList}>
+                              {account.recentActivity.map((entry) => (
+                                <li key={entry.id}>
+                                  <div>
+                                    <strong>{ACTION_LABELS[entry.action] ?? entry.action.replaceAll("_", " ")}</strong>
+                                    <time dateTime={entry.created_at}>{formatDateTime(entry.created_at)}</time>
+                                  </div>
+                                  <p>{entry.description}</p>
+                                  {entry.entity_label ? <span className={styles.activityEntity}>{entry.entity_label}</span> : null}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {!activityLoadError && account.recentActivity.length > 0 ? (
+                            <a className={styles.allActivityLink} href="/admin/customers?tab=account-activity">
+                              View all account activity
+                            </a>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

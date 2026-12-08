@@ -84,8 +84,8 @@ export default function StaffActivityManager({
     <section className={styles.panel}>
       <div className={styles.heading}>
         <div>
-          <h2>Staff activity history</h2>
-          <p>Recent staff page visits and completed actions, newest first.</p>
+          <h2>Account activity history</h2>
+          <p>Recent staff account page visits and completed actions, newest first.</p>
         </div>
         <span className={styles.count}>{entries.length} records</span>
       </div>
