@@ -16,14 +16,16 @@ export function filterAccountOrders(orders:OrderRow[],filter:AccountOrderFilter,
  });
 }
 
-export const ACCOUNT_EVENT_FILTERS=[["all","All"],["pending","Pending"],["paid","Paid"],["cancelled","Cancelled"]] as const;
+export const ACCOUNT_EVENT_FILTERS=[["all","All"],["pending","Pending"],["paid","Paid"],["completed","Completed"],["cancelled","Cancelled"]] as const;
 export type AccountEventFilter=typeof ACCOUNT_EVENT_FILTERS[number][0];
-export function filterAccountEvents<T extends Pick<EventRegistrationRow,"status"|"payment_status">>(registrations:T[],filter:AccountEventFilter):T[]{
+export function filterAccountEvents<T extends Pick<EventRegistrationRow,"status"|"payment_status"|"attendance_status">>(registrations:T[],filter:AccountEventFilter):T[]{
  return registrations.filter(reg=>{
   if(filter==="all")return true;
   if(filter==="cancelled")return reg.status==="cancelled";
   if(reg.status==="cancelled")return false;
-  return filter==="paid"?reg.payment_status==="paid":reg.payment_status!=="paid";
+  if(filter==="completed")return reg.attendance_status==="completed";
+  if(filter==="paid")return reg.payment_status==="paid" && reg.attendance_status!=="completed";
+  return reg.payment_status!=="paid";
  });
 }
 
