@@ -89,7 +89,7 @@ export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
     if (legacyError) return { data: null, error: toFriendlyDbError(legacyError) };
     const legacyOrders = ((legacy as OrderRow[]) ?? []).map((order) => ({
       ...order,
-      fulfillment_stage: order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed",
+      fulfillment_stage: (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed") as OrderRow["fulfillment_stage"],
     }));
     return { data: await withPendingGcashRefunds(admin, legacyOrders), error: null };
   }
