@@ -32,8 +32,9 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    const result=await cancelAccountItem("order",order.id);
    if(result.error){setCancelError(result.error);return;}
    setConfirmCancel(false);setCancelled(true);
-   if(order.payment_method==="gcash"&&Number(order.total)>0&&order.payment_status==="paid")setRefundOpen(true);
-   router.refresh();
+   const shouldOpenRefund=order.payment_method==="gcash"&&Number(order.total)>0&&order.payment_status==="paid";
+   if(shouldOpenRefund)setRefundOpen(true);
+   else router.refresh();
   }catch{setCancelError("The order could not be cancelled. Please try again.");}
   finally{setCancelPending(false);}
  }
@@ -43,7 +44,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    {canCancel?<button type="button" className={styles.cancelButton} onClick={()=>{setCancelError(null);setConfirmCancel(true);}}>Cancel Order</button>:null}
    {cancelled?<span className={styles.success} role="status">Order cancelled</span>:null}
    {(order.status==="cancelled"||cancelled)&&order.payment_method==="gcash"&&Number(order.total)>0&&(order.payment_status==="paid"||order.payment_status==="refunded")?
-    <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} onDismiss={()=>setRefundOpen(false)}/> : null}
+    <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} onDismiss={()=>{setRefundOpen(false);router.refresh();}}/> : null}
   </div>
   {confirmCancel?<div className={styles.overlay} role="presentation">
    <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="cancel-order-title">

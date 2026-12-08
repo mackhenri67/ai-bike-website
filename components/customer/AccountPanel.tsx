@@ -150,18 +150,22 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
       if(result.error){setError(result.error);return;}
       setCancelledIds(old=>new Set([...old,cancel.id]));
       setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');
+      let shouldOpenRefund = false;
       if(kind==='orders'){
         const order=orders.find(item=>item.id===cancel.id);
         if(order?.payment_method==='gcash'&&Number(order.total)>0&&order.payment_status==='paid'){
           setRefundFollowUp({type:"order",id:order.id,reference:order.order_number});
+          shouldOpenRefund = true;
         }
       }else{
         const registration=registrations.find(item=>item.id===cancel.id);
         if(registration?.payment_method==='gcash'&&Number(registration.amount_paid)>0&&registration.payment_status==='paid'){
           setRefundFollowUp({type:"event",id:registration.id,reference:registration.registration_code});
+          shouldOpenRefund = true;
         }
       }
-      setCancel(null);router.refresh();
+      setCancel(null);
+      if(!shouldOpenRefund)router.refresh();
     }catch{setError('Cancellation could not be completed. Please try again.');}
     finally{setPending(false);}
   }
@@ -340,6 +344,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   {returnItem?<ReturnItemDialog key={returnItem.item.id} order={returnItem.order} item={returnItem.item} onClose={()=>setReturnItem(null)}/>:null}
   {ticket?<Modal title="Event entry pass" ticketStyle onClose={()=>setTicket(null)}><div className={styles.ticketSurface}><EventTicketCard registration={ticket}/></div></Modal>:null}
   {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. Paid GCash cancellations will open a form for your refund account details; submitting them does not mean the refund has already been sent.</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
-  {refundFollowUp?<CustomerGcashRefundDetails key={refundFollowUp.type+refundFollowUp.id} type={refundFollowUp.type} resourceId={refundFollowUp.id} reference={refundFollowUp.reference} autoOpen onDismiss={()=>setRefundFollowUp(null)}/>:null}
+  {refundFollowUp?<CustomerGcashRefundDetails key={refundFollowUp.type+refundFollowUp.id} type={refundFollowUp.type} resourceId={refundFollowUp.id} reference={refundFollowUp.reference} autoOpen onDismiss={()=>{setRefundFollowUp(null);router.refresh();}}/>:null}
   </>;
 }

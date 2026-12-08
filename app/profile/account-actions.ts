@@ -10,7 +10,7 @@ export async function cancelAccountItem(kind: "order" | "event", id: string): Pr
   if (!admin) return { error: "The shop backend is not configured." };
   const { error } = kind === "order" ? await admin.rpc("lnr_cancel_customer_order", { p_order: id, p_user: user.id }) : await admin.rpc("lnr_cancel_customer_registration", { p_registration: id, p_user: user.id });
   if (error) return { error: error.code === "PGRST202" ? "Apply migration 0014_customer_account_cancellation.sql before cancelling." : toFriendlyDbError(error) };
-  for (const path of ["/profile", "/my-events", "/events", "/products", "/", "/admin/orders", "/admin/products", "/admin/registrations", "/admin/events"]) revalidatePath(path);
+  for (const path of ["/my-events", "/events", "/products", "/", "/admin/orders", "/admin/products", "/admin/registrations", "/admin/events"]) revalidatePath(path);
   revalidatePath("/my-events/[code]", "page");
   return { error: null };
 }
