@@ -120,7 +120,7 @@ async function loadAccountActivity(): Promise<{
 
 /**
  * Customer accounts, build reviews, staff accounts, and account activity share
- * the Accounts workspace and its in-page tab navigation.
+ * the Accounts workspace. Build Reviews are also accessible from Messages.
  */
 export default async function AdminCustomersPage({
   searchParams,

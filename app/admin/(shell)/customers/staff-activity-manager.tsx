@@ -32,6 +32,7 @@ const ACTION_LABELS: Record<string, string> = {
   store_sale_recorded: "Store sale recorded",
   return_reviewed: "Return reviewed",
   return_completion_recorded: "Return completion recorded",
+  build_review_removed: "Build review removed",
 };
 
 function formatDate(value: string) {

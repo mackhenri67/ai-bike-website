@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useActionState, useState, useTransition } from "react";
+import { Fragment, useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   createStaffAccountAction,
@@ -29,7 +29,6 @@ export type StaffAccountSummary = {
 };
 
 const INITIAL_STATE: StaffCreateState = { error: null, success: null };
-
 const ACTION_LABELS: Record<string, string> = {
   page_view: "Page visit",
   order_status_changed: "Order status changed",
@@ -46,20 +45,21 @@ const ACTION_LABELS: Record<string, string> = {
   store_sale_recorded: "Store sale recorded",
   return_reviewed: "Return reviewed",
   return_completion_recorded: "Return completion recorded",
+  build_review_removed: "Build review removed",
 };
 
 function formatDate(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-PH", {
+    month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila"
+  });
 }
 
 function formatDateTime(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleString("en-PH", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-PH", {
+    month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila"
+  });
 }
 
 export default function StaffAccountsManager({
@@ -77,6 +77,23 @@ export default function StaffAccountsManager({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (state.success) {
+      setCreateModalOpen(false);
+      router.refresh();
+    }
+  }, [state, router]);
+
+  useEffect(() => {
+    if (!createModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isCreating) setCreateModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [createModalOpen, isCreating]);
 
   function toggleAccount(account: StaffAccountSummary) {
     const nextActive = !account.active;
@@ -86,7 +103,6 @@ export default function StaffAccountsManager({
         : `Deactivate ${account.name}'s staff access? They will no longer be able to sign in to the staff workspace.`
     );
     if (!confirmed) return;
-
     setStatusError(null);
     setPendingId(account.id);
     startTransition(async () => {
@@ -105,52 +121,26 @@ export default function StaffAccountsManager({
       <section className={styles.panel}>
         <div className={styles.panelHeading}>
           <div>
-            <h2>Create staff account</h2>
-            <p>Set up a login for a store staff member.</p>
-          </div>
-          <span className={styles.step}>NEW</span>
-        </div>
-
-        <form action={formAction} className={styles.form}>
-          <label className={styles.field}>
-            <span>Staff full name</span>
-            <input name="full_name" type="text" autoComplete="name" placeholder="e.g. Juan Dela Cruz" maxLength={80} required />
-          </label>
-          <label className={styles.field}>
-            <span>Email address</span>
-            <input name="email" type="email" autoComplete="email" placeholder="staff@example.com" maxLength={254} required />
-          </label>
-          <label className={styles.field}>
-            <span>Temporary password</span>
-            <input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={72} placeholder="At least 10 characters" required />
-          </label>
-          {state.error ? <p className={styles.error} role="alert">{state.error}</p> : null}
-          {state.success ? <p className={styles.success} role="status">{state.success} Share the temporary password privately and ask the staff member to change it after signing in.</p> : null}
-          <button className={styles.createButton} type="submit" disabled={isCreating}>
-            {isCreating ? "Creating account…" : "Create Staff Account"}
-          </button>
-        </form>
-        <p className={styles.note}>
-          Staff sign in at the existing Admin Login page. Their account receives the Store Staff role automatically; it does not create a customer account.
-        </p>
-      </section>
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeading}>
-          <div>
             <h2>Staff access</h2>
-            <p>Review accounts and enable or suspend staff access. Expand an account to view its recent activity.</p>
+            <p>Review staff accounts, manage access, and expand an account to inspect its recent activity.</p>
           </div>
-          <span className={styles.total}>{accounts.length}</span>
+          <div className={styles.headingActions}>
+            <span className={styles.total}>{accounts.length} staff</span>
+            <button type="button" className={styles.openCreateButton} onClick={() => setCreateModalOpen(true)}>
+              <span aria-hidden="true">+</span>
+              Create Staff Account
+            </button>
+          </div>
         </div>
 
+        {state.success ? <p className={styles.successNotice} role="status">{state.success}</p> : null}
         {loadError ? <p className={styles.error} role="alert">{loadError}</p> : null}
         {statusError ? <p className={styles.error} role="alert">{statusError}</p> : null}
 
         {!loadError && accounts.length === 0 ? (
           <div className={styles.empty}>
             <strong>No staff accounts yet</strong>
-            <span>Create the first staff account using the form.</span>
+            <span>Use the Create Staff Account button to add the first staff member.</span>
           </div>
         ) : null}
 
@@ -163,71 +153,65 @@ export default function StaffAccountsManager({
               <tbody>
                 {accounts.map((account) => (
                   <Fragment key={account.id}>
-                  <tr>
-                    <td>
-                      <strong>{account.name}</strong>
-                      <span>{account.email}</span>
-                    </td>
-                    <td>{formatDate(account.createdAt)}</td>
-                    <td><span className={account.active ? styles.active : styles.inactive}>{account.active ? "Active" : "Disabled"}</span></td>
-                    <td>
-                      <button
-                        type="button"
-                        className={styles.activitySummary}
-                        aria-expanded={expandedActivityId === account.id}
-                        onClick={() => setExpandedActivityId((current) => current === account.id ? null : account.id)}
-                      >
-                        <span>{expandedActivityId === account.id ? "Hide activity" : "View activity"}</span>
-                        <span className={styles.activityCount}>{account.recentActivity.length}</span>
-                        <span className={styles.activityChevron} aria-hidden="true" />
-                      </button>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className={account.active ? styles.disableButton : styles.enableButton}
-                        disabled={isPending && pendingId === account.id}
-                        onClick={() => toggleAccount(account)}
-                      >
-                        {isPending && pendingId === account.id ? "Saving…" : account.active ? "Disable" : "Reactivate"}
-                      </button>
-                    </td>
-                  </tr>
-                  {expandedActivityId === account.id ? (
-                    <tr className={styles.expandedActivityRow}>
-                      <td colSpan={5}>
-                        <div className={styles.expandedActivity}>
-                          <div className={styles.activityPopoverHeading}>
-                            <strong>{account.name}</strong>
-                            <span>Recent account activity</span>
-                          </div>
-                          {activityLoadError ? (
-                            <p className={styles.activityEmpty}>{activityLoadError}</p>
-                          ) : account.recentActivity.length === 0 ? (
-                            <p className={styles.activityEmpty}>No recorded activity for this account yet.</p>
-                          ) : (
-                            <ul className={styles.activityList}>
-                              {account.recentActivity.map((entry) => (
-                                <li key={entry.id}>
-                                  <div>
-                                    <strong>{ACTION_LABELS[entry.action] ?? entry.action.replaceAll("_", " ")}</strong>
-                                    <time dateTime={entry.created_at}>{formatDateTime(entry.created_at)}</time>
-                                  </div>
-                                  <p>{entry.description}</p>
-                                  {entry.entity_label ? <span className={styles.activityEntity}>{entry.entity_label}</span> : null}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                          {!activityLoadError && account.recentActivity.length > 0 ? (
-                            <a className={styles.allActivityLink} href="/admin/customers?tab=account-activity">
-                              View all account activity
-                            </a>
-                          ) : null}
-                        </div>
+                    <tr>
+                      <td><strong>{account.name}</strong><span>{account.email}</span></td>
+                      <td>{formatDate(account.createdAt)}</td>
+                      <td><span className={account.active ? styles.active : styles.inactive}>{account.active ? "Active" : "Disabled"}</span></td>
+                      <td>
+                        <button
+                          type="button"
+                          className={styles.activitySummary}
+                          aria-expanded={expandedActivityId === account.id}
+                          onClick={() => setExpandedActivityId((current) => current === account.id ? null : account.id)}
+                        >
+                          <span>{expandedActivityId === account.id ? "Hide activity" : "View activity"}</span>
+                          <span className={styles.activityCount}>{account.recentActivity.length}</span>
+                          <span className={styles.activityChevron} aria-hidden="true" />
+                        </button>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={account.active ? styles.disableButton : styles.enableButton}
+                          disabled={isPending && pendingId === account.id}
+                          onClick={() => toggleAccount(account)}
+                        >
+                          {isPending && pendingId === account.id ? "Saving…" : account.active ? "Disable" : "Reactivate"}
+                        </button>
                       </td>
                     </tr>
-                  ) : null}
+                    {expandedActivityId === account.id ? (
+                      <tr className={styles.expandedActivityRow}>
+                        <td colSpan={5}>
+                          <div className={styles.expandedActivity}>
+                            <div className={styles.activityPopoverHeading}>
+                              <strong>{account.name}</strong><span>Recent account activity</span>
+                            </div>
+                            {activityLoadError ? (
+                              <p className={styles.activityEmpty}>{activityLoadError}</p>
+                            ) : account.recentActivity.length === 0 ? (
+                              <p className={styles.activityEmpty}>No recorded activity for this account yet.</p>
+                            ) : (
+                              <ul className={styles.activityList}>
+                                {account.recentActivity.map((entry) => (
+                                  <li key={entry.id}>
+                                    <div>
+                                      <strong>{ACTION_LABELS[entry.action] ?? entry.action.replaceAll("_", " ")}</strong>
+                                      <time dateTime={entry.created_at}>{formatDateTime(entry.created_at)}</time>
+                                    </div>
+                                    <p>{entry.description}</p>
+                                    {entry.entity_label ? <span className={styles.activityEntity}>{entry.entity_label}</span> : null}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            {!activityLoadError && account.recentActivity.length > 0 ? (
+                              <a className={styles.allActivityLink} href="/admin/customers?tab=account-activity">View all account activity</a>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    ) : null}
                   </Fragment>
                 ))}
               </tbody>
@@ -235,6 +219,48 @@ export default function StaffAccountsManager({
           </div>
         ) : null}
       </section>
+
+      {createModalOpen ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isCreating) setCreateModalOpen(false);
+          }}
+        >
+          <section className={styles.createModal} role="dialog" aria-modal="true" aria-labelledby="create-staff-title">
+            <header className={styles.modalHeader}>
+              <div>
+                <span className={styles.modalEyebrow}>TEAM ACCESS</span>
+                <h2 id="create-staff-title">Create staff account</h2>
+                <p>Set up a separate staff login for the LNR admin workspace.</p>
+              </div>
+              <button type="button" className={styles.modalClose} onClick={() => setCreateModalOpen(false)} disabled={isCreating} aria-label="Close create staff account window">×</button>
+            </header>
+            <form action={formAction} className={styles.form}>
+              <label className={styles.field}>
+                <span>Staff full name</span>
+                <input name="full_name" type="text" autoComplete="name" placeholder="e.g. Juan Dela Cruz" maxLength={80} required autoFocus disabled={isCreating} />
+              </label>
+              <label className={styles.field}>
+                <span>Email address</span>
+                <input name="email" type="email" autoComplete="email" placeholder="staff@example.com" maxLength={254} required disabled={isCreating} />
+              </label>
+              <label className={styles.field}>
+                <span>Temporary password</span>
+                <input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={72} placeholder="At least 10 characters" required disabled={isCreating} />
+                <small>Use at least 10 characters. Share this password privately with the staff member.</small>
+              </label>
+              {state.error ? <p className={styles.error} role="alert">{state.error}</p> : null}
+              <div className={styles.modalActions}>
+                <button type="button" className={styles.cancelCreateButton} onClick={() => setCreateModalOpen(false)} disabled={isCreating}>Cancel</button>
+                <button className={styles.createButton} type="submit" disabled={isCreating}>{isCreating ? "Creating account…" : "Create Staff Account"}</button>
+              </div>
+            </form>
+            <p className={styles.modalNote}>Staff accounts use the existing Admin Login page and receive the Store Staff role automatically. They do not create customer accounts.</p>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

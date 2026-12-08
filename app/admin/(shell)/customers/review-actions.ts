@@ -1,13 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireAdminOrStaff } from "@/lib/auth/guards";
+import { recordStaffActivity } from "@/lib/admin/staff-activity";
 import { getAdminClient } from "@/lib/supabase/admin";
 
 export async function removeBuildReview(
   reviewId: string,
 ): Promise<{ error: string | null }> {
-  await requireAdmin();
+  const user = await requireAdminOrStaff();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reviewId))
     return { error: "Invalid review reference." };
 
@@ -16,7 +17,7 @@ export async function removeBuildReview(
 
   const { data: review, error: readError } = await admin
     .from("customer_build_reviews")
-    .select("id,image_path")
+    .select("id,image_path,order_id")
     .eq("id", reviewId)
     .maybeSingle();
   if (readError || !review)
@@ -33,7 +34,15 @@ export async function removeBuildReview(
     await admin.storage.from("customer-build-reviews").remove([review.image_path]);
   }
 
+  await recordStaffActivity(user, {
+    action: "build_review_removed",
+    description: "Removed a customer custom-build review",
+    entityType: "build_review",
+    entityId: reviewId,
+    entityLabel: `Review for order ${review.order_id.slice(0, 8)}`,
+  });
   revalidatePath("/admin/customers");
+  revalidatePath("/admin/messages");
   revalidatePath("/");
   revalidatePath("/profile");
   return { error: null };
