@@ -46,6 +46,19 @@ export async function submitBuildReview(formData: FormData): Promise<ReviewActio
   if (order.status !== "completed")
     return { error: "You can review a custom build after the order is marked completed.", success: false };
 
+  const { data: activeReturn, error: activeReturnError } = await admin
+    .from("return_requests")
+    .select("id")
+    .eq("order_id", orderId)
+    .eq("customer_id", customer.id)
+    .in("status", ["pending", "approved", "return_selected", "received", "refunded"])
+    .limit(1)
+    .maybeSingle();
+  if (activeReturnError)
+    return { error: "We could not verify the order's return/refund status. Please try again.", success: false };
+  if (activeReturn)
+    return { error: "Build ratings are unavailable while this order has an active return/refund request.", success: false };
+
   const { data: existing, error: existingError } = await admin
     .from("customer_build_reviews")
     .select("id,status,image_path")
