@@ -10,7 +10,7 @@ import EventTicketCard from "./EventTicketCard";
 import BuildReviewForm from "./BuildReviewForm";
 import { ProductReviewPanel } from "./ProductReviews";
 import { ReturnItemDialog } from "./returns/ReturnOrderItem";
-import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
+import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, canReviewOrderProducts, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
 import { returnFetch } from "@/lib/returns/client";
 import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import CustomerGcashRefundDetails from "./GcashRefundDetails";
@@ -192,6 +192,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         : order.status==="cancelled"?styles.cancelled
           : order.status==="shipping"?styles.shipping:styles.waiting;
       const items=order.order_items??[];
+      const canRateProducts=canReviewOrderProducts(order);
       return <li
         key={order.id}
         className={`${styles.row} ${styles.orderRow}`}
@@ -251,7 +252,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                     : order.build_review?.status === "rejected" ? "Update review" : "Rate"}
                 </button>
               ) : null}
-              {order.status === "completed" && !order.custom_build_id ? items.filter(item=>item.product_id).map(item => (
+              {canRateProducts && !order.custom_build_id ? items.filter(item=>item.product_id).map(item => (
                 <button
                   key={item.id}
                   type="button"
@@ -269,7 +270,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
               )) : null}
             </div>
           </div>
-          {order.status === "completed" && !order.custom_build_id ? items.filter(item=>item.product_id && expandedProductReviews.has(item.id)).map(item => (
+          {canRateProducts && !order.custom_build_id ? items.filter(item=>item.product_id && expandedProductReviews.has(item.id)).map(item => (
             <div key={item.id} id={"product-review-" + item.id} className={styles.orderBuildReview} data-stop-order-navigation>
               <ProductReviewPanel
                 productId={item.product_id!}
