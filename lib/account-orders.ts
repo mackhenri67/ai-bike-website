@@ -58,6 +58,11 @@ export function isReturnRequestBlockingRating(status: string): boolean {
  return ["pending", "approved", "return_selected", "received", "refunded"].includes(status);
 }
 
+/** Customers may cancel only a pending request while the original 72-hour return window is open. */
+export function canCancelCustomerReturnRequest(status: string, returnWindowOpen: boolean): boolean {
+ return status === "pending" && returnWindowOpen;
+}
+
 /** Product reviews are available after delivery or after a cancellation refund is fully settled. */
 export function canReviewOrderProducts(order: Pick<OrderRow, "status" | "payment_status" | "gcash_refund_pending"> & { hasReturnRequest?: boolean }): boolean {
  return order.hasReturnRequest !== true && (
