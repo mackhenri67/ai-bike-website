@@ -16,6 +16,10 @@ import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import CustomerGcashRefundDetails from "./GcashRefundDetails";
 import styles from "./AccountPanel.module.css";
 const money=(v:number)=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(v);
+function isPaidGcashOrder(order:OrderRow):boolean {
+  return order.payment_method==="gcash" && Number(order.total)>0 &&
+    (order.payment_status==="paid" || order.payment_status==="refunded" || order.payment_receipt?.status==="paid");
+}
 const date=(v:string)=>new Date(v).toLocaleString("en-PH",{timeZone:"Asia/Manila",dateStyle:"medium",timeStyle:"short"});
 const ORDER_STAGE_LABELS:Record<string,string>={order_placed:"Order placed",to_pack:"Approved · To pack",packing:"Packing",ready_for_dispatch:"Ready for dispatch",out_for_delivery:"Out for delivery",parts_preparation:"Parts preparation",assembly:"Bike assembly",quality_check:"Quality check",ready_for_pickup:"Ready for pickup",picked_up:"Picked up",delivered:"Delivered",cancelled:"Cancelled"};
 function currentOrderStage(order:OrderRow):string{
@@ -59,7 +63,7 @@ function OrderItemPreview({
   </div>;
 }
 export default function AccountPanel({ kind, orders=[], registrations=[], eventAnnouncements=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[];eventAnnouncements?:EventAnnouncementRow[]; initialTicketCode?:string }) {
-  const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
+  const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string;refundFollowUp:{type:"order"|"event";id:string;reference:string}|null}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
   const [refundFollowUp,setRefundFollowUp]=useState<{type:"order"|"event";id:string;reference:string}|null>(null);
   const [filter,setFilter]=useState<AccountOrderFilter>("all");
   const [query,setQuery]=useState("");
@@ -150,22 +154,10 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
       if(result.error){setError(result.error);return;}
       setCancelledIds(old=>new Set([...old,cancel.id]));
       setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');
-      let shouldOpenRefund = false;
-      if(kind==='orders'){
-        const order=orders.find(item=>item.id===cancel.id);
-        if(order?.payment_method==='gcash'&&Number(order.total)>0&&order.payment_status==='paid'){
-          setRefundFollowUp({type:"order",id:order.id,reference:order.order_number});
-          shouldOpenRefund = true;
-        }
-      }else{
-        const registration=registrations.find(item=>item.id===cancel.id);
-        if(registration?.payment_method==='gcash'&&Number(registration.amount_paid)>0&&registration.payment_status==='paid'){
-          setRefundFollowUp({type:"event",id:registration.id,reference:registration.registration_code});
-          shouldOpenRefund = true;
-        }
-      }
+      const refundFollowUp = cancel.refundFollowUp;
+      if(refundFollowUp)setRefundFollowUp(refundFollowUp);
       setCancel(null);
-      if(!shouldOpenRefund)router.refresh();
+      if(!refundFollowUp)router.refresh();
     }catch{setError('Cancellation could not be completed. Please try again.');}
     finally{setPending(false);}
   }
@@ -224,7 +216,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                   className={styles.orderCancelButton}
                   disabled={!canCancelCustomerOrder(order)}
                   title={!canCancelCustomerOrder(order) ? "Cancellation is unavailable after the order has been approved for fulfillment." : undefined}
-                  onClick={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}
+                  onClick={()=>{setError(null);setCancel({id:order.id,name:order.order_number,refundFollowUp:isPaidGcashOrder(order)?{type:"order",id:order.id,reference:order.order_number}:null});}}
                 >
                   Cancel
                 </button>
@@ -290,7 +282,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             </div>
             <div className={styles.amountActions}>
               <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
-              {(order.status==="cancelled"||cancelledIds.has(order.id))&&order.payment_method==="gcash"&&Number(order.total)>0&&(order.payment_status==="paid"||order.payment_status==="refunded")?
+              {(order.status==="cancelled"||cancelledIds.has(order.id))&&isPaidGcashOrder(order)?
                 <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number}/> : null}
             </div>
           </div>
@@ -325,7 +317,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           <div className={styles.eventGlanceActions}>
             <Link href={`/profile/events/${encodeURIComponent(reg.id)}`} className={styles.eventInfoLink}>View Event Info <span aria-hidden="true">→</span></Link>
             <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View Ticket</button>
-            {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
+            {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code,refundFollowUp:reg.payment_method==="gcash"&&Number(reg.amount_paid)>0&&reg.payment_status==="paid"?{type:"event",id:reg.id,reference:reg.registration_code}:null});}}>Cancel</button>:null}
             {(reg.status==="cancelled"||cancelledIds.has(reg.id))&&reg.payment_method==="gcash"&&Number(reg.amount_paid)>0&&(reg.payment_status==="paid"||reg.payment_status==="refunded")?
               <CustomerGcashRefundDetails type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
           </div>

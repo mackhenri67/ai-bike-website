@@ -19,6 +19,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
  const [returnItem,setReturnItem]=useState<OrderItem|null>(null);
  const items=order.order_items??[];
  const canCancel=canCancelCustomerOrder(order)&&!cancelled;
+ const isPaidGcash=order.payment_method==="gcash"&&Number(order.total)>0&&(order.payment_status==="paid"||order.payment_status==="refunded"||order.payment_receipt?.status==="paid");
  const canReturn=order.status==="completed"&&items.length>0;
  function openReturn(){
   if(!items.length)return;
@@ -32,7 +33,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    const result=await cancelAccountItem("order",order.id);
    if(result.error){setCancelError(result.error);return;}
    setConfirmCancel(false);setCancelled(true);
-   const shouldOpenRefund=order.payment_method==="gcash"&&Number(order.total)>0&&order.payment_status==="paid";
+   const shouldOpenRefund=isPaidGcash;
    if(shouldOpenRefund)setRefundOpen(true);
    else router.refresh();
   }catch{setCancelError("The order could not be cancelled. Please try again.");}
@@ -43,14 +44,14 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    {canReturn?<button type="button" className={styles.returnButton} onClick={openReturn}>Return / Refund</button>:null}
    {canCancel?<button type="button" className={styles.cancelButton} onClick={()=>{setCancelError(null);setConfirmCancel(true);}}>Cancel Order</button>:null}
    {cancelled?<span className={styles.success} role="status">Order cancelled</span>:null}
-   {(order.status==="cancelled"||cancelled)&&order.payment_method==="gcash"&&Number(order.total)>0&&(order.payment_status==="paid"||order.payment_status==="refunded")?
+   {(order.status==="cancelled"||cancelled)&&isPaidGcash?
     <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} onDismiss={()=>{setRefundOpen(false);router.refresh();}}/> : null}
   </div>
   {confirmCancel?<div className={styles.overlay} role="presentation">
    <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="cancel-order-title">
     <h2 id="cancel-order-title">Cancel this order?</h2>
     <p>Are you sure you want to cancel order <strong>{order.order_number}</strong>? The order will be cancelled and its reserved stock will be restored.</p>
-    {order.payment_status==="paid"?<p className={styles.paymentNote}>{order.payment_method==="gcash"?"After cancellation, submit the GCash account details where you want any applicable refund sent. The refund is not complete until the shop uploads the transfer receipt.":"This cancellation does not automatically issue a refund. Contact LNR Cycle Center to arrange any applicable refund."}</p>:null}
+    {isPaidGcash?<p className={styles.paymentNote}>{order.payment_method==="gcash"?"After cancellation, submit the GCash account details where you want any applicable refund sent. The refund is not complete until the shop uploads the transfer receipt.":"This cancellation does not automatically issue a refund. Contact LNR Cycle Center to arrange any applicable refund."}</p>:null}
     {cancelError?<p className={styles.error} role="alert">{cancelError}</p>:null}
     <div className={styles.dialogActions}>
      <button type="button" className={styles.keepButton} onClick={()=>setConfirmCancel(false)} disabled={cancelPending}>Keep Order</button>

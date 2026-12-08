@@ -90,6 +90,10 @@ function toDisplayOrder(order: OrderRow): DisplayOrder {
       : first?.product_name ?? "—";
   const quantity = items.reduce((sum, line) => sum + line.quantity, 0);
 
+  const gcashPayment = toGcashPayment(order);
+  const displayPaymentStatus = order.payment_status === "paid" || order.payment_status === "refunded"
+    ? order.payment_status
+    : gcashPayment?.status === "paid" ? "paid" : order.payment_status;
   return {
     source: order,
     dbId: order.id,
@@ -101,8 +105,8 @@ function toDisplayOrder(order: OrderRow): DisplayOrder {
     total: order.total,
     paymentMethod:
       order.payment_method === "gcash" ? "GCash" : order.payment_method === "cash" ? "Cash" : "Cash on Delivery",
-    paymentStatus: order.payment_status,
-    gcashPayment: toGcashPayment(order),
+    paymentStatus: displayPaymentStatus,
+    gcashPayment,
     date: formatDate(order.created_at),
     status: order.status,
     fulfillmentStage: order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? (order.fulfillment_method === "pickup" ? "picked_up" : "delivered") : order.status),

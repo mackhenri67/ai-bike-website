@@ -26,10 +26,12 @@ async function adminContext(request: Request, orderId: string) {
   const admin = getAdminClient();
   if (!admin) throw new Error("The shop service is unavailable.");
   const { data: order, error } = await admin.from("orders")
-    .select("id,order_number,customer_name,total,status,payment_method,payment_status")
+    .select("id,order_number,customer_name,total,status,payment_method,payment_status,gcash_payments(status)")
     .eq("id", orderId).maybeSingle();
   if (error || !order) throw new Error("Order not found.");
-  if (order.status !== "cancelled" || order.payment_method !== "gcash" || Number(order.total) <= 0 || !["paid", "refunded"].includes(order.payment_status)) {
+  const payment = Array.isArray(order.gcash_payments) ? order.gcash_payments[0] : order.gcash_payments;
+  const hasVerifiedGcashPayment = ["paid", "refunded"].includes(order.payment_status) || payment?.status === "paid";
+  if (order.status !== "cancelled" || order.payment_method !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
     throw new Error("This order does not have a refundable paid GCash cancellation.");
   }
   return { user, admin, order };
