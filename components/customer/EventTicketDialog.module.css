@@ -1,0 +1,117 @@
+.openButton{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:40px;
+  padding:10px 14px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#725b16;
+  font:inherit;
+  font-size:13px;
+  font-weight:750;
+  text-align:left;
+  cursor:pointer;
+}
+.openButton:hover{text-decoration:underline;text-underline-offset:3px}
+.openButton:focus-visible,.printButton:focus-visible,.closeButton:focus-visible{
+  outline:3px solid #d6b83f;
+  outline-offset:3px;
+}
+.dialog{
+  width:min(780px,calc(100% - 32px));
+  max-width:780px;
+  max-height:calc(100% - 32px);
+  padding:0;
+  border:1px solid #dfe4dc;
+  border-radius:14px;
+  background:#fff;
+  color:#273127;
+  box-shadow:0 24px 80px rgba(13,22,14,.28);
+  overflow:auto;
+}
+.dialog::backdrop{background:rgba(12,18,13,.68);backdrop-filter:blur(3px)}
+.modal{padding:20px}
+.toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:16px;
+}
+.eyebrow{margin:0 0 4px;color:#8a9286;font-size:10px;font-weight:800;letter-spacing:.12em}
+.toolbar h2{margin:0;color:#263126;font-size:20px;font-weight:750;line-height:1.25}
+.actions{display:flex;align-items:center;gap:9px}
+.printButton{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:38px;
+  padding:9px 13px;
+  border:1px solid #d9c15b;
+  border-radius:7px;
+  background:#f5df7e;
+  color:#403711;
+  font:inherit;
+  font-size:12px;
+  font-weight:750;
+  cursor:pointer;
+}
+.printButton:hover{background:#f0d15b}
+.printButton svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.closeButton{
+  display:inline-flex;
+  width:36px;
+  height:36px;
+  align-items:center;
+  justify-content:center;
+  border:1px solid #e2e6df;
+  border-radius:7px;
+  background:#fff;
+  color:#475244;
+  font-size:24px;
+  line-height:1;
+  cursor:pointer;
+}
+.ticketContent{padding:0 4px 4px}
+.ticketContent :global(.ticket){max-width:100%}
+@media(max-width:600px){
+  .dialog{width:calc(100% - 18px);max-height:calc(100% - 18px);border-radius:11px}
+  .modal{padding:14px}
+  .toolbar{align-items:flex-start}
+  .toolbar h2{font-size:18px}
+  .eyebrow{font-size:9px}
+  .actions{gap:6px}
+  .printButton{min-height:36px;padding:8px 10px;font-size:11px}
+  .closeButton{width:34px;height:34px}
+  .ticketContent{padding:0}
+}
+@media print{
+  @page{size:auto;margin:12mm}
+  body *{visibility:hidden!important}
+  .dialog[open],.dialog[open] *{visibility:visible!important}
+  .dialog[open]{
+    position:absolute!important;
+    inset:0 auto auto 0!important;
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    max-height:none!important;
+    height:auto!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    overflow:visible!important;
+    box-shadow:none!important;
+    background:#fff!important;
+  }
+  .dialog::backdrop{display:none!important}
+  .modal{padding:0!important}
+  .toolbar{display:none!important}
+  .ticketContent{padding:0!important}
+  .ticketContent :global(.ticket){max-width:100%!important;margin:0 auto!important;box-shadow:none!important;break-inside:avoid}
+}
