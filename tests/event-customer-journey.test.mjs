@@ -55,7 +55,8 @@ test("the confirmation screen and My Events expose the same ticket for follow-up
   assert.match(myEvents, /listMyEventRegistrations\(customer\.id\)/);
   assert.match(ticket, /reg\.registration_code/);
   assert.match(ticket, /reg\.category/);
-  assert.match(details, /<EventTicketCard registration={registration}/);
+  assert.match(details, /\/profile\?tab=events&ticket=/);
+  assert.match(details, /View your e-ticket/);
 });
 
 test("event announcements are shown only to customers with active, paid registrations", async () => {
@@ -107,4 +108,20 @@ test("admin dashboard surfaces unanswered community questions and deep-links to 
   assert.match(dashboard, /admin\/messages\?view=event-qa/);
   assert.match(messages, /useSearchParams/);
   assert.match(messages, /requestedView === "event-qa"/);
+});
+
+
+test("customer event details follow the banner, announcements, and two-column registration layout", async () => {
+  const details = await source("app/profile/events/[registrationId]/page.tsx");
+  const layout = await source("app/profile/events/event-details-layout.module.css");
+  const announcementsAt = details.indexOf("className={styles.announcementPanel}");
+  const detailsAt = details.indexOf("className={styles.contentGrid}");
+  const rightColumn = details.slice(details.indexOf("<aside className={styles.sideColumn}>"), details.indexOf("</aside>"));
+
+  assert.ok(announcementsAt >= 0 && announcementsAt < detailsAt);
+  assert.ok(rightColumn.indexOf("className={styles.nextStepPanel}") < rightColumn.indexOf("className={styles.paymentPanel}"));
+  assert.match(details, /Event Announcements/);
+  assert.match(details, /You're all caught up!/);
+  assert.match(layout, /\.announcementPanel/);
+  assert.match(layout, /grid-template-columns:minmax\(0,1\.4fr\) minmax\(285px,\.78fr\)/);
 });
