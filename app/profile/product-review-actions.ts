@@ -46,7 +46,8 @@ export async function submitProductReview(formData: FormData): Promise<ProductRe
   // An order with a submitted return/refund request cannot be rated while it
   // appears in the customer's Returns / refunds history.
   const { data: returnRequest, error: returnRequestError } = await admin.from("return_requests")
-    .select("id").eq("order_id", orderId).eq("customer_id", customer.id).limit(1).maybeSingle();
+    .select("id").eq("order_id", orderId).eq("customer_id", customer.id)
+    .in("status", ["pending", "approved", "return_selected", "received", "refunded"]).limit(1).maybeSingle();
   if (returnRequestError) return { error: "We could not verify the order's return/refund status. Please try again.", success: false };
   if (returnRequest) return { error: "Product ratings are unavailable while this order has a return/refund request.", success: false };
 
