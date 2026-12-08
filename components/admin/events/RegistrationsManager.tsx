@@ -4,7 +4,7 @@ import GcashRefundManager from "@/components/admin/GcashRefundManager";
 import { useMemo, useState } from "react";
 import { reviewRegistrationAction, updateRegistrationStatusAction } from "@/app/admin/(shell)/registrations/actions";
 import type { EventRegistrationRow, RegistrationPaymentStatus, RegistrationStatus } from "@/lib/data/types";
-import { isPaidEventTicketAwaitingCheckIn } from "@/lib/account-orders";
+import { canCancelEventRegistration, isPaidEventTicketAwaitingCheckIn } from "@/lib/account-orders";
 import styles from "./RegistrationsManager.module.css";
 import { CloseIcon, SearchIcon } from "./icons";
 
@@ -109,7 +109,7 @@ export default function RegistrationsManager({ initialRegistrations, error: init
           {isPaidEventTicketAwaitingCheckIn(reg) && reg.event?.status !== "cancelled" ? (
             <button type="button" className={styles.attendButton} onClick={() => { setActionError(null); setCheckingIn(reg); }}>Manual check-in</button>
           ) : null}
-          {reg.status === "registered" && reg.attendance_status !== "completed" ? <button type="button" className={styles.cancelButton} onClick={() => void handleStatus(reg, "cancelled")}>Cancel</button> : null}
+          {canCancelEventRegistration(reg) ? <button type="button" className={styles.cancelButton} onClick={() => void handleStatus(reg, "cancelled")}>Cancel</button> : null}
           {canManageRefunds && reg.status === "cancelled" && reg.payment_method === "gcash" && Number(reg.amount_paid) > 0 && ["paid", "refunded"].includes(reg.payment_status) ?
             <GcashRefundManager type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
         </div></td>
