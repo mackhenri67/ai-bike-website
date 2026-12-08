@@ -28,7 +28,7 @@ export default function AdminLayout({ user, children }: AdminLayoutProps) {
   return (
     <div className={`${styles.shell} ${theme.theme}`}>
       <NewOrdersProvider>
-        <AdminSidebar />
+        <AdminSidebar user={user} />
 
         <div className={styles.main}>
           <div className={styles.headerSlot}>
