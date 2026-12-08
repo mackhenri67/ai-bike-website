@@ -6,7 +6,7 @@ import ts from 'typescript';
 const unit={exports:{}};
 const source=ts.transpileModule(readFileSync(new URL('../lib/account-orders.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
 vm.runInThisContext('(function(exports){'+source+'})')(unit.exports);
-const {filterAccountOrders,isOrderWithinReturnWindow,getOrderReturnDeadline}=unit.exports;
+const {filterAccountOrders,isOrderWithinReturnWindow,getOrderReturnDeadline,getGcashCancellationEligibility}=unit.exports;
 const orders=[
  {id:'a',order_number:'ORD-100',status:'pending',order_items:[{product_name:'Everyday Helmet'}]},
  {id:'b',order_number:'ORD-101',status:'shipping',order_items:[{product_name:'Wheelset'}]},
@@ -52,6 +52,20 @@ test('Customer order cancellation is available only while the order is still pla
  assert.equal(canCancel({status:'cancelled',fulfillment_stage:'cancelled'}),false);
 });
 
+test('Paid GCash is always routed to refund details, including case variants and verified aliases',()=>{
+ for(const [orderPaymentStatus,gcashPaymentStatus] of [
+  ["paid",null],["PAID",null],["pending","paid"],["pending","APPROVED"],["successful",null]
+ ]){
+  assert.equal(getGcashCancellationEligibility({paymentMethod:"GCash",orderPaymentStatus,gcashPaymentStatus,total:1200}),"refund_required");
+ }
+});
+test('Only explicitly unpaid GCash can use ordinary cancellation; ambiguous states fail closed',()=>{
+ assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"pending",gcashPaymentStatus:"pending",total:1200}),"unpaid");
+ assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"pending",gcashPaymentStatus:null,total:1200}),"unpaid");
+ assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"paid",gcashPaymentStatus:null,total:1200}),"refund_required");
+ assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"processing",gcashPaymentStatus:null,total:1200}),"unverified");
+ assert.equal(getGcashCancellationEligibility({paymentMethod:"cod",orderPaymentStatus:"pending",gcashPaymentStatus:null,total:1200}),"not_gcash");
+});
 test('Return button eligibility is limited to the 72 hours after completion',()=>{
  const completedAt='2026-12-01T12:00:00.000Z';
  const order={status:'completed',completed_at:completedAt};

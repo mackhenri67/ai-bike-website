@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireCustomer } from "@/lib/auth/guards";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { toFriendlyDbError } from "@/lib/data/admin/errors";
+import { getGcashCancellationEligibility } from "@/lib/account-orders";
 
 export type RefundFollowUp = { type: "order" | "event"; id: string; reference: string };
 export type CancelAccountItemResult = { error: string | null; refundFollowUp?: RefundFollowUp | null };
@@ -22,18 +23,27 @@ export async function cancelAccountItem(kind: "order" | "event", id: string): Pr
 
   let refundFollowUp: RefundFollowUp | null = null;
   if (kind === "order") {
-    const { data: order } = await admin.from("orders")
+    const { data: order, error: orderError } = await admin.from("orders")
       .select("id,order_number,total,payment_method,payment_status,status")
       .eq("id", id).eq("customer_id", customer.id).maybeSingle();
-    const { data: payment } = order
-      ? await admin.from("gcash_payments").select("status").eq("order_id", order.id).maybeSingle()
-      : { data: null };
-    const isPaid = order?.payment_status === "paid" || payment?.status === "paid";
-    if (order && order.status === "pending" && order.payment_method === "gcash" && Number(order.total) > 0 && isPaid) {
-      refundFollowUp = { type: "order", id: order.id, reference: order.order_number };
-      // Keep the order active until the customer submits the refund destination.
-      // The submission API performs the database cancellation transaction.
-      return { error: null, refundFollowUp };
+    if(orderError || !order)return {error:"The order could not be verified. It has not been cancelled. Please try again.",refundFollowUp:null};
+    const { data: payment, error: paymentError } = await admin.from("gcash_payments")
+      .select("status").eq("order_id", order.id).maybeSingle();
+    if(paymentError)return {error:"We could not verify the GCash payment. Your order has not been cancelled. Please try again.",refundFollowUp:null};
+    const eligibility=getGcashCancellationEligibility({
+      paymentMethod:order.payment_method,
+      orderPaymentStatus:order.payment_status,
+      gcashPaymentStatus:payment?.status,
+      total:Number(order.total),
+    });
+    if(eligibility==="refund_required"){
+      if(order.status!=="pending")return {error:"This order can no longer be cancelled from your account because fulfillment has already started.",refundFollowUp:null};
+      refundFollowUp={type:"order",id:order.id,reference:order.order_number};
+      // Paid GCash orders never reach the direct cancellation RPC.
+      return {error:null,refundFollowUp};
+    }
+    if(eligibility==="unverified"){
+      return {error:"The GCash payment status is unclear. Your order has NOT been cancelled. Please contact LNR Cycle Center so the payment can be verified first.",refundFollowUp:null};
     }
   } else {
     const { data: registration } = await admin.from("event_registrations")

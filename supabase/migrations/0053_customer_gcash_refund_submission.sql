@@ -49,15 +49,15 @@ begin
     raise exception 'Orders can only be cancelled while still processing.';
   end if;
 
-  if v_order.payment_method <> 'gcash'
+  if lower(trim(coalesce(v_order.payment_method, ''))) <> 'gcash'
      or coalesce(v_order.total, 0) <= 0
      or not (
-       v_order.payment_status = 'paid'
+       lower(trim(coalesce(v_order.payment_status, ''))) in ('paid','refunded','approved','verified','success','successful')
        or exists (
          select 1
            from public.gcash_payments
           where order_id = p_order
-            and status = 'paid'
+            and lower(trim(coalesce(status, ''))) in ('paid','approved','verified','success','successful')
        )
      ) then
     raise exception 'A completed GCash payment is required for this refund workflow.';

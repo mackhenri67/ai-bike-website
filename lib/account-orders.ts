@@ -29,6 +29,24 @@ export function filterAccountEvents<T extends Pick<EventRegistrationRow,"status"
 }
 
 
+export type GcashCancellationEligibility = "refund_required" | "unpaid" | "unverified" | "not_gcash";
+export function getGcashCancellationEligibility(input: {
+ paymentMethod: string | null | undefined;
+ orderPaymentStatus: string | null | undefined;
+ gcashPaymentStatus: string | null | undefined;
+ total: number;
+}): GcashCancellationEligibility {
+ const method=String(input.paymentMethod??"").trim().toLowerCase();
+ if(method!=="gcash" || !Number.isFinite(input.total) || input.total<=0)return "not_gcash";
+ const orderStatus=String(input.orderPaymentStatus??"").trim().toLowerCase();
+ const paymentStatus=String(input.gcashPaymentStatus??"").trim().toLowerCase();
+ const paidStatuses=new Set(["paid","refunded","approved","verified","success","successful"]);
+ if(paidStatuses.has(orderStatus)||paidStatuses.has(paymentStatus))return "refund_required";
+ const unpaidStatuses=new Set(["","pending","failed","rejected","unpaid"]);
+ if(unpaidStatuses.has(orderStatus)&&unpaidStatuses.has(paymentStatus))return "unpaid";
+ return "unverified";
+}
+
 /** A customer may cancel only before fulfillment work has started. */
 export function canCancelCustomerOrder(order: Pick<OrderRow, "status" | "fulfillment_stage">): boolean {
  const stage = order.fulfillment_stage ?? "order_placed";

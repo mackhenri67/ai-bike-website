@@ -38,9 +38,10 @@ async function context(request: Request, rawId: string) {
   if (orderError || !order || order.customer_id !== customer.id) throw new Error("Order not found.");
   const { data: payment } = await admin.from("gcash_payments")
     .select("status").eq("order_id", order.id).maybeSingle();
-  const hasVerifiedGcashPayment = order.payment_status === "paid" || payment?.status === "paid" ||
-    (order.status === "cancelled" && order.payment_status === "refunded");
-  if (!["pending", "cancelled"].includes(order.status) || order.payment_method !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
+  const paidStatuses = new Set(["paid","refunded","approved","verified","success","successful"]);
+  const hasVerifiedGcashPayment = paidStatuses.has(String(order.payment_status??"").trim().toLowerCase()) ||
+    paidStatuses.has(String(payment?.status??"").trim().toLowerCase());
+  if (!["pending", "cancelled"].includes(order.status) || String(order.payment_method??"").trim().toLowerCase() !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
     throw new Error("GCash refund details are available only for an eligible paid GCash order awaiting cancellation or refund.");
   }
   return { admin, customer, order, user };
