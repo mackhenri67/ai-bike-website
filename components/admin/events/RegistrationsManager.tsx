@@ -4,6 +4,7 @@ import GcashRefundManager from "@/components/admin/GcashRefundManager";
 import { useMemo, useState } from "react";
 import { reviewRegistrationAction, updateRegistrationStatusAction } from "@/app/admin/(shell)/registrations/actions";
 import type { EventRegistrationRow, RegistrationPaymentStatus, RegistrationStatus } from "@/lib/data/types";
+import { isPaidEventTicketAwaitingCheckIn } from "@/lib/account-orders";
 import styles from "./RegistrationsManager.module.css";
 import { CloseIcon, SearchIcon } from "./icons";
 
@@ -36,7 +37,8 @@ export default function RegistrationsManager({ initialRegistrations, error: init
     const q = query.trim().toLowerCase();
     return registrations.filter((reg) => {
       if (activeTab === "completed" && reg.attendance_status !== "completed") return false;
-      if (activeTab !== "all" && activeTab !== "completed" && reg.payment_status !== activeTab) return false;
+      if (activeTab === "paid" && !isPaidEventTicketAwaitingCheckIn(reg)) return false;
+      if (activeTab !== "all" && activeTab !== "completed" && activeTab !== "paid" && reg.payment_status !== activeTab) return false;
       if (!q) return true;
       return reg.registration_code.toLowerCase().includes(q) || reg.rider_name.toLowerCase().includes(q) ||
         (reg.event?.title ?? "").toLowerCase().includes(q) || (reg.emergency_contact_name ?? "").toLowerCase().includes(q) ||
@@ -104,7 +106,7 @@ export default function RegistrationsManager({ initialRegistrations, error: init
         <td><span className={`${styles.attendanceBadge} ${reg.attendance_status === "completed" ? styles.attendanceCompleted : styles.attendancePending}`}>{reg.status === "cancelled" ? "Cancelled" : reg.attendance_status === "completed" ? "Completed" : "Not checked in"}</span></td>
         <td><div className={styles.actionsCell}><RecordPreviewButton kind="signup" record={reg} />
           <button type="button" className={styles.viewButton} onClick={() => openReview(reg)}>{reg.payment_status === "paid" ? "View" : "Review Payment"}</button>
-          {reg.status === "registered" && reg.payment_status === "paid" && reg.attendance_status !== "completed" && reg.event?.status !== "cancelled" ? (
+          {isPaidEventTicketAwaitingCheckIn(reg) && reg.event?.status !== "cancelled" ? (
             <button type="button" className={styles.attendButton} onClick={() => { setActionError(null); setCheckingIn(reg); }}>Manual check-in</button>
           ) : null}
           {reg.status === "registered" && reg.attendance_status !== "completed" ? <button type="button" className={styles.cancelButton} onClick={() => void handleStatus(reg, "cancelled")}>Cancel</button> : null}
