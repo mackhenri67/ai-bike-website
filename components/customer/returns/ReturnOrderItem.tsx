@@ -105,6 +105,7 @@ export function ReturnItemDialog({
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [progress, setProgress] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [windowNow, setWindowNow] = useState(() => Date.now());
   const requestId = useRef<string | null>(null);
 
   async function load() {
@@ -113,6 +114,11 @@ export function ReturnItemDialog({
     window.dispatchEvent(new Event("lnr:returns-updated"));
     return result;
   }
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setWindowNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -204,7 +210,7 @@ export function ReturnItemDialog({
 
   async function cancelRequest() {
     const latest = context?.requests[0];
-    if (!latest || !canCancelCustomerReturnRequest(latest.status, context?.eligible === true) || busy) return;
+    if (!latest || !canCancelCustomerReturnRequest(latest.status, returnWindowOpenNow) || busy) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -235,7 +241,17 @@ export function ReturnItemDialog({
   }
 
   const latest = context?.requests[0];
-  const canCancel = Boolean(latest && canCancelCustomerReturnRequest(latest.status, context?.eligible === true));
+  const completedTimestamp = context?.completed_at ? Date.parse(context.completed_at) : Number.NaN;
+  const deadlineTimestamp = context?.deadline ? Date.parse(context.deadline) : Number.NaN;
+  const returnWindowOpenNow = Boolean(
+    context?.eligible === true &&
+    context.order_status === "completed" &&
+    Number.isFinite(completedTimestamp) &&
+    Number.isFinite(deadlineTimestamp) &&
+    windowNow >= completedTimestamp &&
+    windowNow < deadlineTimestamp
+  );
+  const canCancel = Boolean(latest && canCancelCustomerReturnRequest(latest.status, returnWindowOpenNow));
   const canSubmit = Boolean(context?.eligible && (!latest || latest.status === "rejected" || latest.status === "cancelled"));
   const productName = order.custom_build_id ? "Custom bike build" : item.product_name;
   const delivered = context?.completed_at ? returnDate(context.completed_at) : null;
