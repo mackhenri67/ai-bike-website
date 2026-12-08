@@ -140,3 +140,13 @@ test('My Orders product review form appears below the At a Glance status and Rat
   assert.ok(productPanel > actionStripStart, 'product review panel should follow the At a Glance/Rate controls');
   assert.match(panel.slice(productPanel - 120, productPanel + 150), /expandedProductReviews/);
 });
+
+
+test('My Orders hides custom-build rating while an active return/refund request exists', () => {
+  const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  const buildAction = fs.readFileSync('app/profile/review-actions.ts', 'utf8');
+  assert.match(panel, /const hasActiveReturnRequest=returnRatingBlockedOrderIds\\.includes\\(order\\.id\\)/);
+  assert.match(panel, /order\\.status === "completed" && order\\.custom_build_id && canRateBuild/);
+  assert.match(panel, /order\\.custom_build_id && canRateBuild && expandedBuildReviews/);
+  assert.match(buildAction, /\\.from\\("return_requests"\\)[\\s\\S]*?\\.in\\("status", \\[ "pending"/);
+});
