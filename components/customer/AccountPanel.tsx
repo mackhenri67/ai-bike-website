@@ -63,7 +63,7 @@ function OrderItemPreview({
   </div>;
 }
 export default function AccountPanel({ kind, orders=[], registrations=[], eventAnnouncements=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[];eventAnnouncements?:EventAnnouncementRow[]; initialTicketCode?:string }) {
-  const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string;refundFollowUp:{type:"order"|"event";id:string;reference:string}|null}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
+  const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
   const [refundFollowUp,setRefundFollowUp]=useState<{type:"order"|"event";id:string;reference:string}|null>(null);
   const [filter,setFilter]=useState<AccountOrderFilter>("all");
   const [query,setQuery]=useState("");
@@ -154,7 +154,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
       if(result.error){setError(result.error);return;}
       setCancelledIds(old=>new Set([...old,cancel.id]));
       setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');
-      const refundFollowUp = cancel.refundFollowUp;
+      const refundFollowUp = result.refundFollowUp ?? null;
       if(refundFollowUp)setRefundFollowUp(refundFollowUp);
       setCancel(null);
       if(!refundFollowUp)router.refresh();
@@ -216,7 +216,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                   className={styles.orderCancelButton}
                   disabled={!canCancelCustomerOrder(order)}
                   title={!canCancelCustomerOrder(order) ? "Cancellation is unavailable after the order has been approved for fulfillment." : undefined}
-                  onClick={()=>{setError(null);setCancel({id:order.id,name:order.order_number,refundFollowUp:isPaidGcashOrder(order)?{type:"order",id:order.id,reference:order.order_number}:null});}}
+                  onClick={()=>{setError(null);setCancel({id:order.id,name:order.order_number});}}
                 >
                   Cancel
                 </button>
@@ -317,7 +317,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           <div className={styles.eventGlanceActions}>
             <Link href={`/profile/events/${encodeURIComponent(reg.id)}`} className={styles.eventInfoLink}>View Event Info <span aria-hidden="true">→</span></Link>
             <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View Ticket</button>
-            {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code,refundFollowUp:reg.payment_method==="gcash"&&Number(reg.amount_paid)>0&&reg.payment_status==="paid"?{type:"event",id:reg.id,reference:reg.registration_code}:null});}}>Cancel</button>:null}
+            {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
             {(reg.status==="cancelled"||cancelledIds.has(reg.id))&&reg.payment_method==="gcash"&&Number(reg.amount_paid)>0&&(reg.payment_status==="paid"||reg.payment_status==="refunded")?
               <CustomerGcashRefundDetails type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
           </div>

@@ -33,8 +33,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    const result=await cancelAccountItem("order",order.id);
    if(result.error){setCancelError(result.error);return;}
    setConfirmCancel(false);setCancelled(true);
-   const shouldOpenRefund=isPaidGcash;
-   if(shouldOpenRefund)setRefundOpen(true);
+   if(result.refundFollowUp?.type==="order")setRefundOpen(true);
    else router.refresh();
   }catch{setCancelError("The order could not be cancelled. Please try again.");}
   finally{setCancelPending(false);}
@@ -44,7 +43,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    {canReturn?<button type="button" className={styles.returnButton} onClick={openReturn}>Return / Refund</button>:null}
    {canCancel?<button type="button" className={styles.cancelButton} onClick={()=>{setCancelError(null);setConfirmCancel(true);}}>Cancel Order</button>:null}
    {cancelled?<span className={styles.success} role="status">Order cancelled</span>:null}
-   {(order.status==="cancelled"||cancelled)&&isPaidGcash?
+   {((order.status==="cancelled"&&isPaidGcash)||refundOpen)?
     <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} onDismiss={()=>{setRefundOpen(false);router.refresh();}}/> : null}
   </div>
   {confirmCancel?<div className={styles.overlay} role="presentation">
