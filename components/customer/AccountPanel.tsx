@@ -19,7 +19,7 @@ const money=(v:number)=>new Intl.NumberFormat("en-PH",{style:"currency",currency
 function hasGcashRefundWorkflow(order:OrderRow):boolean {
   const orderStatus=String(order.payment_status??"").trim().toLowerCase();
   const proofStatus=String(order.payment_receipt?.status??"").trim().toLowerCase();
-  const refundableOrderStatuses=new Set(["pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
+  const refundableOrderStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
   const submittedProofStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
   return order.payment_method==="gcash" && Number(order.total)>0 &&
     (order.gcash_refund_pending===true || refundableOrderStatuses.has(orderStatus) ||

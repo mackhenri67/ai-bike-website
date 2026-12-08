@@ -149,6 +149,15 @@ test('Paid GCash cancellation waits for submitted refund details, then enters Re
  assert.equal(await scalar("select refund_receipt_path from public.order_gcash_refund_details where order_id=$1",[id]),null);
  assert.equal(await stock(),5);
 });
+test('Pending verification GCash orders require refund details even before proof lookup is populated',async()=>{
+ await place(undefined,"gcash");
+ const id=await orderId();
+ await query("select public.lnr_submit_customer_gcash_refund_details($1,$2,$3,$4,null)",[id,a,"Customer A","09171234567"]);
+ assert.equal(await scalar("select status from public.orders where id=$1",[id]),"cancelled");
+ assert.equal(await scalar("select payment_status from public.orders where id=$1",[id]),"pending");
+ assert.equal(await scalar("select gcash_name from public.order_gcash_refund_details where order_id=$1",[id]),"Customer A");
+ assert.equal(await stock(),5);
+});
 test('A submitted GCash payment proof still requires refund details while verification is pending',async()=>{
  await place(undefined,"gcash");
  const id=await orderId();
@@ -174,9 +183,10 @@ test('Another customer cannot submit GCash cancellation refund details',async()=
 test('Unpaid GCash order cannot be cancelled through refund-details submission',async()=>{
  await place(undefined,"gcash");
  const id=await orderId();
+ await query("update public.orders set payment_status='failed' where id=$1",[id]);
  await assert.rejects(
   query("select public.lnr_submit_customer_gcash_refund_details($1,$2,$3,$4,null)",[id,a,"Customer A","09171234567"]),
-  /submitted GCash payment/
+  /pending or verified GCash payment/
  );
  assert.equal(await scalar("select status from public.orders where id=$1",[id]),"pending");
  assert.equal(await stock(),0);

@@ -1,6 +1,6 @@
 -- Finalize GCash customer cancellations only after refund destination details are submitted.
--- A customer-submitted payment proof may still be pending admin verification.
--- Refund destination and cancellation/inventory restoration remain one transaction.
+-- An order that still says pending verification is treated as potentially paid;
+-- explicit failed/rejected GCash proofs remain eligible for ordinary cancellation.
 
 begin;
 
@@ -20,6 +20,7 @@ declare
   v_order public.orders%rowtype;
   v_affected integer;
   v_payment_verified boolean;
+  v_payment_failed boolean;
   v_payment_submitted boolean;
 begin
   if char_length(trim(coalesce(p_gcash_name, ''))) not between 2 and 120 then
@@ -61,19 +62,31 @@ begin
          and lower(trim(coalesce(status, ''))) in ('paid','approved','verified','success','successful')
     );
 
-  v_payment_submitted :=
-    lower(trim(coalesce(v_order.payment_status, ''))) in ('pending_verification','awaiting_verification','submitted','processing')
+  v_payment_failed :=
+    lower(trim(coalesce(v_order.payment_status, ''))) in ('failed','rejected','unpaid')
     or exists (
       select 1
         from public.gcash_payments
        where order_id = p_order
-         and lower(trim(coalesce(status, ''))) in ('pending','pending_verification','awaiting_verification','submitted','processing','paid','approved','verified','success','successful')
+         and lower(trim(coalesce(status, ''))) in ('failed','rejected','unpaid')
+    );
+
+  v_payment_submitted :=
+    not v_payment_failed
+    and (
+      lower(trim(coalesce(v_order.payment_status, ''))) in ('pending','pending_verification','awaiting_verification','submitted','processing')
+      or exists (
+        select 1
+          from public.gcash_payments
+         where order_id = p_order
+           and lower(trim(coalesce(status, ''))) in ('pending','pending_verification','awaiting_verification','submitted','processing','paid','approved','verified','success','successful')
+      )
     );
 
   if lower(trim(coalesce(v_order.payment_method, ''))) <> 'gcash'
      or coalesce(v_order.total, 0) <= 0
      or not v_payment_submitted then
-    raise exception 'A submitted GCash payment is required for this refund workflow.';
+    raise exception 'A pending or verified GCash payment is required for this refund workflow.';
   end if;
 
   -- Preserve pending verification status. Only verified payment rows can promote

@@ -21,7 +21,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
  const canCancel=canCancelCustomerOrder(order)&&!cancelled;
  const paymentStatus=String(order.payment_status??"").trim().toLowerCase();
  const proofStatus=String(order.payment_receipt?.status??"").trim().toLowerCase();
- const refundableOrderStatuses=new Set(["pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
+ const refundableOrderStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
  const submittedProofStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
  const hasGcashPaymentSubmission=order.payment_method==="gcash"&&Number(order.total)>0&&
   (order.gcash_refund_pending===true||refundableOrderStatuses.has(paymentStatus)||submittedProofStatuses.has(proofStatus));

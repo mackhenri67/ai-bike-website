@@ -42,15 +42,15 @@ export function getGcashCancellationEligibility(input: {
  const paymentStatus=String(input.gcashPaymentStatus??"").trim().toLowerCase();
  const paidStatuses=new Set(["paid","refunded","approved","verified","success","successful"]);
  const submittedStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing"]);
- // A row in gcash_payments with status=pending means the customer submitted
- // payment proof. The shop may not have verified it yet, but cancellation
- // must still collect the refund destination rather than silently discarding it.
- if(paidStatuses.has(orderStatus)||paidStatuses.has(paymentStatus)||
-    submittedStatuses.has(orderStatus)||submittedStatuses.has(paymentStatus))return "refund_required";
- const explicitlyUnpaidStatuses=new Set(["failed","rejected","unpaid"]);
- const orderIsUnpaid=["","pending","failed","rejected","unpaid"].includes(orderStatus);
- const paymentIsAbsent=input.gcashPaymentStatus==null;
- if(orderIsUnpaid&&(paymentIsAbsent||explicitlyUnpaidStatuses.has(paymentStatus)))return "unpaid";
+ const failedStatuses=new Set(["failed","rejected","unpaid"]);
+ if(paidStatuses.has(orderStatus)||paidStatuses.has(paymentStatus))return "refund_required";
+ // An explicit failed/rejected GCash verification overrides the generic
+ // order-level "pending" state, because no refund is due for a rejected proof.
+ if(failedStatuses.has(paymentStatus))return "unpaid";
+ // "pending" on the order means Pending verification in the customer UI.
+ // Do not assume this is unpaid merely because the payment row is delayed.
+ if(submittedStatuses.has(orderStatus)||submittedStatuses.has(paymentStatus))return "refund_required";
+ if(failedStatuses.has(orderStatus))return "unpaid";
  return "unverified";
 }
 
