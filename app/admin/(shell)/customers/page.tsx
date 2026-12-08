@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/guards";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { listCustomers } from "@/lib/data/admin/customers";
-import { listAdminBuildReviews } from "@/lib/data/customer/build-reviews";
 import CustomersManager from "@/components/admin/customers/CustomersManager";
-import CustomerBuildReviewsManager from "@/components/admin/customers/CustomerBuildReviewsManager";
 import StaffAccountsManager, { type StaffAccountSummary, type StaffAccountActivity } from "../staff-accounts/staff-accounts-manager";
 import StaffActivityManager, { type StaffActivityEntry } from "./staff-activity-manager";
 import styles from "./page.module.css";
@@ -119,8 +118,8 @@ async function loadAccountActivity(): Promise<{
 }
 
 /**
- * Customer accounts, build reviews, staff accounts, and account activity share
- * the Accounts workspace. Build Reviews are also accessible from Messages.
+ * Customer accounts, staff accounts, and account activity share the Accounts
+ * workspace.
  */
 export default async function AdminCustomersPage({
   searchParams,
@@ -128,21 +127,17 @@ export default async function AdminCustomersPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { tab } = await searchParams;
-  const activeTab = tab === "reviews"
-    ? "reviews"
-    : tab === "staff"
-      ? "staff"
-      : tab === "account-activity" || tab === "activity"
-        ? "accountActivity"
-        : "customers";
+  if (tab === "reviews") redirect("/admin/messages?view=build-reviews");
+  const activeTab = tab === "staff"
+    ? "staff"
+    : tab === "account-activity" || tab === "activity"
+      ? "accountActivity"
+      : "customers";
 
-  const [customerResult, reviews, staffResult, activityResult] = await Promise.all([
+  const [customerResult, staffResult, activityResult] = await Promise.all([
     activeTab === "customers"
       ? listCustomers()
       : Promise.resolve({ data: [], error: null }),
-    activeTab === "reviews"
-      ? listAdminBuildReviews()
-      : Promise.resolve([]),
     activeTab === "staff"
       ? loadStaffAccounts()
       : Promise.resolve({ accounts: [], loadError: null, activityLoadError: null }),
@@ -159,7 +154,7 @@ export default async function AdminCustomersPage({
           ? "Create staff sign-in accounts and manage access to the Store Staff workspace."
           : activeTab === "accountActivity"
             ? "Monitor staff account page visits and completed actions across the admin workspace."
-            : "Manage customer accounts and review customer-submitted custom builds."}
+            : "Manage customer accounts."}
       </p>
 
       <nav className={styles.tabs} aria-label="Account management sections">
@@ -169,13 +164,6 @@ export default async function AdminCustomersPage({
           aria-current={activeTab === "customers" ? "page" : undefined}
         >
           Customers
-        </Link>
-        <Link
-          href="/admin/customers?tab=reviews"
-          className={activeTab === "reviews" ? styles.activeTab : styles.tab}
-          aria-current={activeTab === "reviews" ? "page" : undefined}
-        >
-          Build Reviews
         </Link>
         <Link
           href="/admin/customers?tab=staff"
@@ -198,8 +186,6 @@ export default async function AdminCustomersPage({
           initialCustomers={customerResult.data ?? []}
           error={customerResult.error ?? undefined}
         />
-      ) : activeTab === "reviews" ? (
-        <CustomerBuildReviewsManager initialReviews={reviews} />
       ) : activeTab === "staff" ? (
         <StaffAccountsManager
           accounts={staffResult.accounts}

@@ -46,6 +46,13 @@ export async function chatRpc(name: string, params: Record<string, unknown>) {
   if (!client) throw new ChatError("Messaging is temporarily unavailable.", 503);
   const { data, error } = await client.rpc(name, params);
   if (error) {
+    console.error("[chat] RPC failed:", {
+      function: name,
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    });
     if (["PGRST202", "42P01", "42883"].includes(error.code)) throw new ChatError("Messaging is not set up yet. Please contact the shop administrator.", 503);
     if (error.message.startsWith("Too many")) throw new ChatError(error.message, 429);
     if (error.code === "P0001") throw new ChatError(error.message, /required|access/.test(error.message) ? 403 : 400);

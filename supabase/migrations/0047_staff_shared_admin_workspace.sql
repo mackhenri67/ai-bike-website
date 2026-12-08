@@ -22,6 +22,27 @@ $$;
 revoke all on function public.lnr_is_staff(uuid) from public, anon, authenticated;
 grant execute on function public.lnr_is_staff(uuid) to service_role;
 
+-- Check staff identity without exposing auth.users to the invoker of the
+-- customer chat RPC. This includes disabled staff identities so they can
+-- never be mistaken for ordinary customer accounts.
+create or replace function public.lnr_is_staff_identity(p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth, pg_temp
+as $
+  select exists (
+    select 1
+    from auth.users u
+    where u.id = p_user
+      and u.raw_app_meta_data ->> 'role' = 'staff'
+  );
+$;
+
+revoke all on function public.lnr_is_staff_identity(uuid) from public, anon, authenticated;
+grant execute on function public.lnr_is_staff_identity(uuid) to service_role;
+
 -- Reuse the existing admin chat RPCs for staff. Their caller identity is
 -- still verified against auth.users; customers continue to be checked
 -- against their own active customer-directory row.
@@ -51,10 +72,7 @@ begin
 
   if cid is null
     or public.lnr_is_admin(p_user)
-    or exists (
-      select 1 from auth.users u
-      where u.id = p_user and u.raw_app_meta_data ->> 'role' = 'staff'
-    )
+    or public.lnr_is_staff_identity(p_user)
   then
     raise exception 'An active customer account is required.';
   end if;
