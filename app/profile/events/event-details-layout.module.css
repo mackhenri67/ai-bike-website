@@ -172,7 +172,7 @@
 .detailGroup h3{font-size:9px;margin-bottom:10px}
 .detailGrid{gap:12px 18px}
 .sideColumn{gap:10px}
-.nextStepPanel{order:-1;padding:17px 19px}
+.nextStepPanel{padding:17px 19px}
 .nextStepPanel>p:not(.eyebrow){font-size:10px}
 .ticketJumpLink{font-size:11px}
 .paymentPanel{padding:18px 19px}
