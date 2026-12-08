@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireCustomer } from "@/lib/auth/guards";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCustomerByAuthUserId } from "@/lib/data/customer/customers";
+import { canReviewOrderProducts } from "@/lib/account-orders";
 
 export type ProductReviewActionResult = { error: string | null; success: boolean };
 
@@ -35,8 +36,12 @@ export async function submitProductReview(formData: FormData): Promise<ProductRe
   if (!product) return { error: "This product is no longer available for review.", success: false };
 
   const { data: order, error: orderError } = await admin.from("orders")
-    .select("id,customer_id,status").eq("id", orderId).eq("customer_id", customer.id).eq("status", "completed").maybeSingle();
-  if (orderError || !order) return { error: "You can review this product after a completed purchase.", success: false };
+    .select("id,customer_id,status,payment_status").eq("id", orderId).eq("customer_id", customer.id).maybeSingle();
+  if (orderError || !order || !canReviewOrderProducts({
+    status: order.status,
+    payment_status: order.payment_status,
+    gcash_refund_pending: false,
+  })) return { error: "You can review this product after delivery or once its refund has been completed.", success: false };
 
   const { data: purchasedItem, error: itemError } = await admin.from("order_items")
     .select("id").eq("order_id", orderId).eq("product_id", productId).limit(1).maybeSingle();
