@@ -53,6 +53,11 @@ export function getGcashCancellationEligibility(input: {
  return "unverified";
 }
 
+/** A request blocks ratings until it is rejected by the shop or cancelled by the customer. */
+export function isReturnRequestBlockingRating(status: string): boolean {
+ return ["pending", "approved", "return_selected", "received", "refunded"].includes(status);
+}
+
 /** Product reviews are available after delivery or after a cancellation refund is fully settled. */
 export function canReviewOrderProducts(order: Pick<OrderRow, "status" | "payment_status" | "gcash_refund_pending"> & { hasReturnRequest?: boolean }): boolean {
  return order.hasReturnRequest !== true && (
