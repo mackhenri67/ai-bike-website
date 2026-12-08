@@ -23,9 +23,11 @@ export async function cancelAccountItem(kind: "order" | "event", id: string): Pr
   let refundFollowUp: RefundFollowUp | null = null;
   if (kind === "order") {
     const { data: order } = await admin.from("orders")
-      .select("id,order_number,total,payment_method,payment_status,gcash_payments(status)")
+      .select("id,order_number,total,payment_method,payment_status")
       .eq("id", id).eq("customer_id", customer.id).maybeSingle();
-    const payment = Array.isArray(order?.gcash_payments) ? order.gcash_payments[0] : order?.gcash_payments;
+    const { data: payment } = order
+      ? await admin.from("gcash_payments").select("status").eq("order_id", order.id).maybeSingle()
+      : { data: null };
     const isPaid = order?.payment_status === "paid" || order?.payment_status === "refunded" || payment?.status === "paid";
     if (order && order.payment_method === "gcash" && Number(order.total) > 0 && isPaid) {
       refundFollowUp = { type: "order", id: order.id, reference: order.order_number };

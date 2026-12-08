@@ -33,10 +33,11 @@ async function context(request: Request, rawId: string) {
     .select("id").eq("auth_user_id", user.id).eq("status", "active").maybeSingle();
   if (customerError || !customer) throw new Error("An active customer account is required.");
   const { data: order, error: orderError } = await admin.from("orders")
-    .select("id,order_number,customer_id,total,status,payment_method,payment_status,gcash_payments(status)")
+    .select("id,order_number,customer_id,total,status,payment_method,payment_status")
     .eq("id", rawId).maybeSingle();
   if (orderError || !order || order.customer_id !== customer.id) throw new Error("Order not found.");
-  const payment = Array.isArray(order.gcash_payments) ? order.gcash_payments[0] : order.gcash_payments;
+  const { data: payment } = await admin.from("gcash_payments")
+    .select("status").eq("order_id", order.id).maybeSingle();
   const hasVerifiedGcashPayment = ["paid", "refunded"].includes(order.payment_status) || payment?.status === "paid";
   if (order.status !== "cancelled" || order.payment_method !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
     throw new Error("GCash refund details are available only for cancelled orders with a completed GCash payment.");
