@@ -27,6 +27,8 @@ export default function RegistrationsManager({ initialRegistrations, error: init
   const [reviewing, setReviewing] = useState<EventRegistrationRow | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checkingIn, setCheckingIn] = useState<EventRegistrationRow | null>(null);
+  const [checkingInBusy, setCheckingInBusy] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [enlarged, setEnlarged] = useState(false);
   const error = actionError ?? initialError ?? null;
@@ -60,6 +62,31 @@ export default function RegistrationsManager({ initialRegistrations, error: init
     if (result.error) { setActionError(result.error); return; }
     setRegistrations((current) => current.map((r) => r.id === reg.id ? { ...r, status } : r));
   };
+  const confirmManualCheckIn = async () => {
+    if (!checkingIn || checkingInBusy) return;
+    setCheckingInBusy(true);
+    setActionError(null);
+    try {
+      const response = await fetch(`/api/admin/event-check-in/${encodeURIComponent(checkingIn.registration_code)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+        cache: "no-store",
+      });
+      const payload = await response.json() as { status?: string; completedAt?: string | null; error?: string };
+      if (!response.ok) throw new Error(payload.error || "The rider could not be checked in.");
+      setRegistrations((current) => current.map((reg) => reg.id === checkingIn.id ? {
+        ...reg,
+        attendance_status: "completed",
+        completed_at: payload.completedAt ?? new Date().toISOString(),
+      } : reg));
+      setCheckingIn(null);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "The rider could not be checked in. Please try again.");
+    } finally {
+      setCheckingInBusy(false);
+    }
+  };
 
   return <div className={styles.wrapper}>
     <div className={styles.toolbar}><div className={styles.searchBox}><SearchIcon size={16} /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search code, rider, event…" className={styles.search} /></div></div>
@@ -77,6 +104,9 @@ export default function RegistrationsManager({ initialRegistrations, error: init
         <td><span className={`${styles.attendanceBadge} ${reg.attendance_status === "completed" ? styles.attendanceCompleted : styles.attendancePending}`}>{reg.status === "cancelled" ? "Cancelled" : reg.attendance_status === "completed" ? "Completed" : "Not checked in"}</span></td>
         <td><div className={styles.actionsCell}><RecordPreviewButton kind="signup" record={reg} />
           <button type="button" className={styles.viewButton} onClick={() => openReview(reg)}>{reg.payment_status === "paid" ? "View" : "Review Payment"}</button>
+          {reg.status === "registered" && reg.payment_status === "paid" && reg.attendance_status !== "completed" && reg.event?.status !== "cancelled" ? (
+            <button type="button" className={styles.attendButton} onClick={() => { setActionError(null); setCheckingIn(reg); }}>Manual check-in</button>
+          ) : null}
           {reg.status === "registered" && reg.attendance_status !== "completed" ? <button type="button" className={styles.cancelButton} onClick={() => void handleStatus(reg, "cancelled")}>Cancel</button> : null}
           {canManageRefunds && reg.status === "cancelled" && reg.payment_method === "gcash" && Number(reg.amount_paid) > 0 && ["paid", "refunded"].includes(reg.payment_status) ?
             <GcashRefundManager type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
@@ -104,6 +134,25 @@ export default function RegistrationsManager({ initialRegistrations, error: init
         <div className={styles.modalActions}><button type="button" className={styles.approvePaymentButton} disabled={busy} onClick={() => void handleReview("paid")}>{busy ? "Saving…" : "Approve Payment"}</button><button type="button" className={styles.rejectPaymentButton} disabled={busy} onClick={() => void handleReview("rejected")}>Reject Payment</button></div></> : <p className={styles.paidNote}>This payment has been approved and the registration is confirmed.</p>}
       <div className={styles.modalFooter}><button type="button" className={styles.modalCancelButton} onClick={closeReview}>Close</button></div>
     </div></div> : null}
+    {checkingIn ? <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="manual-check-in-title">
+      <div className={styles.modal}>
+        <div className={styles.modalHeader}>
+          <h2 className={styles.modalTitle} id="manual-check-in-title">Manually check in rider?</h2>
+          <button type="button" className={styles.modalClose} onClick={() => { if (!checkingInBusy) setCheckingIn(null); }} aria-label="Close" disabled={checkingInBusy}><CloseIcon size={20} /></button>
+        </div>
+        <p className={styles.manualCheckInText}>This records the rider as having arrived at the event. Use this when the rider is physically present but their QR ticket cannot be scanned.</p>
+        <dl className={styles.facts}>
+          <div><dt>Event</dt><dd>{checkingIn.event?.title ?? "—"}</dd></div>
+          <div><dt>Rider</dt><dd>{checkingIn.rider_name}</dd></div>
+          <div><dt>Registration code</dt><dd>{checkingIn.registration_code}</dd></div>
+          <div><dt>Payment</dt><dd>Approved</dd></div>
+        </dl>
+        <div className={styles.modalActions}>
+          <button type="button" className={styles.approvePaymentButton} onClick={() => void confirmManualCheckIn()} disabled={checkingInBusy}>{checkingInBusy ? "Recording check-in…" : "Confirm check-in"}</button>
+          <button type="button" className={styles.modalCancelButton} onClick={() => setCheckingIn(null)} disabled={checkingInBusy}>Go back</button>
+        </div>
+      </div>
+    </div> : null}
     {enlarged && reviewing?.proof_screenshot_url ? <div className={styles.enlargeOverlay} onClick={() => setEnlarged(false)} role="presentation"><button type="button" className={styles.enlargeClose} onClick={() => setEnlarged(false)} aria-label="Close enlarged screenshot"><CloseIcon size={22} /></button><img src={reviewing.proof_screenshot_url} alt="Enlarged GCash payment screenshot" className={styles.enlargedImage} /></div> : null}
   </div>;
 }
