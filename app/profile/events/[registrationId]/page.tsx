@@ -7,7 +7,6 @@ import { getMyEventRegistrationById, listEventAnnouncements } from "@/lib/data/c
 import { canViewEventAnnouncements } from "@/lib/account-orders";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
-import EventTicketCard from "@/components/customer/EventTicketCard";
 import CustomerGcashRefundDetails from "@/components/customer/GcashRefundDetails";
 import styles from "../event-details-layout.module.css";
 
@@ -162,7 +161,8 @@ export default async function CustomerEventDetailsPage({
                   <span className={styles.bannerRegistration}>REGISTERED EVENT</span>
                 </div>
                 <h2 id="event-title">{event?.title ?? "Event details"}</h2>
-                <p>{event?.location ?? "Venue to be announced"}</p>
+                {event?.description ? <p className={styles.eventBannerDescription}>{event.description}</p> : null}
+                <p className={styles.eventBannerLocation}>{event?.location ?? "Venue to be announced"}</p>
               </div>
             </div>
 
@@ -181,23 +181,46 @@ export default async function CustomerEventDetailsPage({
                   <strong>{dateTime(event.end_date)}</strong>
                 </div>
               ) : null}
+              {event?.organizer ? (
+                <div className={styles.eventFact}>
+                  <span className={styles.factLabel}>ORGANIZER</span>
+                  <strong>{event.organizer}</strong>
+                </div>
+              ) : null}
+              {event?.capacity ? (
+                <div className={styles.eventFact}>
+                  <span className={styles.factLabel}>EVENT CAPACITY</span>
+                  <strong>{event.capacity.toLocaleString("en-PH")}</strong>
+                </div>
+              ) : null}
             </div>
+          </section>
 
-            <div className={styles.eventDescription}>
-              <div className={styles.descriptionHeading}>
-                <p className={styles.eyebrow}>ABOUT THIS EVENT</p>
-                <h3>Event overview</h3>
-              </div>
-              {event?.description ? (
-                <p className={styles.description}>{event.description}</p>
-              ) : (
-                <p className={styles.muted}>No additional event description has been provided.</p>
-              )}
-              <dl className={styles.eventExtraFacts}>
-                <Detail label="Organizer" value={event?.organizer} />
-                {event?.capacity ? <Detail label="Event capacity" value={event.capacity.toLocaleString("en-PH")} /> : null}
-              </dl>
+          <section className={`${styles.panel} ${styles.announcementPanel}`} aria-labelledby="updates-title">
+            <div className={styles.announcementPanelHeading}>
+              <h2 id="updates-title">Event Announcements</h2>
+              {canShowAnnouncements && announcements.length ? <span className={styles.count}>{announcements.length}</span> : null}
             </div>
+            {canShowAnnouncements && announcementsResult.error ? (
+              <p className={styles.muted}>Event announcements could not be loaded right now.</p>
+            ) : canShowAnnouncements && announcements.length ? (
+              <div className={styles.announcements}>
+                {announcements.map((announcement) => (
+                  <article className={styles.announcement} key={announcement.id}>
+                    <div className={styles.announcementHeading}>
+                      <h3>{announcement.title}</h3>
+                      <time dateTime={announcement.created_at}>{dateTime(announcement.created_at)}</time>
+                    </div>
+                    <p>{announcement.message}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.emptyAnnouncementState}>
+                <span aria-hidden="true">✓</span>
+                <p>You're all caught up!</p>
+              </div>
+            )}
           </section>
 
           <div className={styles.contentGrid}>
@@ -289,60 +312,13 @@ export default async function CustomerEventDetailsPage({
                 <p className={styles.eyebrow}>ON EVENT DAY</p>
                 <h2>Keep your entry pass ready</h2>
                 <p>Your e-ticket contains your registration code and participant details. Present it at the event booth when asked.</p>
-                <a className={styles.ticketJumpLink} href="#event-ticket">View your e-ticket <span aria-hidden="true">↓</span></a>
+                <Link className={styles.ticketJumpLink} href={"/profile?tab=events&ticket=" + encodeURIComponent(registration.registration_code)}>View your e-ticket <span aria-hidden="true">↓</span></Link>
               </section>
             </aside>
           </div>
 
-          {canShowAnnouncements ? (
-            <section className={styles.panel} aria-labelledby="updates-title">
-              <div className={styles.sectionHeading}>
-                <div>
-                  <p className={styles.eyebrow}>MANAGEMENT COMMUNICATION</p>
-                  <h2 id="updates-title">Event announcements</h2>
-                  <p className={styles.sectionDescription}>Updates and instructions from LNR Cycle Center.</p>
-                </div>
-                <span className={styles.count}>{announcements.length}</span>
-              </div>
-              {announcementsResult.error ? (
-                <p className={styles.muted}>Event announcements could not be loaded right now.</p>
-              ) : announcements.length ? (
-                <div className={styles.announcements}>
-                  {announcements.map((announcement) => (
-                    <article className={styles.announcement} key={announcement.id}>
-                      <div className={styles.announcementHeading}>
-                        <h3>{announcement.title}</h3>
-                        <time dateTime={announcement.created_at}>{dateTime(announcement.created_at)}</time>
-                      </div>
-                      <p>{announcement.message}</p>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p className={styles.emptyAnnouncements}>No announcements yet. Check back here for event instructions, schedule changes, and reminders.</p>
-              )}
-              <p className={styles.reminderNote}>Check your account notifications too for time-sensitive event reminders.</p>
-            </section>
-          ) : null}
 
-          <section className={styles.panel} aria-labelledby="ticket-title" id="event-ticket">
-            <div className={styles.sectionHeading}>
-              <div>
-                <p className={styles.eyebrow}>YOUR ENTRY PASS</p>
-                <h2 id="ticket-title">Event e-ticket</h2>
-                <p className={styles.sectionDescription}>Keep this ready to show at the event check-in.</p>
-              </div>
-              <span className={styles.ticketHint}>Registration {registration.registration_code}</span>
-            </div>
-            <div className={styles.ticketWrap}>
-              <EventTicketCard registration={registration} />
-            </div>
-          </section>
 
-          <div className={styles.bottomActions}>
-            <Link href="/profile?tab=events" className={styles.secondaryLink}>Back to My Events</Link>
-            {event?.slug ? <Link href={"/events/" + encodeURIComponent(event.slug)} className={styles.secondaryLink}>View public event page</Link> : null}
-          </div>
         </div>
       </main>
       <CustomerFooter />
