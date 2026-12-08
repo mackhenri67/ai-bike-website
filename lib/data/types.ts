@@ -47,6 +47,8 @@ export type OrderRow = {
   customer_phone: string | null; shipping_address: string | null; shipping_latitude: number | null; shipping_longitude: number | null;
   subtotal: number; shipping_fee: number; discount: number; total: number; payment_method: PaymentMethod; payment_status: PaymentStatus;
   status: OrderStatus; payment_reference: string | null; notes: string | null; created_at: string; updated_at: string;
+  /** Submitted GCash cancellation refund with no admin settlement receipt yet. */
+  gcash_refund_pending?: boolean;
   order_items?: OrderItemRow[]; gcash_payments?: GcashPaymentRow | GcashPaymentRow[] | null;
 };
 export type GcashPaymentRow = {

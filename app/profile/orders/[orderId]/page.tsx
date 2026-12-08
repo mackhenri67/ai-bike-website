@@ -50,6 +50,7 @@ function paymentLabel(status: OrderRow["payment_status"]): string {
 }
 
 function statusLabel(order: OrderRow): string {
+  if (order.gcash_refund_pending) return "Refund Pending";
   switch (order.status) {
     case "shipping": return "In progress";
     case "completed": return order.fulfillment_method === "pickup" ? "Picked up" : "Delivered";
@@ -175,29 +176,37 @@ function OrderProgress({ order }: { order: OrderRow }) {
         <div>
           <p className={styles.eyebrow}>ORDER STATUS</p>
           <h2 id="progress-title">
-            {order.status === "completed"
-              ? "Order Completed"
-              : order.status === "cancelled"
-                ? "This order was cancelled"
-                : currentMilestone.label}
+            {order.gcash_refund_pending
+              ? "GCash refund in progress"
+              : order.status === "completed"
+                ? "Order Completed"
+                : order.status === "cancelled"
+                  ? "This order was cancelled"
+                  : currentMilestone.label}
           </h2>
           <p className={styles.progressSubcopy}>
-            {order.status === "completed"
-              ? "Your order journey is complete"
-              : order.status === "cancelled"
-                ? "This order is no longer being processed"
-                : "Follow the main stages of your order below"}
+            {order.gcash_refund_pending
+              ? "Your cancellation has been submitted. LNR Cycle Center is processing your GCash refund."
+              : order.status === "completed"
+                ? "Your order journey is complete"
+                : order.status === "cancelled"
+                  ? "This order is no longer being processed"
+                  : "Follow the main stages of your order below"}
           </p>
         </div>
         <span className={styles.progressCaption}>
-          {order.status === "completed"
-            ? "Completed"
-            : order.status === "cancelled"
-              ? (cancelledEntry ? dateTime(cancelledEntry.created_at) : "Cancelled")
-              : "Order progress"}
+          {order.gcash_refund_pending
+            ? "Refund pending"
+            : order.status === "completed"
+              ? "Completed"
+              : order.status === "cancelled"
+                ? (cancelledEntry ? dateTime(cancelledEntry.created_at) : "Cancelled")
+                : "Order progress"}
         </span>
       </div>
-      {order.status === "cancelled" ? (
+      {order.gcash_refund_pending ? (
+        <p className={styles.cancelNotice}>Cancellation submitted · Awaiting GCash refund settlement.</p>
+      ) : order.status === "cancelled" ? (
         <p className={styles.cancelNotice}>
           Cancelled{cancelledEntry ? ` · ${dateTime(cancelledEntry.created_at)}` : ""}.
         </p>
@@ -234,7 +243,7 @@ function OrderProgress({ order }: { order: OrderRow }) {
       <div className={styles.progressFooter}>
         {order.status === "completed"
           ? <ReturnWindowNotice order={order} />
-          : <p>{order.status === "cancelled" ? "Your order and payment records remain available below." : "Detailed progress updates are shown in Fulfillment Updates."}</p>}
+          : <p>{order.gcash_refund_pending ? "Your order is in Refunds and will move to Cancelled after LNR records the completed GCash transfer." : order.status === "cancelled" ? "Your order and payment records remain available below." : "Detailed progress updates are shown in Fulfillment Updates."}</p>}
         <OrderDetailsActions order={order} />
       </div>
     </section>
@@ -345,7 +354,7 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
   const order = orders.find((candidate) => candidate.id === orderId);
   if (!order) notFound();
   const items = order.order_items ?? [];
-  const statusClass = order.status === "completed" ? styles.statusCompleted : order.status === "cancelled" ? styles.statusCancelled : order.status === "shipping" ? styles.statusShipping : styles.statusPending;
+  const statusClass = order.gcash_refund_pending ? styles.statusPending : order.status === "completed" ? styles.statusCompleted : order.status === "cancelled" ? styles.statusCancelled : order.status === "shipping" ? styles.statusShipping : styles.statusPending;
   const reference = order.payment_receipt?.reference || order.payment_reference || null;
 
   return (

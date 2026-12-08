@@ -21,8 +21,9 @@ function isPaidGcashOrder(order:OrderRow):boolean {
     (order.payment_status==="paid" || order.payment_status==="refunded" || order.payment_receipt?.status==="paid");
 }
 const date=(v:string)=>new Date(v).toLocaleString("en-PH",{timeZone:"Asia/Manila",dateStyle:"medium",timeStyle:"short"});
-const ORDER_STAGE_LABELS:Record<string,string>={order_placed:"Order placed",to_pack:"Approved · To pack",packing:"Packing",ready_for_dispatch:"Ready for dispatch",out_for_delivery:"Out for delivery",parts_preparation:"Parts preparation",assembly:"Bike assembly",quality_check:"Quality check",ready_for_pickup:"Ready for pickup",picked_up:"Picked up",delivered:"Delivered",cancelled:"Cancelled"};
+const ORDER_STAGE_LABELS:Record<string,string>={order_placed:"Order placed",to_pack:"Approved · To pack",packing:"Packing",ready_for_dispatch:"Ready for dispatch",out_for_delivery:"Out for delivery",parts_preparation:"Parts preparation",assembly:"Bike assembly",quality_check:"Quality check",ready_for_pickup:"Ready for pickup",picked_up:"Picked up",delivered:"Delivered",refund_pending:"Refund pending",cancelled:"Cancelled"};
 function currentOrderStage(order:OrderRow):string{
+  if(order.gcash_refund_pending)return "refund_pending";
   if(order.status==="completed")return order.fulfillment_method==="pickup"?"picked_up":"delivered";
   if(order.status==="cancelled")return "cancelled";
   return order.fulfillment_stage??"order_placed";
@@ -152,9 +153,15 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     try{
       const result=await cancelAccountItem(kind==='orders'?'order':'event',cancel.id);
       if(result.error){setError(result.error);return;}
+      const refundFollowUp = result.refundFollowUp ?? null;
+      if(refundFollowUp?.type==="order"){
+        setRefundFollowUp(refundFollowUp);
+        setNotice("Submit your GCash refund details to finalize the cancellation.");
+        setCancel(null);
+        return;
+      }
       setCancelledIds(old=>new Set([...old,cancel.id]));
       setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');
-      const refundFollowUp = result.refundFollowUp ?? null;
       if(refundFollowUp)setRefundFollowUp(refundFollowUp);
       setCancel(null);
       if(!refundFollowUp)router.refresh();
@@ -171,11 +178,11 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
       const stage=currentOrderStage(order);
       const stageLabel=ORDER_STAGE_LABELS[stage]??"Order placed";
       const stageStartedAt=orderStageStartedAt(order,stage);
-      const amountStatusLabel=order.status==="completed"
+      const amountStatusLabel=order.gcash_refund_pending?"Refund Pending":order.status==="completed"
         ? order.fulfillment_method==="pickup"?"Picked Up":"Delivered"
         : order.status==="cancelled"?"Cancelled"
           : order.status==="shipping"?"In Progress":"Processing";
-      const amountStatusClass=order.status==="completed"
+      const amountStatusClass=order.gcash_refund_pending?styles.waiting:order.status==="completed"
         ? styles.confirmed
         : order.status==="cancelled"?styles.cancelled
           : order.status==="shipping"?styles.shipping:styles.waiting;
@@ -283,7 +290,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             <div className={styles.amountActions}>
               <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
               {(order.status==="cancelled"||cancelledIds.has(order.id))&&isPaidGcashOrder(order)?
-                <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number}/> : null}
+                <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} onSubmitted={()=>router.refresh()}/> : null}
             </div>
           </div>
         </div>
@@ -335,7 +342,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   {returnOrder?<Modal title="Choose an item to return" onClose={()=>setReturnOrder(null)}><h2 className={styles.confirmTitle}>Choose an item</h2><p className={styles.confirmText}>Select the product to request a return/refund or check its review status.</p><div className={styles.returnPicker}>{returnOrder.order_items?.map(item=><button type="button" key={item.id} onClick={()=>{setReturnItem({order:returnOrder,item});setReturnOrder(null);}}>{item.product_name}<span>Quantity: {item.quantity}</span></button>)}</div></Modal>:null}
   {returnItem?<ReturnItemDialog key={returnItem.item.id} order={returnItem.order} item={returnItem.item} onClose={()=>setReturnItem(null)}/>:null}
   {ticket?<Modal title="Event entry pass" ticketStyle onClose={()=>setTicket(null)}><div className={styles.ticketSurface}><EventTicketCard registration={ticket}/></div></Modal>:null}
-  {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. Paid GCash cancellations will open a form for your refund account details; submitting them does not mean the refund has already been sent.</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
-  {refundFollowUp?<CustomerGcashRefundDetails key={refundFollowUp.type+refundFollowUp.id} type={refundFollowUp.type} resourceId={refundFollowUp.id} reference={refundFollowUp.reference} autoOpen onDismiss={()=>{setRefundFollowUp(null);router.refresh();}}/>:null}
+  {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. {kind==='orders'?"For a paid GCash order, confirming opens a second window for your refund account details. The order is cancelled only after you submit those details.":"For a paid GCash event registration, the refund details window appears after cancellation."}</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
+  {refundFollowUp?<CustomerGcashRefundDetails key={refundFollowUp.type+refundFollowUp.id} type={refundFollowUp.type} resourceId={refundFollowUp.id} reference={refundFollowUp.reference} autoOpen onSubmitted={()=>router.refresh()} onDismiss={()=>{setRefundFollowUp(null);router.refresh();}}/>:null}
   </>;
 }

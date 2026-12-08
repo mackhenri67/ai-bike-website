@@ -35,7 +35,8 @@ async function adminContext(request: Request, orderId: string) {
   if (order.status !== "cancelled" || order.payment_method !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
     throw new Error("This order does not have a refundable paid GCash cancellation.");
   }
-  return { user, admin, order };
+  const paymentStatus = order.payment_status === "refunded" ? "refunded" : payment?.status === "paid" ? "paid" : order.payment_status;
+  return { user, admin, order, paymentStatus };
 }
 async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>>, order: { id: string; customer_name: string; payment_status: string }) {
   const { data, error } = await admin.from("order_gcash_refund_details")
@@ -64,8 +65,8 @@ async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>
 export async function GET(request: Request, { params }: { params: Promise<{ orderId: string }> }) {
   try {
     const { orderId } = await params;
-    const { admin, order } = await adminContext(request, orderId);
-    return NextResponse.json(await buildPayload(admin, order), { headers: { "Cache-Control": "private, no-store" } });
+    const { admin, order, paymentStatus } = await adminContext(request, orderId);
+    return NextResponse.json(await buildPayload(admin, { ...order, payment_status: paymentStatus }), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Refund details could not be loaded.";
     const status = message.includes("Administrator") ? 403 : message.includes("not found") ? 404 : message.includes("set up") || message.includes("unavailable") ? 503 : message.includes("not allowed") ? 403 : 400;

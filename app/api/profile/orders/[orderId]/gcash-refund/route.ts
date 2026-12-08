@@ -38,11 +38,12 @@ async function context(request: Request, rawId: string) {
   if (orderError || !order || order.customer_id !== customer.id) throw new Error("Order not found.");
   const { data: payment } = await admin.from("gcash_payments")
     .select("status").eq("order_id", order.id).maybeSingle();
-  const hasVerifiedGcashPayment = ["paid", "refunded"].includes(order.payment_status) || payment?.status === "paid";
-  if (order.status !== "cancelled" || order.payment_method !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
-    throw new Error("GCash refund details are available only for cancelled orders with a completed GCash payment.");
+  const hasVerifiedGcashPayment = order.payment_status === "paid" || payment?.status === "paid" ||
+    (order.status === "cancelled" && order.payment_status === "refunded");
+  if (!["pending", "cancelled"].includes(order.status) || order.payment_method !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
+    throw new Error("GCash refund details are available only for an eligible paid GCash order awaiting cancellation or refund.");
   }
-  return { admin, customer, order };
+  return { admin, customer, order, user };
 }
 async function responseDetails(admin: NonNullable<ReturnType<typeof getAdminClient>>, orderId: string) {
   const { data, error } = await admin.from("order_gcash_refund_details")
@@ -68,7 +69,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ orde
   try {
     const { orderId } = await params;
     const { admin, order } = await context(request, orderId);
-    return NextResponse.json({ details: await responseDetails(admin, order.id) }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({
+      details: await responseDetails(admin, order.id),
+      cancellationRequired: order.status !== "cancelled",
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Refund details could not be loaded.";
     const status = message.includes("sign in") ? 401 : message.includes("not found") ? 404 : message.includes("not allowed") || message.includes("customer account") || message.includes("Use a customer") ? 403 : message.includes("set up") ? 503 : 400;
@@ -80,7 +84,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
   let uploadedPath: string | null = null;
   try {
     const { orderId } = await params;
-    const { admin, customer, order } = await context(request, orderId);
+    const { admin, customer, order, user } = await context(request, orderId);
     if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return fail("Send the GCash details using the form.", 415);
     const form = await request.formData();
     const gcashName = String(form.get("gcashName") ?? "").trim();
@@ -109,22 +113,45 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
       qrPath = path;
     }
 
-    const { error: saveError } = await admin.from("order_gcash_refund_details").upsert({
-      order_id: order.id,
-      customer_id: customer.id,
-      gcash_name: gcashName,
-      gcash_number: gcashNumber,
-      gcash_qr_path: qrPath,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "order_id" });
-    if (saveError) {
-      if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
-      return fail("Your GCash refund details could not be saved. Please try again.", 503);
+    let cancellationCompleted = false;
+    if (order.status === "pending") {
+      const { error: submitError } = await admin.rpc("lnr_submit_customer_gcash_refund_details", {
+        p_order: order.id,
+        p_user: user.id,
+        p_gcash_name: gcashName,
+        p_gcash_number: gcashNumber,
+        p_gcash_qr_path: qrPath,
+      });
+      if (submitError) {
+        if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
+        return fail(
+          submitError.message?.includes("function") || submitError.code === "PGRST202"
+            ? "Apply migration 0053_customer_gcash_refund_submission.sql, then try again."
+            : submitError.message || "Your cancellation and refund details could not be saved.",
+          503,
+        );
+      }
+      cancellationCompleted = true;
+    } else {
+      // Preserve compatibility for older orders cancelled before this workflow.
+      const { error: saveError } = await admin.from("order_gcash_refund_details").upsert({
+        order_id: order.id,
+        customer_id: customer.id,
+        gcash_name: gcashName,
+        gcash_number: gcashNumber,
+        gcash_qr_path: qrPath,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "order_id" });
+      if (saveError) {
+        if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
+        return fail("Your GCash refund details could not be saved. Please try again.", 503);
+      }
     }
     if (uploadedPath && existing?.gcash_qr_path) await admin.storage.from(BUCKET).remove([existing.gcash_qr_path]);
     revalidatePath("/profile");
+    revalidatePath("/admin/orders");
     revalidatePath(`/profile/orders/${order.id}`);
-    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ ok: true, cancellationCompleted }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (uploadedPath) {
       const admin = getAdminClient();

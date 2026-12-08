@@ -23,14 +23,17 @@ export async function cancelAccountItem(kind: "order" | "event", id: string): Pr
   let refundFollowUp: RefundFollowUp | null = null;
   if (kind === "order") {
     const { data: order } = await admin.from("orders")
-      .select("id,order_number,total,payment_method,payment_status")
+      .select("id,order_number,total,payment_method,payment_status,status")
       .eq("id", id).eq("customer_id", customer.id).maybeSingle();
     const { data: payment } = order
       ? await admin.from("gcash_payments").select("status").eq("order_id", order.id).maybeSingle()
       : { data: null };
-    const isPaid = order?.payment_status === "paid" || order?.payment_status === "refunded" || payment?.status === "paid";
-    if (order && order.payment_method === "gcash" && Number(order.total) > 0 && isPaid) {
+    const isPaid = order?.payment_status === "paid" || payment?.status === "paid";
+    if (order && order.status === "pending" && order.payment_method === "gcash" && Number(order.total) > 0 && isPaid) {
       refundFollowUp = { type: "order", id: order.id, reference: order.order_number };
+      // Keep the order active until the customer submits the refund destination.
+      // The submission API performs the database cancellation transaction.
+      return { error: null, refundFollowUp };
     }
   } else {
     const { data: registration } = await admin.from("event_registrations")

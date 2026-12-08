@@ -80,6 +80,8 @@ before(async () => {
     "0012_complete_repairs.sql",
     "0013_product_customization_stock.sql",
     "0014_customer_account_cancellation.sql",
+    "0052_gcash_cancellation_refunds.sql",
+    "0053_customer_gcash_refund_submission.sql",
   ]) {
     try {
       await db.exec(
@@ -132,6 +134,40 @@ test('Shipping/completed orders cannot be cancelled by a customer',async()=>{
 });
 test('Refund/payment status is not falsely marked refunded on cancellation',async()=>{
  await place();await query("update public.orders set payment_status='paid'");await ownCancel(await orderId());assert.equal(await scalar('select payment_status from public.orders limit 1'),'paid');
+});
+test('Paid GCash cancellation waits for submitted refund details, then enters Refunds with stock restored',async()=>{
+ await place(undefined,"gcash");
+ const id=await orderId();
+ await query("insert into public.gcash_payments(order_id,sender_name,phone_number,reference_number,screenshot_url,status)values($1,'Customer A','09171234567','GCASH-REF','mock.jpg','paid')",[id]);
+ assert.equal(await scalar("select status from public.orders where id=$1",[id]),"pending");
+ assert.equal(await stock(),0);
+ await query("select public.lnr_submit_customer_gcash_refund_details($1,$2,$3,$4,null)",[id,a,"Customer A","09171234567"]);
+ assert.equal(await scalar("select status from public.orders where id=$1",[id]),"cancelled");
+ assert.equal(await scalar("select payment_status from public.orders where id=$1",[id]),"paid");
+ assert.equal(await scalar("select gcash_name from public.order_gcash_refund_details where order_id=$1",[id]),"Customer A");
+ assert.equal(await scalar("select refund_receipt_path from public.order_gcash_refund_details where order_id=$1",[id]),null);
+ assert.equal(await stock(),5);
+});
+test('Another customer cannot submit GCash cancellation refund details',async()=>{
+ await place(undefined,"gcash");
+ const id=await orderId();
+ await query("insert into public.gcash_payments(order_id,sender_name,phone_number,screenshot_url,status)values($1,'Customer A','09171234567','mock.jpg','paid')",[id]);
+ await assert.rejects(
+  query("select public.lnr_submit_customer_gcash_refund_details($1,$2,$3,$4,null)",[id,b,"Customer B","09171234568"]),
+  /not available/
+ );
+ assert.equal(await scalar("select status from public.orders where id=$1",[id]),"pending");
+ assert.equal(await stock(),0);
+});
+test('Unpaid GCash order cannot be cancelled through refund-details submission',async()=>{
+ await place(undefined,"gcash");
+ const id=await orderId();
+ await assert.rejects(
+  query("select public.lnr_submit_customer_gcash_refund_details($1,$2,$3,$4,null)",[id,a,"Customer A","09171234567"]),
+  /completed GCash payment/
+ );
+ assert.equal(await scalar("select status from public.orders where id=$1",[id]),"pending");
+ assert.equal(await stock(),0);
 });
 test('Own event cancellation releases one slot exactly once',async()=>{
  const result=await register();const id=await scalar('select id from public.event_registrations limit 1');await ownCancelEvent(id);await ownCancelEvent(id);assert.equal(await scalar('select slots_booked from public.events where id=$1',[event]),0);assert.equal(await scalar('select status from public.event_registrations where id=$1',[id]),'cancelled');assert(result);

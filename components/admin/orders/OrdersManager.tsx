@@ -121,7 +121,7 @@ function toDisplayOrder(order: OrderRow): DisplayOrder {
 type OrdersManagerProps = {
   initialOrders: OrderRow[];
   error?: string | null;
-  activeTab?: Exclude<OrderManagementTab,"returns">;
+  activeTab?: Exclude<OrderManagementTab,"returns"|"refunds">;
   canManageRefunds?: boolean;
 };
 
@@ -156,7 +156,10 @@ export default function OrdersManager({
   const visibleOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter((order) => {
-      const matchesTab = activeTab === "all" || order.status === activeTab;
+      const matchesTab = activeTab === "all" ||
+        (activeTab === "cancelled"
+          ? order.status === "cancelled" && !order.source.gcash_refund_pending
+          : order.status === activeTab);
       if (!matchesTab) return false;
       if (!q) return true;
       return (

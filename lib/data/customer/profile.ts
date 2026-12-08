@@ -1,6 +1,7 @@
 import "server-only";
 import { paymentProofUrl } from "@/lib/storage/proofs";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import type { CustomerRow, OrderRow } from "@/lib/data/types";
 import { getCustomerByAuthUserId } from "./customers";
 import { getCustomerDefaultLocation } from "./locations";
@@ -81,15 +82,27 @@ export async function listCustomerOrders(
     data = fallback.data as unknown[];
   }
   if (!data) return null;
+  const orderRows = data as unknown as OrderRow[];
+  const refundPendingIds = new Set<string>();
+  const admin = getAdminClient();
+  if (admin && orderRows.length) {
+    const { data: refundRows } = await admin.from("order_gcash_refund_details")
+      .select("order_id,refund_receipt_path")
+      .in("order_id", orderRows.map((order) => order.id));
+    for (const row of refundRows ?? []) {
+      if (!row.refund_receipt_path) refundPendingIds.add(row.order_id);
+    }
+  }
   const [reviewsByOrder, reviewsByProduct] = await Promise.all([
     listCustomerBuildReviews(customerId),
     listCustomerProductReviews(customerId),
   ]);
-  return Promise.all((data as unknown as OrderRow[]).map(async (order) => {
+  return Promise.all(orderRows.map(async (order) => {
     const payment = Array.isArray(order.gcash_payments) ? order.gcash_payments[0] : order.gcash_payments;
     const url = payment?.screenshot_url ? await paymentProofUrl(payment.screenshot_url) : null;
     return {
       ...order,
+      gcash_refund_pending: refundPendingIds.has(order.id),
       custom_build_id: order.custom_build_id ?? null,
       fulfillment_stage: order.fulfillment_stage ?? (order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? (order.fulfillment_method === "pickup" ? "picked_up" : "delivered") : order.status === "cancelled" ? "cancelled" : "order_placed"),
       fulfillment_method: order.fulfillment_method ?? "delivery",
@@ -100,6 +113,7 @@ export async function listCustomerOrders(
         product_review: item.product_id ? reviewsByProduct.get(item.product_id) ?? null : null,
       })),
       gcash_payments: undefined,
+      payment_status: payment?.status === "paid" && order.payment_status !== "refunded" ? "paid" : order.payment_status,
       payment_receipt: payment ? { url: url || null, sender: payment.sender_name, reference: payment.reference_number, status: payment.status } : null,
       delivery_proof: await (async () => {
         const raw = (order as OrderRow & { delivery_proof?: { note: string | null; photo_paths: string[] }[] | { note: string | null; photo_paths: string[] } | null }).delivery_proof;

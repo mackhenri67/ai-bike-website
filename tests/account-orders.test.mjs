@@ -13,9 +13,10 @@ const orders=[
  {id:'c',order_number:'ORD-102',status:'completed',order_items:[{product_name:'Frameset'}]},
  {id:'d',order_number:'ORD-103',status:'completed',order_items:[{product_name:'Handlebar'}]},
  {id:'e',order_number:'ORD-104',status:'cancelled',order_items:[]},
+ {id:'f',order_number:'ORD-105',status:'cancelled',gcash_refund_pending:true,order_items:[]},
 ];
-test('Filters processing, shipping, delivered and cancelled independently',()=>{
- for(const [filter,ids] of [['pending',['a']],['shipping',['b']],['completed',['c','d']],['cancelled',['e']],['all',['a','b','c','d','e']]])assert.deepEqual(filterAccountOrders(orders,filter,[]).map(o=>o.id),ids);
+test('Filters processing, shipping, delivered, refunds and settled cancellations independently',()=>{
+ for(const [filter,ids] of [['pending',['a']],['shipping',['b']],['completed',['c','d']],['refunds',['f']],['cancelled',['e']],['all',['a','b','c','d','e','f']]])assert.deepEqual(filterAccountOrders(orders,filter,[]).map(o=>o.id),ids);
 });
 test('Returns includes actual requests, rather than every delivered order',()=>{
  assert.deepEqual(filterAccountOrders(orders,'returns',['d','unknown']).map(o=>o.id),['d']);

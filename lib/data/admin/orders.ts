@@ -42,6 +42,23 @@ const ORDER_SELECT_LEGACY = `
               unit_price, quantity, line_total, is_custom_item)
 `;
 
+async function withPendingGcashRefunds(
+  admin: NonNullable<ReturnType<typeof getAdminClient>>,
+  orders: OrderRow[],
+): Promise<OrderRow[]> {
+  if (!orders.length) return orders;
+  const { data } = await admin.from("order_gcash_refund_details")
+    .select("order_id,refund_receipt_path")
+    .in("order_id", orders.map((order) => order.id));
+  const pendingIds = new Set((data ?? [])
+    .filter((row) => !row.refund_receipt_path)
+    .map((row) => row.order_id));
+  return orders.map((order) => ({
+    ...order,
+    gcash_refund_pending: pendingIds.has(order.id),
+  }));
+}
+
 export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
   const admin = getAdminClient();
   if (!admin) return { data: null, error: missingServiceRoleMessage() };
@@ -60,21 +77,24 @@ export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
       .select(ORDER_SELECT_BASE)
       .order("created_at", { ascending: false });
 
-    if (!fallbackError) return { data: (fallback as OrderRow[]) ?? [], error: null };
+    if (!fallbackError) return {
+      data: await withPendingGcashRefunds(admin, (fallback as OrderRow[]) ?? []),
+      error: null,
+    };
     // Keep the Orders page available until the fulfillment migration is applied.
     const { data: legacy, error: legacyError } = await admin
       .from("orders")
       .select(ORDER_SELECT_LEGACY)
       .order("created_at", { ascending: false });
     if (legacyError) return { data: null, error: toFriendlyDbError(legacyError) };
-    return { data: ((legacy as OrderRow[]) ?? []).map((order) => ({
+    const legacyOrders = ((legacy as OrderRow[]) ?? []).map((order) => ({
       ...order,
       fulfillment_stage: order.status === "shipping" ? (order.custom_build_id ? "parts_preparation" : "to_pack") : order.status === "completed" ? "delivered" : order.status === "cancelled" ? "cancelled" : "order_placed",
-    })), error: null };
+    }));
+    return { data: await withPendingGcashRefunds(admin, legacyOrders), error: null };
   }
 
-  return {
-    data: await Promise.all(
+  const enrichedOrders = await Promise.all(
       ((data as OrderRow[]) ?? []).map(async (order) => {
         const payments = order.gcash_payments;
         if (Array.isArray(payments))
@@ -97,7 +117,9 @@ export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
           };
         return order;
       }),
-    ),
+    );
+  return {
+    data: await withPendingGcashRefunds(admin, enrichedOrders),
     error: null,
   };
 }
