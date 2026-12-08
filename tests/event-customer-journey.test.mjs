@@ -56,7 +56,7 @@ test("the confirmation screen and My Events expose the same ticket for follow-up
   assert.match(ticket, /reg\.registration_code/);
   assert.match(ticket, /reg\.category/);
   assert.match(details, /\/profile\?tab=events&ticket=/);
-  assert.match(details, /View your e-ticket/);
+  assert.match(details, /<EventTicketDialog registration=\\{registration\\}/);
 });
 
 test("event announcements are shown only to customers with active, paid registrations", async () => {
@@ -124,4 +124,19 @@ test("customer event details follow the banner, announcements, and two-column re
   assert.match(details, /You're all caught up!/);
   assert.match(layout, /\.announcementPanel/);
   assert.match(layout, /grid-template-columns:minmax\(0,1\.4fr\) minmax\(285px,\.78fr\)/);
+});
+
+
+test("event details open the ticket in place and the ticket dialog can print only the ticket", async () => {
+  const details = await source("app/profile/events/[registrationId]/page.tsx");
+  const dialog = await source("components/customer/EventTicketDialog.tsx");
+  const dialogCss = await source("components/customer/EventTicketDialog.module.css");
+
+  assert.match(details, /<EventTicketDialog registration=\\{registration\\}/);
+  assert.match(dialog, /dialogRef\.current\.showModal\(\)/);
+  assert.match(dialog, /window\.print\(\)/);
+  assert.match(dialog, /Print e-ticket/);
+  assert.match(dialog, /<EventTicketCard registration=\\{registration\\}/);
+  assert.match(dialogCss, /@media print/);
+  assert.match(dialogCss, /visibility:hidden/);
 });
