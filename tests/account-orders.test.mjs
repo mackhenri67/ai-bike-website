@@ -42,8 +42,9 @@ test('Event filters separate QR-completed tickets from unscanned paid tickets',(
 });
 
 
-test('Every order remaining in Returns / refunds history is blocked from ratings, including rejected and cancelled requests',()=>{
- for(const status of ["pending","approved","return_selected","received","refunded","rejected","cancelled"])assert.equal(isReturnRequestBlockingRating(status),true);
+test('In-progress return/refund requests block ratings; rejected or customer-cancelled requests unlock them',()=>{
+ for(const status of ["pending","approved","return_selected","received","refunded","awaiting_item_return","refund_processing"])assert.equal(isReturnRequestBlockingRating(status),true);
+ for(const status of ["rejected","cancelled"])assert.equal(isReturnRequestBlockingRating(status),false);
  assert.equal(isReturnRequestBlockingRating(""),false);
 });
 test('Product reviews unlock for completed purchases or settled refunds, never pending refunds',()=>{
