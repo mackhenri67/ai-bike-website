@@ -90,9 +90,11 @@ export async function getProductReviewPageData(
   if (orderIds.length) {
     const { data: returnRows, error: returnError } = await admin
       .from("return_requests")
-      .select("order_id")
+      .select("order_id,status")
       .eq("customer_id", customerId);
-    const ordersWithReturnRequests = new Set((returnRows ?? []).map((request) => request.order_id));
+    const ordersWithReturnRequests = new Set((returnRows ?? [])
+      .filter((request) => ["pending", "approved", "return_selected", "received", "refunded"].includes(request.status))
+      .map((request) => request.order_id));
     const { data: matchingItems } = returnError
       ? { data: null }
       : await admin
