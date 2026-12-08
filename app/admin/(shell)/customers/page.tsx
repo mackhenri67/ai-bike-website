@@ -7,6 +7,7 @@ import { listAdminBuildReviews } from "@/lib/data/customer/build-reviews";
 import CustomersManager from "@/components/admin/customers/CustomersManager";
 import CustomerBuildReviewsManager from "@/components/admin/customers/CustomerBuildReviewsManager";
 import StaffAccountsManager, { type StaffAccountSummary } from "../staff-accounts/staff-accounts-manager";
+import StaffActivityManager, { type StaffActivityEntry } from "./staff-activity-manager";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -51,9 +52,39 @@ async function loadStaffAccounts(): Promise<{
   return { accounts, loadError: null };
 }
 
+async function loadStaffActivity(): Promise<{
+  entries: StaffActivityEntry[];
+  loadError: string | null;
+}> {
+  await requireAdmin();
+  const admin = getAdminClient();
+  if (!admin) {
+    return {
+      entries: [],
+      loadError: "Staff activity is unavailable. Check the Supabase service-role configuration.",
+    };
+  }
+
+  const { data, error } = await admin
+    .from("admin_staff_activity")
+    .select("id,actor_id,actor_name,actor_email,action,description,entity_type,entity_id,entity_label,created_at")
+    .order("created_at", { ascending: false })
+    .limit(250);
+
+  if (error) {
+    console.error("[staff-activity] Could not load activity history:", error.message);
+    return {
+      entries: [],
+      loadError: "The activity log is not set up yet. Apply supabase/migrations/0048_staff_activity_log.sql in the Supabase SQL Editor, then refresh this page.",
+    };
+  }
+
+  return { entries: (data ?? []) as StaffActivityEntry[], loadError: null };
+}
+
 /**
- * Customer accounts, build reviews, and staff accounts live together
- * under the Accounts workspace, using the same in-page tab navigation.
+ * Customer accounts, build reviews, staff accounts, and staff activity share
+ * the Accounts workspace and its in-page tab navigation.
  */
 export default async function AdminCustomersPage({
   searchParams,
@@ -61,9 +92,15 @@ export default async function AdminCustomersPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { tab } = await searchParams;
-  const activeTab = tab === "reviews" ? "reviews" : tab === "staff" ? "staff" : "customers";
+  const activeTab = tab === "reviews"
+    ? "reviews"
+    : tab === "staff"
+      ? "staff"
+      : tab === "activity"
+        ? "activity"
+        : "customers";
 
-  const [customerResult, reviews, staffResult] = await Promise.all([
+  const [customerResult, reviews, staffResult, activityResult] = await Promise.all([
     activeTab === "customers"
       ? listCustomers()
       : Promise.resolve({ data: [], error: null }),
@@ -73,15 +110,20 @@ export default async function AdminCustomersPage({
     activeTab === "staff"
       ? loadStaffAccounts()
       : Promise.resolve({ accounts: [], loadError: null }),
+    activeTab === "activity"
+      ? loadStaffActivity()
+      : Promise.resolve({ entries: [], loadError: null }),
   ]);
 
   return (
     <section className={styles.page}>
-      <h1 className={styles.title}>{activeTab === "staff" ? "Staff Accounts" : "Customers"}</h1>
+      <h1 className={styles.title}>{activeTab === "staff" ? "Staff Accounts" : activeTab === "activity" ? "Staff Activity" : "Customers"}</h1>
       <p className={styles.pageDescription}>
         {activeTab === "staff"
           ? "Create staff sign-in accounts and manage access to the Store Staff workspace."
-          : "Manage customer accounts and review customer-submitted custom builds."}
+          : activeTab === "activity"
+            ? "Monitor staff page visits and completed actions across the admin workspace."
+            : "Manage customer accounts and review customer-submitted custom builds."}
       </p>
 
       <nav className={styles.tabs} aria-label="Account management sections">
@@ -106,6 +148,13 @@ export default async function AdminCustomersPage({
         >
           Staff Accounts
         </Link>
+        <Link
+          href="/admin/customers?tab=activity"
+          className={activeTab === "activity" ? styles.activeTab : styles.tab}
+          aria-current={activeTab === "activity" ? "page" : undefined}
+        >
+          Staff Activity
+        </Link>
       </nav>
 
       {activeTab === "customers" ? (
@@ -115,10 +164,15 @@ export default async function AdminCustomersPage({
         />
       ) : activeTab === "reviews" ? (
         <CustomerBuildReviewsManager initialReviews={reviews} />
-      ) : (
+      ) : activeTab === "staff" ? (
         <StaffAccountsManager
           accounts={staffResult.accounts}
           loadError={staffResult.loadError}
+        />
+      ) : (
+        <StaffActivityManager
+          entries={activityResult.entries}
+          loadError={activityResult.loadError}
         />
       )}
     </section>

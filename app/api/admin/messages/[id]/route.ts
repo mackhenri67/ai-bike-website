@@ -1,5 +1,6 @@
 import { getAdminClient } from "@/lib/supabase/admin";
 import { chatActor, chatAdminActor, chatOrigin, ChatError, chatCursor, chatRequest, chatRpc, chatUuid, postChat } from "@/lib/chat/server";
+import { recordStaffActivity } from "@/lib/admin/staff-activity";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 type Context = { params: Promise<{ id: string }> };
@@ -10,7 +11,19 @@ export function GET(request: Request, context: Context) {
   });
 }
 export function POST(request: Request, context: Context) {
-  return chatRequest(async () => postChat(request, true, chatUuid((await context.params).id)));
+  return chatRequest(async () => {
+    const user = await chatActor(true);
+    const conversationId = chatUuid((await context.params).id);
+    const result = await postChat(request, true, conversationId);
+    await recordStaffActivity(user, {
+      action: "message_sent",
+      description: "Sent a message in the Messages workspace",
+      entityType: "conversation",
+      entityId: conversationId,
+      entityLabel: `Conversation ${conversationId.slice(0, 8)}`,
+    });
+    return result;
+  });
 }
 
 

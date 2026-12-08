@@ -6,6 +6,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { toFriendlyDbError } from "@/lib/data/admin/errors";
 import { deleteEvent, updateEventStatus, upsertEvent } from "@/lib/data/admin/events";
 import type { EventInput, EventStatus } from "@/lib/data/types";
+import { recordStaffActivity } from "@/lib/admin/staff-activity";
 
 export async function saveEventAction(input: EventInput): Promise<{ error: string | null }> {
   await requireAdmin();
@@ -85,10 +86,18 @@ export async function deleteEventAction(id: string): Promise<{ error: string | n
 
 const VALID_STATUS: EventStatus[] = ["draft", "published", "cancelled"];
 export async function updateEventStatusAction(id: string, status: EventStatus): Promise<{ error: string | null }> {
-  await requireAdminOrStaff();
+  const user = await requireAdminOrStaff();
   if (!VALID_STATUS.includes(status)) return { error: "Invalid event status." };
   const result = await updateEventStatus(id, status);
   if (result.error) return { error: result.error };
+  await recordStaffActivity(user, {
+    action: "event_status_changed",
+    description: `Changed event status to ${status}`,
+    entityType: "event",
+    entityId: id,
+    entityLabel: `Event ${id.slice(0, 8)}`,
+    metadata: { status },
+  });
   revalidatePath("/admin/events"); revalidatePath("/admin/dashboard"); revalidatePath("/events");
   revalidatePath(`/events/${result.data?.slug ?? ""}`);
   return { error: null };
@@ -123,6 +132,14 @@ export async function publishEventAnnouncementAction(
   if (error) return { error: toFriendlyDbError(error), recipientCount: 0 };
   const result = data && typeof data === "object" ? data as Record<string, unknown> : {};
   const recipientCount = Number(result.recipient_count ?? 0);
+  await recordStaffActivity(adminUser, {
+    action: "event_announcement_published",
+    description: `Published event announcement: ${normalizedTitle}`,
+    entityType: "event",
+    entityId: eventId,
+    entityLabel: `Event ${eventId.slice(0, 8)}`,
+    metadata: { recipientCount },
+  });
   revalidatePath("/admin/events");
   revalidatePath("/profile");
   revalidatePath("/my-events");

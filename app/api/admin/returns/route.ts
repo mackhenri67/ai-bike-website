@@ -1,5 +1,6 @@
 import {returnAdminOrStaffActor,returnBody,returnClient,returnHttp,returnRpc,returnUuid,ReturnError} from "@/lib/returns/server";
 import {RETURN_LABELS} from "@/lib/returns/types";
+import {recordStaffActivity} from "@/lib/admin/staff-activity";
 export const dynamic="force-dynamic";export const runtime="nodejs";
 export function GET(request:Request){return returnHttp(async()=>{
  await returnAdminOrStaffActor();const p=new URL(request.url).searchParams;const page=Math.min(1000,Math.max(0,Number(p.get("page"))||0));
@@ -23,7 +24,9 @@ export function POST(request:Request){return returnHttp(async()=>{
  const {user}=await returnAdminOrStaffActor();const b=await returnBody(request);
  if(b.operation==="record_completion"){
   if(typeof b.when!=="string"||!Number.isFinite(Date.parse(b.when)))throw new ReturnError("Enter a valid delivery date.");
-  await returnRpc("lnr_set_return_completion",{p_user:user.id,p_order:returnUuid(b.order),p_when:b.when});
+  const orderId=returnUuid(b.order);
+  await returnRpc("lnr_set_return_completion",{p_user:user.id,p_order:orderId,p_when:b.when});
+  await recordStaffActivity(user,{action:"return_completion_recorded",description:"Recorded a completed return delivery date",entityType:"order",entityId:orderId,entityLabel:`Order ${orderId.slice(0,8)}`});
   return {ok:true};
  }
  if(typeof b.status!=="string"||!["approved","rejected","received","refunded"].includes(b.status)||b.note!=null&&typeof b.note!=="string")throw new ReturnError("Invalid return review.");
@@ -33,5 +36,7 @@ export function POST(request:Request){return returnHttp(async()=>{
   if(error||!record)throw new ReturnError("Return request not found.",404);
   if(record.status!=="received")throw new ReturnError("The returned item must be marked received before recording a refund.");
  }
- return returnRpc("lnr_review_return",{p_user:user.id,p_request:requestId,p_status:b.status,p_note:b.note??null});
+ const result=await returnRpc("lnr_review_return",{p_user:user.id,p_request:requestId,p_status:b.status,p_note:b.note??null});
+ await recordStaffActivity(user,{action:"return_reviewed",description:`Changed return request status to ${b.status}`,entityType:"return_request",entityId:requestId,entityLabel:`Return ${requestId.slice(0,8)}`,metadata:{status:b.status}});
+ return result;
 });}

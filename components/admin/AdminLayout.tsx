@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import AdminSidebar from "./AdminSidebar";
 import AdminHeader from "./AdminHeader";
+import StaffActivityTracker from "./StaffActivityTracker";
 import { NewOrdersProvider } from "./NewOrdersContext";
 import styles from "./AdminLayout.module.css";
 import theme from "./AdminTheme.module.css";
@@ -28,6 +29,7 @@ export default function AdminLayout({ user, children }: AdminLayoutProps) {
   return (
     <div className={`${styles.shell} ${theme.theme}`}>
       <NewOrdersProvider>
+        <StaffActivityTracker />
         <AdminSidebar user={user} />
 
         <div className={styles.main}>

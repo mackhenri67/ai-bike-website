@@ -5,6 +5,7 @@ import { requireAdminOrStaff } from "@/lib/auth/guards";
 import { listNewOrderIds, updateOrderStatus } from "@/lib/data/admin/orders";
 import { reviewGcashPayment } from "@/lib/data/admin/gcash";
 import type { OrderStatus } from "@/lib/data/types";
+import { recordStaffActivity } from "@/lib/admin/staff-activity";
 
 const VALID_STATUSES: OrderStatus[] = [
   "pending",
@@ -25,6 +26,14 @@ export async function updateOrderStatusAction(
 
   const result = await updateOrderStatus(orderId, status, user.id, null);
   if (result.error) return { error: result.error };
+  await recordStaffActivity(user, {
+    action: "order_status_changed",
+    description: `Changed order status to ${status}`,
+    entityType: "order",
+    entityId: orderId,
+    entityLabel: `Order ${orderId.slice(0, 8)}`,
+    metadata: { status },
+  });
 
   revalidatePath("/products");
   revalidatePath("/products/[slug]", "page");
@@ -52,6 +61,14 @@ export async function updateFulfillmentStageAction(
     p_order: orderId, p_stage: stage, p_admin: user.id, p_note: note?.trim() || null,
   });
   if (error) return { error: error.message || "The order stage could not be updated." };
+  await recordStaffActivity(user, {
+    action: "order_fulfillment_stage_changed",
+    description: `Updated order fulfillment stage to ${stage.replaceAll("_", " ")}`,
+    entityType: "order",
+    entityId: orderId,
+    entityLabel: `Order ${orderId.slice(0, 8)}`,
+    metadata: { stage },
+  });
   revalidatePath("/admin/orders");
   revalidatePath("/profile");
   return { error: null };
@@ -101,6 +118,14 @@ export async function reviewGcashPaymentAction(
     reason: decision === "rejected" ? reason : null,
   });
   if (result.error) return { error: result.error };
+  await recordStaffActivity(user, {
+    action: decision === "paid" ? "gcash_payment_approved" : "gcash_payment_rejected",
+    description: decision === "paid" ? "Approved a GCash payment" : "Rejected a GCash payment",
+    entityType: "order",
+    entityId: orderId,
+    entityLabel: `Order ${orderId.slice(0, 8)}`,
+    metadata: { decision },
+  });
 
   revalidatePath("/admin/orders");
   revalidatePath("/admin/dashboard");

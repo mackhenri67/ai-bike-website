@@ -7,6 +7,7 @@ import {
   updateRegistrationStatus,
 } from "@/lib/data/admin/events";
 import type { RegistrationStatus } from "@/lib/data/types";
+import { recordStaffActivity } from "@/lib/admin/staff-activity";
 
 export type RegistrationReviewDecision = "paid" | "rejected";
 
@@ -28,6 +29,14 @@ export async function reviewRegistrationAction(
     reason: decision === "rejected" ? reason : null,
   });
   if (result.error) return { error: result.error };
+  await recordStaffActivity(user, {
+    action: decision === "paid" ? "registration_payment_approved" : "registration_payment_rejected",
+    description: decision === "paid" ? "Approved an event registration payment" : "Rejected an event registration payment",
+    entityType: "registration",
+    entityId: registrationId,
+    entityLabel: `Registration ${registrationId.slice(0, 8)}`,
+    metadata: { decision },
+  });
 
   revalidatePath("/admin/registrations");
   revalidatePath("/admin/events");
@@ -55,6 +64,14 @@ export async function updateRegistrationStatusAction(
     admin.id,
   );
   if (result.error) return { error: result.error };
+  await recordStaffActivity(admin, {
+    action: "registration_status_changed",
+    description: status === "cancelled" ? "Cancelled an event registration" : "Restored an event registration",
+    entityType: "registration",
+    entityId: registrationId,
+    entityLabel: `Registration ${registrationId.slice(0, 8)}`,
+    metadata: { status },
+  });
 
   revalidatePath("/admin/registrations");
   revalidatePath("/admin/events");

@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { returnAdminOrStaffActor, returnBody, returnClient, returnHttp, ReturnError } from "@/lib/returns/server";
+import { recordStaffActivity } from "@/lib/admin/staff-activity";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -96,6 +97,15 @@ export async function POST(
       }
       throw new ReturnError("This ticket changed while it was being scanned. Refresh and verify its status.", 409);
     }
+
+    await recordStaffActivity(user, {
+      action: "event_ticket_checked_in",
+      description: `Checked in ${registration.rider_name} for ${event.title}`,
+      entityType: "registration",
+      entityId: registration.id,
+      entityLabel: registration.registration_code,
+      metadata: { eventTitle: event.title },
+    });
 
     revalidatePath("/admin/events");
     revalidatePath("/admin/registrations");
