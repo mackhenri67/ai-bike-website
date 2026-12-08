@@ -53,6 +53,7 @@ export default function AdminSidebar({ user }: { user: User | null }) {
         NAV_ITEMS[0],
         NAV_ITEMS[1],
         NAV_ITEMS[2],
+        NAV_ITEMS[3],
         { href: "/admin/inventory", label: "Inventory", icon: CubeIcon },
         NAV_ITEMS.find((item) => item.href === "/admin/messages")!,
       ]

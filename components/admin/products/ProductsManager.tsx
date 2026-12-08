@@ -51,6 +51,7 @@ type ProductsManagerProps = {
   initialProducts: ProductRow[];
   categories: CategoryRow[];
   error?: string | null;
+  readOnly?: boolean;
 };
 
 const STATUS_LABELS: Record<ProductStatus, string> = {
@@ -70,6 +71,7 @@ const STOCK_LEGEND: { status: StockStatus; label: string }[] = [
 /* Table column widths: Image 15% / Name 25% / Price 15% / Stock 15% /
    Status 15% / Actions 15%. */
 const COLUMN_WIDTHS = [15, 25, 15, 15, 15, 15];
+const READ_ONLY_COLUMN_WIDTHS = [14, 31, 15, 15, 15, 10];
 
 function formatPeso(value: number): string {
   return `₱${value.toLocaleString("en-US")}`;
@@ -105,6 +107,7 @@ export default function ProductsManager({
   references = [],
   categories,
   error: initialError,
+  readOnly = false,
 }: ProductsManagerProps) {
   const router = useRouter();
   const [products, setProducts] = useState<ProductRow[]>(initialProducts);
@@ -327,10 +330,12 @@ export default function ProductsManager({
       {/* --- Card header --- */}
       <div className={styles.header}>
         <h2 className={styles.heading}>Product Inventory</h2>
-        <button type="button" className={styles.addButton} onClick={openAdd}>
-          <PlusIcon size={18} />
-          Add Product
-        </button>
+        {!readOnly ? (
+          <button type="button" className={styles.addButton} onClick={openAdd}>
+            <PlusIcon size={18} />
+            Add Product
+          </button>
+        ) : null}
       </div>
 
       {pageError ? (
@@ -428,13 +433,16 @@ export default function ProductsManager({
         <table className={styles.table}>
           <thead>
             <tr>
-              {["Product", "Name", "Price", "Stock", "Status", "Actions"].map(
+              {(readOnly
+                ? ["Product", "Name", "Price", "Stock", "Status", "View"]
+                : ["Product", "Name", "Price", "Stock", "Status", "Actions"]
+              ).map(
                 (column, index) => (
                   <th
                     key={column}
                     scope="col"
                     className={styles.th}
-                    style={{ width: `${COLUMN_WIDTHS[index]}%` }}
+                    style={{ width: `${(readOnly ? READ_ONLY_COLUMN_WIDTHS : COLUMN_WIDTHS)[index]}%` }}
                   >
                     {column}
                   </th>
@@ -508,23 +516,27 @@ export default function ProductsManager({
                     </td>
                     <td className={styles.td}>
                       <div className={styles.actionsCell}>
-<RecordPreviewButton kind="product" record={product}/>
-                        <button
-                          type="button"
-                          className={`${styles.actionButton} ${styles.editButton}`}
-                          onClick={() => openEdit(product)}
-                          aria-label={`Edit ${product.name}`}
-                        >
-                          <PencilIcon size={19} />
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.actionButton} ${styles.actionDanger}`}
-                          onClick={() => setDeleting(product)}
-                          aria-label={`Delete ${product.name}`}
-                        >
-                          <TrashIcon size={19} />
-                        </button>
+                        <RecordPreviewButton kind="product" record={product}/>
+                        {!readOnly ? (
+                          <>
+                            <button
+                              type="button"
+                              className={`${styles.actionButton} ${styles.editButton}`}
+                              onClick={() => openEdit(product)}
+                              aria-label={`Edit ${product.name}`}
+                            >
+                              <PencilIcon size={19} />
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.actionButton} ${styles.actionDanger}`}
+                              onClick={() => setDeleting(product)}
+                              aria-label={`Delete ${product.name}`}
+                            >
+                              <TrashIcon size={19} />
+                            </button>
+                          </>
+                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -546,7 +558,7 @@ export default function ProductsManager({
       </div>
 
       {/* --- Add / Edit product modal --- */}
-      {modal && (
+      {!readOnly && modal && (
         <ProductFormModal
           key={modal.mode === "edit" ? modal.product.id : "add"}
           product={modal.mode === "edit" ? modal.product : null}
@@ -561,7 +573,7 @@ export default function ProductsManager({
       )}
 
       {/* --- Delete confirmation modal --- */}
-      {deleting ? (
+      {!readOnly && deleting ? (
         <div className={styles.overlay}>
           <div
             className={`${styles.modal} ${styles.confirmModal}`}

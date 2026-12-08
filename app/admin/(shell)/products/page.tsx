@@ -1,4 +1,6 @@
 import { getAdminClient } from "@/lib/supabase/admin";
+import { requireAdminOrStaff } from "@/lib/auth/guards";
+import { isStaff } from "@/lib/auth/roles";
 import type { RetailerReference } from "@/components/admin/products/retailer-options";
 import CustomizationSettings from "@/components/admin/products/CustomizationSettings";
 import type { Metadata } from "next";
@@ -18,20 +20,32 @@ export const metadata: Metadata = {
  * manager renders instantly without a data round-trip.
  */
 export default async function AdminProductsPage() {
+  const user = await requireAdminOrStaff();
+  const staffView = isStaff(user);
   const [productsResult, categoriesResult] = await Promise.all([
     listProducts(),
     listCategories(),
   ]);
 
-  const referenceResult = await getAdminClient()?.from("product_option_references").select("product_id,reference");
+  // Retailer reference data and customization controls are administrator-only.
+  const referenceResult = staffView
+    ? null
+    : await getAdminClient()?.from("product_option_references").select("product_id,reference");
   const references = (referenceResult?.data ?? []).map(row => ({...row.reference,productId:row.product_id}) as RetailerReference);
   return (
     <section className={styles.page}>
       <h1 className={styles.title}>Products</h1>
-      <p className={styles.pageDescription}>Manage your catalogue, purchase options, and available stock.</p>
+      <p className={styles.pageDescription}>
+        {staffView
+          ? "Browse product details, prices, variations, and stock. Product changes are restricted to administrators."
+          : "Manage your catalogue, purchase options, and available stock."}
+      </p>
 
-      <CustomizationSettings products={productsResult.data ?? []} categories={categoriesResult.data ?? []} references={references}/>
+      {!staffView ? (
+        <CustomizationSettings products={productsResult.data ?? []} categories={categoriesResult.data ?? []} references={references}/>
+      ) : null}
       <ProductsManager
+        readOnly={staffView}
         references={references}
         initialProducts={productsResult.data ?? []}
         categories={categoriesResult.data ?? []}
