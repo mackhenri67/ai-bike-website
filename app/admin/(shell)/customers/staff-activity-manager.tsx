@@ -33,6 +33,7 @@ const ACTION_LABELS: Record<string, string> = {
   return_reviewed: "Return reviewed",
   return_completion_recorded: "Return completion recorded",
   build_review_removed: "Build review removed",
+  internal_note_added: "Internal note added",
 };
 
 function formatDate(value: string) {
@@ -81,6 +82,22 @@ export default function StaffActivityManager({
     });
   }, [entries, staffFilter, actionFilter, search]);
 
+  const performance = useMemo(() => {
+    const rows = new Map<string, { name: string; orders: number; payments: number; messages: number; events: number; returns: number; total: number }>();
+    for (const entry of entries) {
+      const key = entry.actor_id ?? entry.actor_email ?? entry.actor_name;
+      const current = rows.get(key) ?? { name: entry.actor_name, orders: 0, payments: 0, messages: 0, events: 0, returns: 0, total: 0 };
+      current.total += 1;
+      if (["order_status_changed", "order_fulfillment_stage_changed", "internal_note_added"].includes(entry.action)) current.orders += 1;
+      if (["gcash_payment_approved", "gcash_payment_rejected", "registration_payment_approved", "registration_payment_rejected"].includes(entry.action)) current.payments += 1;
+      if (entry.action === "message_sent") current.messages += 1;
+      if (["registration_status_changed", "event_status_changed", "event_announcement_published", "event_ticket_checked_in"].includes(entry.action)) current.events += 1;
+      if (["return_reviewed", "return_completion_recorded"].includes(entry.action)) current.returns += 1;
+      rows.set(key, current);
+    }
+    return Array.from(rows.values()).sort((a, b) => b.total - a.total);
+  }, [entries]);
+
   return (
     <section className={styles.panel}>
       <div className={styles.heading}>
@@ -95,6 +112,23 @@ export default function StaffActivityManager({
         <div className={styles.notice} role="alert">{loadError}</div>
       ) : (
         <>
+          <section className={styles.performance}>
+            <div className={styles.performanceHeading}>
+              <div><h3>Staff performance overview</h3><p>Recent workload indicators, grouped by staff member. This snapshot uses the latest 250 activity records.</p></div>
+              <span>{performance.length} staff tracked</span>
+            </div>
+            {performance.length ? (
+              <div className={styles.performanceGrid}>
+                {performance.map((item) => (
+                  <article key={item.name} className={styles.performanceCard}>
+                    <strong>{item.name}</strong>
+                    <span className={styles.performanceTotal}>{item.total} actions</span>
+                    <div><span>Orders <b>{item.orders}</b></span><span>Payments <b>{item.payments}</b></span><span>Messages <b>{item.messages}</b></span><span>Events <b>{item.events}</b></span><span>Returns <b>{item.returns}</b></span></div>
+                  </article>
+                ))}
+              </div>
+            ) : <p className={styles.performanceEmpty}>Staff actions will appear here after they are recorded.</p>}
+          </section>
           <div className={styles.filters}>
             <label>
               <span>Search activity</span>

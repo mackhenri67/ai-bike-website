@@ -25,6 +25,7 @@ export type StaffAccountSummary = {
   email: string;
   createdAt: string;
   active: boolean;
+  availabilityStatus: "available" | "busy" | "away" | "not_set";
   recentActivity: StaffAccountActivity[];
 };
 
@@ -46,6 +47,7 @@ const ACTION_LABELS: Record<string, string> = {
   return_reviewed: "Return reviewed",
   return_completion_recorded: "Return completion recorded",
   build_review_removed: "Build review removed",
+  internal_note_added: "Internal note added",
 };
 
 function formatDate(value: string) {
@@ -148,7 +150,7 @@ export default function StaffAccountsManager({
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
-                <tr><th>Staff member</th><th>Created</th><th>Status</th><th>Activity</th><th>Access</th></tr>
+                <tr><th>Staff member</th><th>Created</th><th>Access status</th><th>Availability</th><th>Activity</th><th>Access</th></tr>
               </thead>
               <tbody>
                 {accounts.map((account) => (
@@ -157,6 +159,7 @@ export default function StaffAccountsManager({
                       <td><strong>{account.name}</strong><span>{account.email}</span></td>
                       <td>{formatDate(account.createdAt)}</td>
                       <td><span className={account.active ? styles.active : styles.inactive}>{account.active ? "Active" : "Disabled"}</span></td>
+                      <td><span className={styles.presenceBadge} data-status={account.availabilityStatus}>{account.availabilityStatus === "not_set" ? "Not set" : account.availabilityStatus}</span></td>
                       <td>
                         <button
                           type="button"
@@ -182,7 +185,7 @@ export default function StaffAccountsManager({
                     </tr>
                     {expandedActivityId === account.id ? (
                       <tr className={styles.expandedActivityRow}>
-                        <td colSpan={5}>
+                        <td colSpan={6}>
                           <div className={styles.expandedActivity}>
                             <div className={styles.activityPopoverHeading}>
                               <strong>{account.name}</strong><span>Recent account activity</span>

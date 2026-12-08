@@ -4,10 +4,14 @@ import type { User } from "@supabase/supabase-js";
 import { usePathname } from "next/navigation";
 import styles from "./AdminHeader.module.css";
 import { isStaff } from "@/lib/auth/roles";
+import StaffNotificationBell from "./StaffNotificationBell";
+import StaffAvailabilityControl from "./StaffAvailabilityControl";
 
 const names: Record<string, string> = {
   dashboard: "Overview",
   orders: "Orders",
+  "work-queue": "Work Queue",
+  inventory: "Inventory",
   products: "Products",
   events: "Events",
   registrations: "Events",
@@ -37,12 +41,16 @@ export default function AdminHeader({ user }: { user: User | null }) {
       <div className={styles.breadcrumb}>
         <span>Workspace</span><span aria-hidden="true">/</span><strong>{section}</strong>
       </div>
-      <div className={styles.identity}>
+      <div className={styles.actions}>
+        {staff ? <StaffAvailabilityControl /> : null}
+        {staff ? <StaffNotificationBell /> : null}
+        <div className={styles.identity}>
         <div className={styles.text}>
           <p className={styles.name}>{name}</p>
           <p className={styles.role}>{staff ? "Store Staff" : "Administrator"}</p>
         </div>
         <span className={styles.avatar} aria-hidden="true">{initials}</span>
+        </div>
       </div>
     </header>
   );

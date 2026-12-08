@@ -1,0 +1,1 @@
+.page{display:flex;flex-direction:column;gap:20px;padding-bottom:32px}.eyebrow{margin:0 0 7px;color:#929b8d;font-size:10px;font-weight:800;letter-spacing:.14em}.title{margin:0;color:#263125;font-size:28px;font-weight:800;letter-spacing:-.04em}.description{margin:7px 0 0;color:#7c8678;font-size:12px;line-height:1.6}@media(max-width:650px){.title{font-size:24px}}

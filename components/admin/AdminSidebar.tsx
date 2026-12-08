@@ -28,6 +28,7 @@ import styles from "./AdminSidebar.module.css";
 const NAV_ITEMS = [
   { href: "/admin/dashboard", label: "Dashboard", icon: GridIcon },
   { href: "/admin/orders", label: "Orders", icon: CartIcon },
+  { href: "/admin/work-queue", label: "Work Queue", icon: GridIcon },
   { href: "/admin/events", label: "Events", icon: CalendarIcon },
   { href: "/admin/products", label: "Products", icon: CubeIcon },
   { href: "/admin/customers", label: "Accounts", icon: UsersIcon },
@@ -49,7 +50,14 @@ export default function AdminSidebar({ user }: { user: User | null }) {
   const messageCount = useAdminMessageCount();
   const staff = isStaff(user);
   const visibleItems = staff
-    ? NAV_ITEMS.filter((item) => ["/admin/dashboard", "/admin/orders", "/admin/events", "/admin/messages"].includes(item.href))
+    ? [
+        NAV_ITEMS[0],
+        NAV_ITEMS[1],
+        NAV_ITEMS[2],
+        NAV_ITEMS[3],
+        { href: "/admin/inventory", label: "Inventory", icon: CubeIcon },
+        NAV_ITEMS.find((item) => item.href === "/admin/messages")!,
+      ]
     : NAV_ITEMS;
 
   // "/admin" is the dashboard's redirect target, so count it as active.

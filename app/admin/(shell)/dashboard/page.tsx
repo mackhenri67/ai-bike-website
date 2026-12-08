@@ -84,10 +84,18 @@ async function StaffDashboard({ user }: { user: User }) {
   let upcomingEventCount: number | null = null;
   let pendingSignups: number | null = null;
   let unreadMessages: number | null = null;
+  let pendingPayments: number | null = null;
+  let pendingReturns: number | null = null;
+  let assignedOrders: number | null = null;
+  let todaysCheckins: number | null = null;
   let upcomingEvents: { id: string; title: string; event_date: string; location: string }[] = [];
 
   if (admin) {
-    const [newOrderResult, inProgressResult, eventsResult, signupsResult, messagesResult] = await Promise.all([
+    const dateParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+    const dateValue = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
+    const dayStart = new Date(dateValue.year + "-" + dateValue.month + "-" + dateValue.day + "T00:00:00+08:00").toISOString();
+    const dayEnd = new Date(new Date(dayStart).getTime() + 86400000).toISOString();
+    const [newOrderResult, inProgressResult, eventsResult, signupsResult, messagesResult, paymentsResult, returnsResult, assignmentsResult, checkinsResult] = await Promise.all([
       admin.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
       admin.from("orders").select("id", { count: "exact", head: true }).eq("status", "shipping"),
       admin.from("events").select("id,title,event_date,location", { count: "exact" }).eq("status", "published").gte("event_date", now.toISOString()).order("event_date", { ascending: true }).limit(4),
@@ -99,6 +107,10 @@ async function StaffDashboard({ user }: { user: User }) {
         p_before_time: null,
         p_before_id: null,
       }),
+      admin.from("gcash_payments").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      admin.from("return_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "received"]),
+      admin.from("admin_order_assignments").select("order_id", { count: "exact", head: true }).eq("assigned_staff_id", user.id),
+      admin.from("event_registrations").select("id", { count: "exact", head: true }).eq("attendance_status", "completed").gte("completed_at", dayStart).lt("completed_at", dayEnd),
     ]);
 
     newOrders = newOrderResult.error ? null : newOrderResult.count ?? 0;
@@ -109,6 +121,10 @@ async function StaffDashboard({ user }: { user: User }) {
     unreadMessages = messagesResult.error || typeof messageSummary?.unread_count !== "number"
       ? null
       : messageSummary.unread_count;
+    pendingPayments = paymentsResult.error ? null : paymentsResult.count ?? 0;
+    pendingReturns = returnsResult.error ? null : returnsResult.count ?? 0;
+    assignedOrders = assignmentsResult.error ? null : assignmentsResult.count ?? 0;
+    todaysCheckins = checkinsResult.error ? null : checkinsResult.count ?? 0;
     upcomingEvents = (eventsResult.data ?? []) as typeof upcomingEvents;
   }
 
@@ -118,6 +134,10 @@ async function StaffDashboard({ user }: { user: User }) {
     { label: "Upcoming Events", value: upcomingEventCount, foot: "Published events ahead", href: "/admin/events", icon: "events" as const },
     { label: "Pending Signups", value: pendingSignups, foot: "Registrations awaiting review", href: "/admin/events?tab=signups", icon: "events" as const },
     { label: "Unread Messages", value: unreadMessages, foot: "Customer messages awaiting reply", href: "/admin/messages", icon: "messages" as const },
+    { label: "Payment Verification", value: pendingPayments, foot: "GCash submissions to review", href: "/admin/orders?tab=pending", icon: "processing" as const },
+    { label: "Returns / Refunds", value: pendingReturns, foot: "Requests needing attention", href: "/admin/orders?tab=returns", icon: "processing" as const },
+    { label: "Assigned to Me", value: assignedOrders, foot: "Orders assigned to your account", href: "/admin/work-queue", icon: "inventory" as const },
+    { label: "Today's Check-ins", value: todaysCheckins, foot: "Event tickets completed today", href: "/admin/events", icon: "events" as const },
   ];
 
   const formatEventDate = (value: string) =>
@@ -176,7 +196,7 @@ async function StaffDashboard({ user }: { user: User }) {
             <p className={styles.eyebrow}>YOUR WORK AREAS</p>
             <h2 className={styles.sectionHeading}>Operational activity</h2>
             <p className={styles.sectionDescription}>
-              Open the same Orders, Events, and Messages workspaces used by the administrator.
+              Open the shared Orders, Events, Messages, Inventory, and Work Queue spaces.
             </p>
           </div>
         </div>
