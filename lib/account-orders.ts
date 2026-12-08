@@ -54,9 +54,11 @@ export function getGcashCancellationEligibility(input: {
 }
 
 /** Product reviews are available after delivery or after a cancellation refund is fully settled. */
-export function canReviewOrderProducts(order: Pick<OrderRow, "status" | "payment_status" | "gcash_refund_pending">): boolean {
- return order.status === "completed" ||
-  (order.status === "cancelled" && order.payment_status === "refunded" && order.gcash_refund_pending !== true);
+export function canReviewOrderProducts(order: Pick<OrderRow, "status" | "payment_status" | "gcash_refund_pending"> & { hasReturnRequest?: boolean }): boolean {
+ return order.hasReturnRequest !== true && (
+  order.status === "completed" ||
+  (order.status === "cancelled" && order.payment_status === "refunded" && order.gcash_refund_pending !== true)
+ );
 }
 
 /** A customer may cancel only before fulfillment work has started. */
