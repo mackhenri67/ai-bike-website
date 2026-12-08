@@ -13,20 +13,38 @@ export const metadata: Metadata = {
   description: "Sign in to the LnR Cycle Center administrator panel.",
 };
 
-export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+type AdminLoginSearchParams = {
+  next?: string | string[];
+  google?: string | string[];
+};
+
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<AdminLoginSearchParams>;
+}) {
   const params = await searchParams;
   const requestedNext = Array.isArray(params.next) ? params.next[0] : params.next;
-  const redirectTo = requestedNext?.startsWith("/admin/event-check-in/")
-    && !requestedNext.startsWith("//")
-    && !requestedNext.includes("\\")
-    ? requestedNext
-    : "/admin";
+  const googleStatus = Array.isArray(params.google) ? params.google[0] : params.google;
+  const redirectTo =
+    requestedNext?.startsWith("/admin/event-check-in/") &&
+    !requestedNext.startsWith("//") &&
+    !requestedNext.includes("\\")
+      ? requestedNext
+      : "/admin";
   const user = await getAdminUser();
 
   // Preserve the scanned ticket URL through administrator sign-in.
   if (isAdmin(user)) {
     redirect(redirectTo);
   }
+
+  const googleError =
+    googleStatus === "unauthorized"
+      ? "This Google account does not have administrator access. Sign in with an existing administrator account."
+      : googleStatus === "failed"
+        ? "Google sign-in could not be completed. Please try again or use your administrator email and password."
+        : null;
 
   return (
     <main className={styles.page}>
@@ -48,7 +66,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
           <h2 className={styles.cardTitle} id="login-title">
             Log In
           </h2>
-          <LoginForm redirectTo={redirectTo} />
+          <LoginForm redirectTo={redirectTo} googleError={googleError} />
         </section>
       </div>
 
