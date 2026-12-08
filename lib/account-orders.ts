@@ -1,15 +1,14 @@
 import type {OrderRow,EventRegistrationRow} from "./data/types";
 export const ACCOUNT_ORDER_FILTERS=[
  ["all","All orders"],["pending","Processing"],["shipping","Shipping"],
- ["completed","Delivered"],["refunds","Refunds"],["returns","Returns / refunds"],["cancelled","Cancelled"],
+ ["completed","Delivered"],["returns","Returns / refunds"],["cancelled","Cancelled"],
 ] as const;
 export type AccountOrderFilter=typeof ACCOUNT_ORDER_FILTERS[number][0];
 export function filterAccountOrders(orders:OrderRow[],filter:AccountOrderFilter,returnOrderIds:string[],query=""){
  const returned=new Set(returnOrderIds);const term=query.trim().toLowerCase();
  return orders.filter(order=>{
   const matchesFilter=filter==="all"||
-   (filter==="refunds"?order.gcash_refund_pending===true:
-    filter==="returns"?returned.has(order.id):
+   (filter==="returns"?returned.has(order.id)||order.gcash_refund_pending===true:
     filter==="cancelled"?order.status==="cancelled"&&!order.gcash_refund_pending:
     order.status===filter);
   const matchesQuery=!term||order.order_number.toLowerCase().includes(term)||order.order_items?.some(item=>item.product_name.toLowerCase().includes(term));
@@ -52,6 +51,12 @@ export function getGcashCancellationEligibility(input: {
  if(submittedStatuses.has(orderStatus)||submittedStatuses.has(paymentStatus))return "refund_required";
  if(failedStatuses.has(orderStatus))return "unpaid";
  return "unverified";
+}
+
+/** Product reviews are available after delivery or after a cancellation refund is fully settled. */
+export function canReviewOrderProducts(order: Pick<OrderRow, "status" | "payment_status" | "gcash_refund_pending">): boolean {
+ return order.status === "completed" ||
+  (order.status === "cancelled" && order.payment_status === "refunded" && order.gcash_refund_pending !== true);
 }
 
 /** A customer may cancel only before fulfillment work has started. */
