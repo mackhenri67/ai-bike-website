@@ -123,3 +123,12 @@ test('A paid event ticket remains Paid only until check-in is recorded',()=>{
  assert.equal(isAwaiting({status:'registered',payment_status:'pending',attendance_status:'not_checked_in'}),false);
  assert.equal(isAwaiting({status:'cancelled',payment_status:'paid',attendance_status:'not_checked_in'}),false);
 });
+
+test('Completed event registrations cannot be cancelled by customer or admin UI eligibility',()=>{
+ const canCancel=unit.exports.canCancelEventRegistration;
+ assert.equal(canCancel({status:'registered',attendance_status:'not_checked_in'}),true);
+ assert.equal(canCancel({status:'registered',attendance_status:null}),true);
+ assert.equal(canCancel({status:'registered',attendance_status:'completed'}),false);
+ assert.equal(canCancel({status:'cancelled',attendance_status:'not_checked_in'}),false);
+ assert.equal(canCancel({status:'cancelled',attendance_status:'completed'}),false);
+});
