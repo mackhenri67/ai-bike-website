@@ -196,3 +196,54 @@
   .announcementPanel{padding:0 14px 14px}
   .panel,.paymentPanel,.nextStepPanel{padding:15px;border-radius:9px}
 }
+
+
+/* Comfortable, standard reading sizes for the customer event details page */
+.backLink{font-size:13px}
+.eyebrow{font-size:10px}
+.headingCopy h1{font-size:clamp(25px,2.6vw,30px)}
+.headingMeta{font-size:12px;line-height:1.55}
+.statusPill{font-size:11px}
+.alert{font-size:13px;line-height:1.65}
+.categoryTag{font-size:10px}
+.bannerRegistration{font-size:9px}
+.eventBanner h2{font-size:clamp(29px,3.4vw,38px)}
+.eventBannerDescription{font-size:13px;line-height:1.55}
+.eventBannerLocation{font-size:13px}
+.factLabel{font-size:10px}
+.eventFact strong{font-size:13px;line-height:1.5}
+.announcementPanelHeading h2{font-size:14px}
+.emptyAnnouncementState p{font-size:14px}
+.announcement h3{font-size:14px}
+.announcement time{font-size:11px}
+.announcement p{font-size:13px;line-height:1.65}
+.sectionHeading h2,.paymentPanel h2,.nextStepPanel h2{font-size:17px}
+.sectionDescription{font-size:12px;line-height:1.55}
+.detailGroup h3{font-size:11px}
+.detail dt{font-size:10px;line-height:1.35}
+.detail dd{font-size:13px;line-height:1.55}
+.grandTotal{font-size:clamp(29px,2.7vw,33px)}
+.totalCaption{font-size:11px}
+.paymentStatusRow{font-size:12px}
+.paymentStatusRow strong{font-size:12px}
+.primaryLink,.secondaryLink{font-size:12px}
+.nextStepPanel>p:not(.eyebrow){font-size:13px;line-height:1.65}
+.ticketJumpLink{font-size:13px}
+.rejection strong{font-size:11px}
+.rejection p{font-size:12px;line-height:1.6}
+.count{font-size:11px}
+@media(max-width:600px){
+  .headingCopy h1{font-size:26px}
+  .headingMeta{font-size:11px}
+  .eventBanner h2{font-size:27px}
+  .eventBannerDescription,.eventBannerLocation{font-size:12px}
+  .factLabel{font-size:10px}
+  .eventFact strong{font-size:12px}
+  .detailGroup h3{font-size:11px}
+  .detail dt{font-size:10px}
+  .detail dd{font-size:12px}
+  .sectionDescription{font-size:12px}
+  .announcement h3{font-size:13px}
+  .announcement p{font-size:12px}
+  .nextStepPanel>p:not(.eyebrow){font-size:12px}
+}
