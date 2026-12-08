@@ -10,7 +10,7 @@ import EventTicketCard from "./EventTicketCard";
 import BuildReviewForm from "./BuildReviewForm";
 import { ProductReviewPanel } from "./ProductReviews";
 import { ReturnItemDialog } from "./returns/ReturnOrderItem";
-import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, canReviewOrderProducts, isReturnRequestBlockingRating, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
+import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, canCancelEventRegistration, canReviewOrderProducts, isReturnRequestBlockingRating, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
 import { returnFetch } from "@/lib/returns/client";
 import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import CustomerGcashRefundDetails from "./GcashRefundDetails";
@@ -339,7 +339,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           <div className={styles.eventGlanceActions}>
             <Link href={`/profile/events/${encodeURIComponent(reg.id)}`} className={styles.eventInfoLink}>View Event Info <span aria-hidden="true">→</span></Link>
             <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View Ticket</button>
-            {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
+            {canCancelEventRegistration(reg)?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
             {(reg.status==="cancelled"||cancelledIds.has(reg.id))&&reg.payment_method==="gcash"&&Number(reg.amount_paid)>0&&(reg.payment_status==="paid"||reg.payment_status==="refunded")?
               <CustomerGcashRefundDetails type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
           </div>
