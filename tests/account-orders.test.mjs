@@ -114,3 +114,12 @@ test('Return request cancellation is restricted to Pending within the original 7
   assert.equal(canCancelCustomerReturnRequest(status,true),false);
  }
 });
+
+test('A paid event ticket remains Paid only until check-in is recorded',()=>{
+ const isAwaiting=unit.exports.isPaidEventTicketAwaitingCheckIn;
+ assert.equal(isAwaiting({status:'registered',payment_status:'paid',attendance_status:'not_checked_in'}),true);
+ assert.equal(isAwaiting({status:'registered',payment_status:'paid',attendance_status:null}),true);
+ assert.equal(isAwaiting({status:'registered',payment_status:'paid',attendance_status:'completed'}),false);
+ assert.equal(isAwaiting({status:'registered',payment_status:'pending',attendance_status:'not_checked_in'}),false);
+ assert.equal(isAwaiting({status:'cancelled',payment_status:'paid',attendance_status:'not_checked_in'}),false);
+});
