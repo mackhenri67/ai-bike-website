@@ -100,6 +100,13 @@ export function isOrderWithinReturnWindow(
 }
 
 
+/** Completed event attendance is final and cannot be cancelled by customers or staff. */
+export function canCancelEventRegistration(
+  registration: Pick<EventRegistrationRow, "status" | "attendance_status">,
+): boolean {
+  return registration.status === "registered" && registration.attendance_status !== "completed";
+}
+
 /** A paid event ticket remains in Paid until admin QR or manual check-in is recorded. */
 export function isPaidEventTicketAwaitingCheckIn(
   registration: Pick<EventRegistrationRow, "status" | "payment_status" | "attendance_status">,
