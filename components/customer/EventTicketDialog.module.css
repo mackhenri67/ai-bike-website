@@ -38,7 +38,14 @@
   box-shadow:none;
 }
 .dialog::backdrop{background:#0008}
-.dialogContent{position:relative;padding:0;overflow:visible}
+.dialogContent{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:0;
+  overflow:visible;
+}
 .close{
   position:absolute;
   top:-38px;
@@ -58,35 +65,36 @@
   cursor:pointer;
 }
 .printButton{
-  position:absolute;
-  top:-38px;
-  left:0;
+  position:static;
+  order:2;
+  align-self:flex-end;
   display:inline-flex;
-  min-height:32px;
+  min-height:34px;
   align-items:center;
   justify-content:center;
   gap:7px;
-  padding:6px 11px;
-  border:1px solid #d9c15b;
+  padding:7px 12px;
+  border:1px solid #222;
   border-radius:6px;
-  background:#f5df7e;
-  color:#403711;
+  background:#fff;
+  color:#111;
   font:inherit;
   font-size:12px;
   font-weight:750;
   cursor:pointer;
 }
-.printButton:hover{background:#f0d15b}
+.printButton:hover{background:#f2f2f2}
 .printButton svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .ticketSurface{
-  max-height:calc(100svh - 110px);
+  order:1;
+  max-height:calc(100svh - 150px);
   overflow-y:auto;
   border-radius:16px;
 }
 .ticketSurface :global(.ticket){max-width:612px;margin:0 auto}
 @media(max-width:600px){
   .dialog{width:calc(100% - 18px);max-height:calc(100svh - 48px);padding-top:42px}
-  .ticketSurface{max-height:calc(100svh - 100px)}
+  .ticketSurface{max-height:calc(100svh - 140px)}
 }
 @media print{
   @page{size:auto;margin:12mm}
