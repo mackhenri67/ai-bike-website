@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireCustomer } from "@/lib/auth/guards";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCustomerByAuthUserId } from "@/lib/data/customer/customers";
+import { isReturnRequestBlockingRating } from "@/lib/account-orders";
 
 export type ReviewActionResult = { error: string | null; success: boolean };
 
@@ -46,17 +47,15 @@ export async function submitBuildReview(formData: FormData): Promise<ReviewActio
   if (order.status !== "completed")
     return { error: "You can review a custom build after the order is marked completed.", success: false };
 
-  const { data: activeReturn, error: activeReturnError } = await admin
+  const { data: returnRequests, error: activeReturnError } = await admin
     .from("return_requests")
-    .select("id")
+    .select("status")
     .eq("order_id", orderId)
-    .eq("customer_id", customer.id)
-    .limit(1)
-    .maybeSingle();
+    .eq("customer_id", customer.id);
   if (activeReturnError)
     return { error: "We could not verify the order's return/refund status. Please try again.", success: false };
-  if (activeReturn)
-    return { error: "Build ratings are unavailable while this order remains in Returns / refunds history.", success: false };
+  if ((returnRequests ?? []).some((request) => isReturnRequestBlockingRating(request.status)))
+    return { error: "Build ratings are unavailable while this order has an active return/refund request.", success: false };
 
   const { data: existing, error: existingError } = await admin
     .from("customer_build_reviews")
