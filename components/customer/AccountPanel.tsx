@@ -199,9 +199,9 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         : order.status==="cancelled"?styles.cancelled
           : order.status==="shipping"?styles.shipping:styles.waiting;
       const items=order.order_items??[];
-      const hasActiveReturnRequest=returnRatingBlockedOrderIds.includes(order.id);
-      const canRateProducts=canReviewOrderProducts({...order,hasReturnRequest:hasActiveReturnRequest}) && !returnsLoading && !returnsError;
-      const canRateBuild=!hasActiveReturnRequest && !returnsLoading && !returnsError;
+      const hasReturnRequestRecord=returnRatingBlockedOrderIds.includes(order.id);
+      const canRateProducts=canReviewOrderProducts({...order,hasReturnRequest:hasReturnRequestRecord}) && !returnsLoading && !returnsError;
+      const canRateBuild=!hasReturnRequestRecord && !returnsLoading && !returnsError;
       return <li
         key={order.id}
         className={`${styles.row} ${styles.orderRow}`}
