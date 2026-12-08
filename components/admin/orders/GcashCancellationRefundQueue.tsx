@@ -27,14 +27,16 @@ export default function GcashCancellationRefundQueue({
     .filter((order) => order.status === "cancelled" && order.gcash_refund_pending)
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
 
+  if (!pending.length) return null;
+
   return (
     <section className={styles.card}>
       <div className={styles.toolbar}>
         <div>
-          <h2>GCash cancellation refunds</h2>
+          <h2>GCash refunds awaiting settlement</h2>
           <p>
-            These orders are waiting for LNR to send the refund and upload its
-            transfer receipt. An order returns to Cancelled after settlement is recorded.
+            These cancelled orders are waiting for LNR to send the GCash refund
+            and upload its transfer receipt. They return to Cancelled after settlement.
           </p>
         </div>
       </div>
