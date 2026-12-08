@@ -8,6 +8,7 @@ import { canViewEventAnnouncements } from "@/lib/account-orders";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import EventTicketCard from "@/components/customer/EventTicketCard";
+import CustomerGcashRefundDetails from "@/components/customer/GcashRefundDetails";
 import styles from "../event-details-layout.module.css";
 
 export const dynamic = "force-dynamic";
@@ -267,6 +268,14 @@ export default async function CustomerEventDetailsPage({
                     <strong>Payment review note</strong>
                     <p>{registration.rejection_reason}</p>
                   </div>
+                ) : null}
+
+                {registration.status === "cancelled" && registration.payment_method === "gcash" && Number(registration.amount_paid) > 0 && (registration.payment_status === "paid" || registration.payment_status === "refunded") ? (
+                  <CustomerGcashRefundDetails
+                    type="event"
+                    resourceId={registration.id}
+                    reference={registration.registration_code}
+                  />
                 ) : null}
 
                 {registration.status === "registered" && registration.payment_status !== "paid" ? (

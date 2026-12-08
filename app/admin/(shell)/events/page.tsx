@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdminOrStaff } from "@/lib/auth/guards";
-import { isStaff } from "@/lib/auth/roles";
+import { isAdmin, isStaff } from "@/lib/auth/roles";
 import { listAdminEvents, listAllRegistrations } from "@/lib/data/admin/events";
 import EventsWorkspace from "@/components/admin/events/EventsWorkspace";
 
@@ -21,6 +21,7 @@ export default async function AdminEventsPage() {
       eventError={events.error}
       signupError={signups.error}
       canManageEvents={canManageEvents}
+      canManageRefunds={isAdmin(user)}
     />
   );
 }

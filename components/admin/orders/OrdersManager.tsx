@@ -1,6 +1,7 @@
 "use client";
 import {orderDay,orderDateLabel,orderSaleLabel,type OrderManagementTab} from "@/lib/order-management";
 import RecordPreviewButton from "@/components/admin/RecordPreviewButton";
+import GcashRefundManager from "@/components/admin/GcashRefundManager";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { GcashPaymentRow, OrderRow, OrderStatus } from "@/lib/data/types";
@@ -117,12 +118,14 @@ type OrdersManagerProps = {
   initialOrders: OrderRow[];
   error?: string | null;
   activeTab?: Exclude<OrderManagementTab,"returns">;
+  canManageRefunds?: boolean;
 };
 
 export default function OrdersManager({
   initialOrders,
   error: initialError,
   activeTab="all",
+  canManageRefunds=false,
 }: OrdersManagerProps) {
   const [orders, setOrders] = useState<DisplayOrder[]>(
     () => initialOrders.map(toDisplayOrder),
@@ -429,6 +432,9 @@ export default function OrdersManager({
                             View Payment
                           </button>
                         )}
+                        {canManageRefunds && order.status === "cancelled" && order.paymentMethod === "GCash" && Number(order.total) > 0 && ["paid", "refunded"].includes(order.paymentStatus) ? (
+                          <GcashRefundManager type="order" resourceId={order.dbId} reference={order.id}/>
+                        ) : null}
                       </div>
                       {order.status === "pending" && (
                         <div className={styles.actionStatusRow}>

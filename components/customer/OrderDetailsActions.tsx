@@ -5,6 +5,7 @@ import type { OrderRow } from "@/lib/data/types";
 import { cancelAccountItem } from "@/app/profile/account-actions";
 import { canCancelCustomerOrder } from "@/lib/account-orders";
 import { ReturnItemDialog } from "@/components/customer/returns/ReturnOrderItem";
+import CustomerGcashRefundDetails from "./GcashRefundDetails";
 import styles from "./OrderDetailsActions.module.css";
 type OrderItem = NonNullable<OrderRow["order_items"]>[number];
 export default function OrderDetailsActions({ order }: { order: OrderRow }) {
@@ -13,6 +14,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
  const [cancelPending,setCancelPending]=useState(false);
  const [cancelError,setCancelError]=useState<string|null>(null);
  const [cancelled,setCancelled]=useState(false);
+ const [refundOpen,setRefundOpen]=useState(false);
  const [chooseItem,setChooseItem]=useState(false);
  const [returnItem,setReturnItem]=useState<OrderItem|null>(null);
  const items=order.order_items??[];
@@ -29,7 +31,9 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
   try{
    const result=await cancelAccountItem("order",order.id);
    if(result.error){setCancelError(result.error);return;}
-   setConfirmCancel(false);setCancelled(true);router.refresh();
+   setConfirmCancel(false);setCancelled(true);
+   if(order.payment_method==="gcash"&&Number(order.total)>0&&order.payment_status==="paid")setRefundOpen(true);
+   router.refresh();
   }catch{setCancelError("The order could not be cancelled. Please try again.");}
   finally{setCancelPending(false);}
  }
@@ -38,12 +42,14 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    {canReturn?<button type="button" className={styles.returnButton} onClick={openReturn}>Return / Refund</button>:null}
    {canCancel?<button type="button" className={styles.cancelButton} onClick={()=>{setCancelError(null);setConfirmCancel(true);}}>Cancel Order</button>:null}
    {cancelled?<span className={styles.success} role="status">Order cancelled</span>:null}
+   {(order.status==="cancelled"||cancelled)&&order.payment_method==="gcash"&&Number(order.total)>0&&(order.payment_status==="paid"||order.payment_status==="refunded")?
+    <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} onDismiss={()=>setRefundOpen(false)}/> : null}
   </div>
   {confirmCancel?<div className={styles.overlay} role="presentation">
    <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="cancel-order-title">
     <h2 id="cancel-order-title">Cancel this order?</h2>
     <p>Are you sure you want to cancel order <strong>{order.order_number}</strong>? The order will be cancelled and its reserved stock will be restored.</p>
-    {order.payment_status==="paid"?<p className={styles.paymentNote}>This cancellation does not automatically issue a refund. Contact LNR Cycle Center to arrange any applicable refund.</p>:null}
+    {order.payment_status==="paid"?<p className={styles.paymentNote}>{order.payment_method==="gcash"?"After cancellation, submit the GCash account details where you want any applicable refund sent. The refund is not complete until the shop uploads the transfer receipt.":"This cancellation does not automatically issue a refund. Contact LNR Cycle Center to arrange any applicable refund."}</p>:null}
     {cancelError?<p className={styles.error} role="alert">{cancelError}</p>:null}
     <div className={styles.dialogActions}>
      <button type="button" className={styles.keepButton} onClick={()=>setConfirmCancel(false)} disabled={cancelPending}>Keep Order</button>

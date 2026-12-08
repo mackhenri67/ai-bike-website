@@ -13,6 +13,7 @@ import { ReturnItemDialog } from "./returns/ReturnOrderItem";
 import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
 import { returnFetch } from "@/lib/returns/client";
 import { PRODUCT_PLACEHOLDER_SRC } from "./data";
+import CustomerGcashRefundDetails from "./GcashRefundDetails";
 import styles from "./AccountPanel.module.css";
 const money=(v:number)=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(v);
 const date=(v:string)=>new Date(v).toLocaleString("en-PH",{timeZone:"Asia/Manila",dateStyle:"medium",timeStyle:"short"});
@@ -59,6 +60,7 @@ function OrderItemPreview({
 }
 export default function AccountPanel({ kind, orders=[], registrations=[], eventAnnouncements=[], initialTicketCode }: { kind:"orders"|"events";orders?:OrderRow[];registrations?:EventRegistrationRow[];eventAnnouncements?:EventAnnouncementRow[]; initialTicketCode?:string }) {
   const router=useRouter();const [ticket,setTicket]=useState<EventRegistrationRow|null>(() => registrations.find((reg) => reg.registration_code === initialTicketCode) ?? null);const [cancel,setCancel]=useState<{id:string;name:string}|null>(null);const [pending,setPending]=useState(false);const [error,setError]=useState<string|null>(null);
+  const [refundFollowUp,setRefundFollowUp]=useState<{type:"order"|"event";id:string;reference:string}|null>(null);
   const [filter,setFilter]=useState<AccountOrderFilter>("all");
   const [query,setQuery]=useState("");
   const [eventFilter,setEventFilter]=useState<AccountEventFilter>("all");
@@ -140,7 +142,29 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     });
   }
 
-  async function confirmCancellation(){if(!cancel||pending)return;setPending(true);setError(null);try{const result=await cancelAccountItem(kind==='orders'?'order':'event',cancel.id);if(result.error)setError(result.error);else{setCancelledIds(old=>new Set([...old,cancel.id]));setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');setCancel(null);router.refresh();}}catch{setError('Cancellation could not be completed. Please try again.');}finally{setPending(false);}}
+  async function confirmCancellation(){
+    if(!cancel||pending)return;
+    setPending(true);setError(null);
+    try{
+      const result=await cancelAccountItem(kind==='orders'?'order':'event',cancel.id);
+      if(result.error){setError(result.error);return;}
+      setCancelledIds(old=>new Set([...old,cancel.id]));
+      setNotice(kind==='orders'?'Order cancelled successfully.':'Registration cancelled successfully.');
+      if(kind==='orders'){
+        const order=orders.find(item=>item.id===cancel.id);
+        if(order?.payment_method==='gcash'&&Number(order.total)>0&&order.payment_status==='paid'){
+          setRefundFollowUp({type:"order",id:order.id,reference:order.order_number});
+        }
+      }else{
+        const registration=registrations.find(item=>item.id===cancel.id);
+        if(registration?.payment_method==='gcash'&&Number(registration.amount_paid)>0&&registration.payment_status==='paid'){
+          setRefundFollowUp({type:"event",id:registration.id,reference:registration.registration_code});
+        }
+      }
+      setCancel(null);router.refresh();
+    }catch{setError('Cancellation could not be completed. Please try again.');}
+    finally{setPending(false);}
+  }
   return <><section className={`${styles.card} ${kind==='orders'?styles.orderHistoryPanel:""}`}><h2 className={styles.cardTitle}>{kind==='orders'?'Order history':'At a Glance'}</h2>
     {notice?<p className={styles.notice} role="status">{notice}</p>:null}
     {kind==='orders'?<div className={styles.toolbar}><div className={styles.filters} role="group" aria-label="Filter orders">{ACCOUNT_ORDER_FILTERS.map(([key,label])=><button type="button" key={key} aria-pressed={filter===key} className={filter===key?styles.selectedFilter:styles.filter} onClick={()=>setFilter(key)}>{label}<span>{filterAccountOrders(effectiveOrders,key,returnOrderIds).length}</span></button>)}</div><label className={styles.search}>Search orders<input aria-label="Search orders" placeholder="Order number or product" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>:null}
@@ -262,6 +286,8 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             </div>
             <div className={styles.amountActions}>
               <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
+              {(order.status==="cancelled"||cancelledIds.has(order.id))&&order.payment_method==="gcash"&&Number(order.total)>0&&(order.payment_status==="paid"||order.payment_status==="refunded")?
+                <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number}/> : null}
             </div>
           </div>
         </div>
@@ -296,6 +322,8 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             <Link href={`/profile/events/${encodeURIComponent(reg.id)}`} className={styles.eventInfoLink}>View Event Info <span aria-hidden="true">→</span></Link>
             <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View Ticket</button>
             {reg.status!=='cancelled'?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
+            {(reg.status==="cancelled"||cancelledIds.has(reg.id))&&reg.payment_method==="gcash"&&Number(reg.amount_paid)>0&&(reg.payment_status==="paid"||reg.payment_status==="refunded")?
+              <CustomerGcashRefundDetails type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
           </div>
         </aside>
         {canViewAnnouncements ? <section className={styles.eventAnnouncements} aria-label={`Recent announcements for ${reg.event?.title??'this event'}`}>
@@ -311,6 +339,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   {returnOrder?<Modal title="Choose an item to return" onClose={()=>setReturnOrder(null)}><h2 className={styles.confirmTitle}>Choose an item</h2><p className={styles.confirmText}>Select the product to request a return/refund or check its review status.</p><div className={styles.returnPicker}>{returnOrder.order_items?.map(item=><button type="button" key={item.id} onClick={()=>{setReturnItem({order:returnOrder,item});setReturnOrder(null);}}>{item.product_name}<span>Quantity: {item.quantity}</span></button>)}</div></Modal>:null}
   {returnItem?<ReturnItemDialog key={returnItem.item.id} order={returnItem.order} item={returnItem.item} onClose={()=>setReturnItem(null)}/>:null}
   {ticket?<Modal title="Event entry pass" ticketStyle onClose={()=>setTicket(null)}><div className={styles.ticketSurface}><EventTicketCard registration={ticket}/></div></Modal>:null}
-  {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. If you already paid, contact the shop to arrange any applicable refund.</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
+  {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. Paid GCash cancellations will open a form for your refund account details; submitting them does not mean the refund has already been sent.</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
+  {refundFollowUp?<CustomerGcashRefundDetails key={refundFollowUp.type+refundFollowUp.id} type={refundFollowUp.type} resourceId={refundFollowUp.id} reference={refundFollowUp.reference} autoOpen onDismiss={()=>setRefundFollowUp(null)}/>:null}
   </>;
 }

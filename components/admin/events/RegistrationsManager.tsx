@@ -1,5 +1,6 @@
 "use client";
 import RecordPreviewButton from "@/components/admin/RecordPreviewButton";
+import GcashRefundManager from "@/components/admin/GcashRefundManager";
 import { useMemo, useState } from "react";
 import { reviewRegistrationAction, updateRegistrationStatusAction } from "@/app/admin/(shell)/registrations/actions";
 import type { EventRegistrationRow, RegistrationPaymentStatus, RegistrationStatus } from "@/lib/data/types";
@@ -17,9 +18,9 @@ const PAYMENT_LABELS: Record<RegistrationPaymentStatus, string> = {
 };
 const formatPeso = (value: number) => `₱${value.toLocaleString("en-US")}`;
 const formatDate = (value: string) => new Date(value).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-type RegistrationsManagerProps = { initialRegistrations: EventRegistrationRow[]; error?: string | null };
+type RegistrationsManagerProps = { initialRegistrations: EventRegistrationRow[]; error?: string | null; canManageRefunds?: boolean };
 
-export default function RegistrationsManager({ initialRegistrations, error: initialError }: RegistrationsManagerProps) {
+export default function RegistrationsManager({ initialRegistrations, error: initialError, canManageRefunds=false }: RegistrationsManagerProps) {
   const [registrations, setRegistrations] = useState<EventRegistrationRow[]>(initialRegistrations);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<TabId>("all");
@@ -77,6 +78,8 @@ export default function RegistrationsManager({ initialRegistrations, error: init
         <td><div className={styles.actionsCell}><RecordPreviewButton kind="signup" record={reg} />
           <button type="button" className={styles.viewButton} onClick={() => openReview(reg)}>{reg.payment_status === "paid" ? "View" : "Review Payment"}</button>
           {reg.status === "registered" && reg.attendance_status !== "completed" ? <button type="button" className={styles.cancelButton} onClick={() => void handleStatus(reg, "cancelled")}>Cancel</button> : null}
+          {canManageRefunds && reg.status === "cancelled" && reg.payment_method === "gcash" && Number(reg.amount_paid) > 0 && ["paid", "refunded"].includes(reg.payment_status) ?
+            <GcashRefundManager type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
         </div></td>
       </tr>)}</tbody></table></div>}
     {reviewing ? <div className={styles.overlay} role="dialog" aria-modal="true"><div className={styles.modal}>

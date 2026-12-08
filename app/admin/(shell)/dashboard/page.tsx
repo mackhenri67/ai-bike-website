@@ -318,12 +318,27 @@ export default async function AdminDashboardPage() {
     year: "numeric",
   });
 
+  const adminClient = getAdminClient();
+  const [returnRequestsResult, cancelledOrderRefunds, cancelledSignupRefunds] = adminClient
+    ? await Promise.all([
+        adminClient.from("return_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "received"]),
+        adminClient.from("orders").select("id", { count: "exact", head: true }).eq("status", "cancelled").eq("payment_method", "gcash").eq("payment_status", "paid"),
+        adminClient.from("event_registrations").select("id", { count: "exact", head: true }).eq("status", "cancelled").eq("payment_method", "gcash").eq("payment_status", "paid"),
+      ])
+    : [null, null, null];
+  const refundCounts = [returnRequestsResult, cancelledOrderRefunds, cancelledSignupRefunds].filter((result) => result && !result.error);
+  const refundsCount = refundCounts.length
+    ? String(refundCounts.reduce((sum, result) => sum + (result?.count ?? 0), 0))
+    : "—";
+
   const statsCards = stats
     ? [
         {
-          label: "Processing Orders",
-          value: String(stats.processingOrders),
-          icon: "processing" as const,
+          label: "New Sign Ups",
+          value: String(stats.pendingSignups),
+          icon: "events" as const,
+          href: "/admin/events?tab=signups",
+          foot: "Event registrations awaiting review",
         },
         {
           label: "Stock Alerts",
@@ -331,11 +346,22 @@ export default async function AdminDashboardPage() {
             ? "—"
             : String(businessInsights.inventory.warningStock + businessInsights.inventory.lowStock + businessInsights.inventory.outOfStock),
           icon: "inventory" as const,
+          href: "/admin/products",
+          foot: "Warning, low, or unavailable products",
         },
         {
           label: "Today's Sales",
           value: formatPeso(stats.todaySales),
           icon: "sales" as const,
+          href: null,
+          foot: "Recorded sales today",
+        },
+        {
+          label: "Returns / Refunds",
+          value: refundsCount,
+          icon: "processing" as const,
+          href: "/admin/orders?tab=returns",
+          foot: "Requests requiring attention",
         },
       ]
     : [];
@@ -389,22 +415,12 @@ export default async function AdminDashboardPage() {
                       </span>
                     </div>
                     <p className={styles.cardValue}>{stat.value}</p>
-                    <span className={styles.cardFoot}>
-                      {stat.icon === "processing"
-                        ? "Orders being prepared"
-                        : stat.icon === "inventory"
-                          ? "Warning, low, or unavailable products"
-                          : "Recorded sales today"}
-                    </span>
+                    <span className={styles.cardFoot}>{stat.foot}</span>
                   </>
                 );
-                if (stat.icon === "processing") {
-                  return <Link key={stat.label} href="/admin/orders?tab=shipping" className={cardClass} aria-label="View shipping orders">{content}</Link>;
-                }
-                if (stat.icon === "inventory") {
-                  return <Link key={stat.label} href="/admin/products" className={cardClass} aria-label="View all products">{content}</Link>;
-                }
-                return <article key={stat.label} className={cardClass}>{content}</article>;
+                return stat.href
+                  ? <Link key={stat.label} href={stat.href} className={cardClass}>{content}</Link>
+                  : <article key={stat.label} className={cardClass}>{content}</article>;
               })}
             </>
           ) : (
