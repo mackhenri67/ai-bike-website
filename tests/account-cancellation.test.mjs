@@ -82,6 +82,7 @@ before(async () => {
     "0014_customer_account_cancellation.sql",
     "0052_gcash_cancellation_refunds.sql",
     "0053_customer_gcash_refund_submission.sql",
+    "0054_pending_gcash_refund_submission.sql",
   ]) {
     try {
       await db.exec(

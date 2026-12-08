@@ -19,10 +19,11 @@ const money=(v:number)=>new Intl.NumberFormat("en-PH",{style:"currency",currency
 function hasGcashRefundWorkflow(order:OrderRow):boolean {
   const orderStatus=String(order.payment_status??"").trim().toLowerCase();
   const proofStatus=String(order.payment_receipt?.status??"").trim().toLowerCase();
-  const refundableStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
+  const refundableOrderStatuses=new Set(["pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
+  const submittedProofStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
   return order.payment_method==="gcash" && Number(order.total)>0 &&
-    (order.gcash_refund_pending===true || refundableStatuses.has(orderStatus) ||
-      refundableStatuses.has(proofStatus));
+    (order.gcash_refund_pending===true || refundableOrderStatuses.has(orderStatus) ||
+      submittedProofStatuses.has(proofStatus));
 }
 const date=(v:string)=>new Date(v).toLocaleString("en-PH",{timeZone:"Asia/Manila",dateStyle:"medium",timeStyle:"short"});
 const ORDER_STAGE_LABELS:Record<string,string>={order_placed:"Order placed",to_pack:"Approved · To pack",packing:"Packing",ready_for_dispatch:"Ready for dispatch",out_for_delivery:"Out for delivery",parts_preparation:"Parts preparation",assembly:"Bike assembly",quality_check:"Quality check",ready_for_pickup:"Ready for pickup",picked_up:"Picked up",delivered:"Delivered",refund_pending:"Refund pending",cancelled:"Cancelled"};
