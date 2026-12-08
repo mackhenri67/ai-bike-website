@@ -55,9 +55,9 @@ export function getGcashCancellationEligibility(input: {
  return "unverified";
 }
 
-/** A request blocks ratings until it is rejected by the shop or cancelled by the customer. */
+/** Any order that remains in Returns / refunds history is not eligible for ratings. */
 export function isReturnRequestBlockingRating(status: string): boolean {
- return ["pending", "approved", "return_selected", "received", "refunded"].includes(status);
+ return status.trim().length > 0;
 }
 
 /** Customers may cancel only a pending request while the original 72-hour return window is open. */
