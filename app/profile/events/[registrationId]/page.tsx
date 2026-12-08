@@ -115,11 +115,24 @@ export default async function CustomerEventDetailsPage({
     maximumFractionDigits: 2,
   });
   const headingStatus = isEventCancelled ? "Event cancelled" : status;
+  const isPaymentRejected = registration.payment_status === "rejected" || registration.payment_status === "failed";
+  const isRefunded = registration.payment_status === "refunded";
   const statusStyle = isCancelled || isEventCancelled
     ? styles.cancelledPill
-    : isPaid
-      ? styles.confirmedPill
-      : styles.pendingPill;
+    : isPaymentRejected
+      ? styles.rejectedPill
+      : isRefunded
+        ? styles.refundedPill
+        : isPaid
+          ? styles.confirmedPill
+          : styles.pendingPill;
+  const paymentStatusStyle = isPaymentRejected
+    ? styles.paymentProblem
+    : isRefunded
+      ? styles.paymentRefunded
+      : isPaid && !isCancelled
+        ? styles.paymentPaid
+        : styles.paymentPending;
 
   return (
     <>
@@ -132,7 +145,7 @@ export default async function CustomerEventDetailsPage({
 
           <header className={styles.pageHeading}>
             <div className={styles.headingCopy}>
-              <p className={styles.eyebrow}>YOUR ACCOUNT</p>
+              <p className={styles.eyebrow}>YOUR REGISTRATION</p>
               <h1>Event Details</h1>
               <p className={styles.headingMeta}>
                 Registration code <strong>{registration.registration_code}</strong>
@@ -216,10 +229,21 @@ export default async function CustomerEventDetailsPage({
                   </article>
                 ))}
               </div>
+            ) : !canShowAnnouncements ? (
+              <div className={styles.emptyAnnouncementState}>
+                <span className={styles.announcementIcon} aria-hidden="true">i</span>
+                <div>
+                  <strong>Announcements appear after confirmation</strong>
+                  <p>Once your registration payment is confirmed, event updates will show here.</p>
+                </div>
+              </div>
             ) : (
               <div className={styles.emptyAnnouncementState}>
-                <span aria-hidden="true">✓</span>
-                <p>You're all caught up!</p>
+                <span className={styles.announcementIcon} aria-hidden="true">✓</span>
+                <div>
+                  <strong>You're all caught up</strong>
+                  <p>There are no new announcements for this event.</p>
+                </div>
               </div>
             )}
           </section>
@@ -233,7 +257,7 @@ export default async function CustomerEventDetailsPage({
                   <p className={styles.sectionDescription}>Review the details submitted with your registration.</p>
                 </div>
                 <span className={[styles.statusPill, statusStyle].join(" ")}>
-                  {isCancelled ? "Cancelled" : isPaid ? "Confirmed" : "Pending"}
+                  {headingStatus}
                 </span>
               </div>
 
@@ -266,10 +290,10 @@ export default async function CustomerEventDetailsPage({
             </section>
 
             <aside className={styles.sideColumn}>
-              <section className={styles.nextStepPanel}>
+              <section className={styles.nextStepPanel} aria-labelledby="entry-pass-title">
                 <p className={styles.eyebrow}>ON EVENT DAY</p>
-                <h2>Keep your entry pass ready</h2>
-                <p>Your e-ticket contains your registration code and participant details. Present it at the event booth when asked.</p>
+                <h2 id="entry-pass-title">Your event entry pass</h2>
+                <p>Have your ticket ready at check-in. The QR code lets event staff verify your registration quickly.</p>
                 <EventTicketDialog registration={registration} />
               </section>
 
@@ -281,7 +305,7 @@ export default async function CustomerEventDetailsPage({
 
                 <div className={styles.paymentStatusRow}>
                   <span>Payment status</span>
-                  <strong className={isPaid && !isCancelled ? styles.paymentPaid : styles.paymentPending}>
+                  <strong className={paymentStatusStyle}>
                     {paymentStatusLabel(registration.payment_status)}
                   </strong>
                 </div>
