@@ -48,23 +48,12 @@ async function loadStaffAccounts(): Promise<{
       email: user.email ?? "No email",
       createdAt: user.created_at,
       active: user.app_metadata?.staff_disabled !== true,
-      availabilityStatus: "not_set" as const,
       recentActivity: [],
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   if (accounts.length === 0) {
     return { accounts, loadError: null, activityLoadError: null };
-  }
-
-  const { data: presence } = await admin
-    .from("admin_staff_presence")
-    .select("staff_id,status")
-    .in("staff_id", accounts.map((account) => account.id));
-  const presenceByStaff = new Map((presence ?? []).map((item) => [item.staff_id, item.status]));
-  for (const account of accounts) {
-    const value = presenceByStaff.get(account.id);
-    account.availabilityStatus = value === "available" || value === "busy" || value === "away" ? value : "not_set";
   }
 
   const { data: activity, error: activityError } = await admin

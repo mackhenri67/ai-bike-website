@@ -33,7 +33,6 @@ const ACTION_LABELS: Record<string, string> = {
   return_reviewed: "Return reviewed",
   return_completion_recorded: "Return completion recorded",
   build_review_removed: "Build review removed",
-  internal_note_added: "Internal note added",
 };
 
 function formatDate(value: string) {
@@ -88,7 +87,7 @@ export default function StaffActivityManager({
       const key = entry.actor_id ?? entry.actor_email ?? entry.actor_name;
       const current = rows.get(key) ?? { name: entry.actor_name, orders: 0, payments: 0, messages: 0, events: 0, returns: 0, total: 0 };
       current.total += 1;
-      if (["order_status_changed", "order_fulfillment_stage_changed", "internal_note_added"].includes(entry.action)) current.orders += 1;
+      if (["order_status_changed", "order_fulfillment_stage_changed"].includes(entry.action)) current.orders += 1;
       if (["gcash_payment_approved", "gcash_payment_rejected", "registration_payment_approved", "registration_payment_rejected"].includes(entry.action)) current.payments += 1;
       if (entry.action === "message_sent") current.messages += 1;
       if (["registration_status_changed", "event_status_changed", "event_announcement_published", "event_ticket_checked_in"].includes(entry.action)) current.events += 1;
