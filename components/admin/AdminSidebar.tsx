@@ -31,7 +31,6 @@ const NAV_ITEMS = [
   { href: "/admin/events", label: "Events", icon: CalendarIcon },
   { href: "/admin/products", label: "Products", icon: CubeIcon },
   { href: "/admin/customers", label: "Accounts", icon: UsersIcon },
-  { href: "/admin/staff-accounts", label: "Staff Accounts", icon: UsersIcon },
   { href: "/admin/messages", label: "Messages", icon: ChatIcon },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
@@ -100,19 +99,41 @@ export default function AdminSidebar({ user }: { user: User | null }) {
         {/* Primary navigation */}
         <nav className={styles.nav} aria-label="Admin navigation">
           <p className={styles.navLabel}>Workspace</p>
-          {visibleItems.map((item) => (
-            <AdminNavItem
-              key={item.href}
-              href={item.href}
-              label={item.label}
-              icon={item.icon}
-              active={isActive(item.href)}
-              onClick={close}
-              badge={
-                item.href === "/admin/orders" ? unreadCount || undefined : item.href === "/admin/messages" ? messageCount || undefined : undefined
-              }
-            />
-          ))}
+          {visibleItems.map((item) =>
+            item.href === "/admin/customers" ? (
+              <div className={styles.navGroup} key={item.href}>
+                <AdminNavItem
+                  href={item.href}
+                  label={item.label}
+                  icon={item.icon}
+                  active={isActive(item.href)}
+                  onClick={close}
+                />
+                <div className={styles.subNav} aria-label="Accounts sections">
+                  <Link
+                    href="/admin/staff-accounts"
+                    className={`${styles.subNavItem} ${isActive("/admin/staff-accounts") ? styles.subNavItemActive : ""}`}
+                    aria-current={isActive("/admin/staff-accounts") ? "page" : undefined}
+                    onClick={close}
+                  >
+                    Staff Accounts
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <AdminNavItem
+                key={item.href}
+                href={item.href}
+                label={item.label}
+                icon={item.icon}
+                active={isActive(item.href)}
+                onClick={close}
+                badge={
+                  item.href === "/admin/orders" ? unreadCount || undefined : item.href === "/admin/messages" ? messageCount || undefined : undefined
+                }
+              />
+            ),
+          )}
         </nav>
 
         <hr className={`${styles.divider} ${styles.dividerInset}`} />

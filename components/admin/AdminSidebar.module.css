@@ -74,6 +74,55 @@
   margin: 0 0 12px;
 }
 
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.subNav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: relative;
+  margin: 0 0 3px;
+  padding-left: 42px;
+}
+
+.subNav::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 2px;
+  bottom: 8px;
+  width: 1px;
+  background: #343b35;
+}
+
+.subNavItem {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: #929c92;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.subNavItem:hover {
+  background: #252d27;
+  color: #ffffff;
+}
+
+.subNavItemActive,
+.subNavItemActive:hover {
+  background: #edcd58;
+  color: #262a20;
+}
+
 .divider {
   height: 1px;
   border: 0;
