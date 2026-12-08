@@ -27,7 +27,7 @@ function MethodForm({
   defaultPickup,
 }: {
   request: ReturnRecord;
-  onSaved: () => Promise<void>;
+  onSaved: () => Promise<unknown>;
   busy: boolean;
   setBusy: (value: boolean) => void;
   defaultPickup: string;
