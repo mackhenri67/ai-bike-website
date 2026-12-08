@@ -88,13 +88,22 @@ export async function getProductReviewPageData(
   const orderIds = (reviewEligibleOrders ?? []).map((order) => order.id);
   let eligibleOrderId: string | null = null;
   if (orderIds.length) {
-    const { data: matchingItems } = await admin
-      .from("order_items")
+    const { data: returnRows, error: returnError } = await admin
+      .from("return_requests")
       .select("order_id")
-      .eq("product_id", productId)
-      .in("order_id", orderIds);
+      .eq("customer_id", customerId);
+    const ordersWithReturnRequests = new Set((returnRows ?? []).map((request) => request.order_id));
+    const { data: matchingItems } = returnError
+      ? { data: null }
+      : await admin
+          .from("order_items")
+          .select("order_id")
+          .eq("product_id", productId)
+          .in("order_id", orderIds.filter((id) => !ordersWithReturnRequests.has(id)));
     const matchingOrderIds = new Set((matchingItems ?? []).map((item) => item.order_id));
-    eligibleOrderId = (reviewEligibleOrders ?? []).find((order) => matchingOrderIds.has(order.id))?.id ?? null;
+    eligibleOrderId = returnError
+      ? null
+      : (reviewEligibleOrders ?? []).find((order) => matchingOrderIds.has(order.id))?.id ?? null;
   }
 
   return {
