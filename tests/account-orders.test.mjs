@@ -52,16 +52,18 @@ test('Customer order cancellation is available only while the order is still pla
  assert.equal(canCancel({status:'cancelled',fulfillment_stage:'cancelled'}),false);
 });
 
-test('Paid GCash is always routed to refund details, including case variants and verified aliases',()=>{
+test('Paid and submitted-but-unverified GCash proofs always require refund details',()=>{
  for(const [orderPaymentStatus,gcashPaymentStatus] of [
-  ["paid",null],["PAID",null],["pending","paid"],["pending","APPROVED"],["successful",null]
+  ["paid",null],["PAID",null],["pending","paid"],["pending","APPROVED"],
+  ["pending","pending"],["pending","PENDING"],["pending_verification",null],
+  ["successful",null],["pending","submitted"]
  ]){
   assert.equal(getGcashCancellationEligibility({paymentMethod:"GCash",orderPaymentStatus,gcashPaymentStatus,total:1200}),"refund_required");
  }
 });
-test('Only explicitly unpaid GCash can use ordinary cancellation; ambiguous states fail closed',()=>{
- assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"pending",gcashPaymentStatus:"pending",total:1200}),"unpaid");
+test('Only a GCash order with no submitted proof or an explicitly failed proof can use ordinary cancellation',()=>{
  assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"pending",gcashPaymentStatus:null,total:1200}),"unpaid");
+ assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"pending",gcashPaymentStatus:"rejected",total:1200}),"unpaid");
  assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"paid",gcashPaymentStatus:null,total:1200}),"refund_required");
  assert.equal(getGcashCancellationEligibility({paymentMethod:"gcash",orderPaymentStatus:"processing",gcashPaymentStatus:null,total:1200}),"unverified");
  assert.equal(getGcashCancellationEligibility({paymentMethod:"cod",orderPaymentStatus:"pending",gcashPaymentStatus:null,total:1200}),"not_gcash");

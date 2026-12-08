@@ -41,9 +41,16 @@ export function getGcashCancellationEligibility(input: {
  const orderStatus=String(input.orderPaymentStatus??"").trim().toLowerCase();
  const paymentStatus=String(input.gcashPaymentStatus??"").trim().toLowerCase();
  const paidStatuses=new Set(["paid","refunded","approved","verified","success","successful"]);
- if(paidStatuses.has(orderStatus)||paidStatuses.has(paymentStatus))return "refund_required";
- const unpaidStatuses=new Set(["","pending","failed","rejected","unpaid"]);
- if(unpaidStatuses.has(orderStatus)&&unpaidStatuses.has(paymentStatus))return "unpaid";
+ const submittedStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing"]);
+ // A row in gcash_payments with status=pending means the customer submitted
+ // payment proof. The shop may not have verified it yet, but cancellation
+ // must still collect the refund destination rather than silently discarding it.
+ if(paidStatuses.has(orderStatus)||paidStatuses.has(paymentStatus)||
+    submittedStatuses.has(orderStatus)||submittedStatuses.has(paymentStatus))return "refund_required";
+ const explicitlyUnpaidStatuses=new Set(["failed","rejected","unpaid"]);
+ const orderIsUnpaid=["","pending","failed","rejected","unpaid"].includes(orderStatus);
+ const paymentIsAbsent=input.gcashPaymentStatus==null;
+ if(orderIsUnpaid&&(paymentIsAbsent||explicitlyUnpaidStatuses.has(paymentStatus)))return "unpaid";
  return "unverified";
 }
 

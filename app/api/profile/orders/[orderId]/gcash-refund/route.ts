@@ -1,3 +1,4 @@
+import { getGcashCancellationEligibility } from "@/lib/account-orders";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -36,13 +37,17 @@ async function context(request: Request, rawId: string) {
     .select("id,order_number,customer_id,total,status,payment_method,payment_status")
     .eq("id", rawId).maybeSingle();
   if (orderError || !order || order.customer_id !== customer.id) throw new Error("Order not found.");
-  const { data: payment } = await admin.from("gcash_payments")
+  const { data: payment, error: paymentError } = await admin.from("gcash_payments")
     .select("status").eq("order_id", order.id).maybeSingle();
-  const paidStatuses = new Set(["paid","refunded","approved","verified","success","successful"]);
-  const hasVerifiedGcashPayment = paidStatuses.has(String(order.payment_status??"").trim().toLowerCase()) ||
-    paidStatuses.has(String(payment?.status??"").trim().toLowerCase());
-  if (!["pending", "cancelled"].includes(order.status) || String(order.payment_method??"").trim().toLowerCase() !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
-    throw new Error("GCash refund details are available only for an eligible paid GCash order awaiting cancellation or refund.");
+  if (paymentError) throw new Error("We could not verify the GCash payment. Please try again.");
+  const eligibility = getGcashCancellationEligibility({
+    paymentMethod: order.payment_method,
+    orderPaymentStatus: order.payment_status,
+    gcashPaymentStatus: payment?.status,
+    total: Number(order.total),
+  });
+  if (!["pending", "cancelled"].includes(order.status) || eligibility !== "refund_required") {
+    throw new Error("GCash refund details are available only when a GCash payment has been submitted or verified.");
   }
   return { admin, customer, order, user };
 }

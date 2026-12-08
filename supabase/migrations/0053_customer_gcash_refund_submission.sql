@@ -1,5 +1,6 @@
--- Finalize paid GCash customer cancellations only after refund destination details are submitted.
--- This RPC writes the refund destination and cancels/restores inventory in one transaction.
+-- Finalize GCash customer cancellations only after refund destination details are submitted.
+-- A customer-submitted payment proof may still be pending admin verification.
+-- Refund destination and cancellation/inventory restoration remain one transaction.
 
 begin;
 
@@ -18,6 +19,8 @@ as $$
 declare
   v_order public.orders%rowtype;
   v_affected integer;
+  v_payment_verified boolean;
+  v_payment_submitted boolean;
 begin
   if char_length(trim(coalesce(p_gcash_name, ''))) not between 2 and 120 then
     raise exception 'Enter the name registered to your GCash account.';
@@ -49,26 +52,39 @@ begin
     raise exception 'Orders can only be cancelled while still processing.';
   end if;
 
+  v_payment_verified :=
+    lower(trim(coalesce(v_order.payment_status, ''))) in ('paid','refunded','approved','verified','success','successful')
+    or exists (
+      select 1
+        from public.gcash_payments
+       where order_id = p_order
+         and lower(trim(coalesce(status, ''))) in ('paid','approved','verified','success','successful')
+    );
+
+  v_payment_submitted :=
+    lower(trim(coalesce(v_order.payment_status, ''))) in ('pending_verification','awaiting_verification','submitted','processing')
+    or exists (
+      select 1
+        from public.gcash_payments
+       where order_id = p_order
+         and lower(trim(coalesce(status, ''))) in ('pending','pending_verification','awaiting_verification','submitted','processing','paid','approved','verified','success','successful')
+    );
+
   if lower(trim(coalesce(v_order.payment_method, ''))) <> 'gcash'
      or coalesce(v_order.total, 0) <= 0
-     or not (
-       lower(trim(coalesce(v_order.payment_status, ''))) in ('paid','refunded','approved','verified','success','successful')
-       or exists (
-         select 1
-           from public.gcash_payments
-          where order_id = p_order
-            and lower(trim(coalesce(status, ''))) in ('paid','approved','verified','success','successful')
-       )
-     ) then
-    raise exception 'A completed GCash payment is required for this refund workflow.';
+     or not v_payment_submitted then
+    raise exception 'A submitted GCash payment is required for this refund workflow.';
   end if;
 
-  -- Trust the verified GCash payment row when the legacy orders.payment_status field is stale.
-  update public.orders
-     set payment_status = 'paid',
-         updated_at = now()
-   where id = p_order
-     and payment_status <> 'paid';
+  -- Preserve pending verification status. Only verified payment rows can promote
+  -- the legacy orders.payment_status field to paid.
+  if v_payment_verified then
+    update public.orders
+       set payment_status = 'paid',
+           updated_at = now()
+     where id = p_order
+       and lower(trim(coalesce(payment_status, ''))) not in ('paid','refunded');
+  end if;
 
   insert into public.order_gcash_refund_details (
     order_id,
