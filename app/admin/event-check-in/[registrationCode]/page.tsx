@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getAdminUser } from "@/lib/supabase/server";
-import { isAdmin } from "@/lib/auth/roles";
+import { isAdmin, isStaff } from "@/lib/auth/roles";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { HEADER_LOGO_SRC } from "@/components/customer/data";
 import EventCheckInClient from "./check-in-client";
@@ -38,7 +38,7 @@ export default async function EventCheckInPage({
   const { registrationCode } = await params;
   const pathname = `/admin/event-check-in/${encodeURIComponent(registrationCode)}`;
   const user = await getAdminUser();
-  if (!user || !isAdmin(user)) {
+  if (!user || (!isAdmin(user) && !isStaff(user))) {
     redirect(`/admin/login?next=${encodeURIComponent(pathname)}`);
   }
 

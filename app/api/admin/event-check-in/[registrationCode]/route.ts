@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { returnActor, returnBody, returnClient, returnHttp, ReturnError } from "@/lib/returns/server";
+import { returnAdminOrStaffActor, returnBody, returnClient, returnHttp, ReturnError } from "@/lib/returns/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -15,7 +15,7 @@ export async function POST(
   context: { params: Promise<{ registrationCode: string }> },
 ) {
   return returnHttp(async () => {
-    const { user } = await returnActor(true);
+    const { user } = await returnAdminOrStaffActor();
     await returnBody(request);
     const { registrationCode } = await context.params;
     if (!/^[A-Za-z0-9_-]{3,80}$/.test(registrationCode)) {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { isAdmin } from "@/lib/auth/roles";
+import { isAdmin, isStaff } from "@/lib/auth/roles";
 import { getAdminUser } from "@/lib/supabase/server";
 import LoginForm from "./login-form";
 import styles from "./page.module.css";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Sign in | LnR Cycle Center",
-  description: "Sign in to the LnR Cycle Center administrator panel.",
+  description: "Sign in to the LnR Cycle Center administrator or staff workspace.",
 };
 
 type AdminLoginSearchParams = {
@@ -34,16 +34,16 @@ export default async function AdminLoginPage({
       : "/admin";
   const user = await getAdminUser();
 
-  // Preserve the scanned ticket URL through administrator sign-in.
-  if (isAdmin(user)) {
-    redirect(redirectTo);
+  if (isAdmin(user)) redirect(redirectTo);
+  if (isStaff(user)) {
+    redirect(redirectTo.startsWith("/admin/event-check-in/") ? redirectTo : "/admin/staff");
   }
 
   const googleError =
     googleStatus === "unauthorized"
-      ? "This Google account does not have administrator access. Sign in with an existing administrator account."
+      ? "This Google account does not have administrator or active staff access. Contact the store administrator."
       : googleStatus === "failed"
-        ? "Google sign-in could not be completed. Please try again or use your administrator email and password."
+        ? "Google sign-in could not be completed. Please try again or use your staff or administrator email and password."
         : null;
 
   return (
@@ -59,17 +59,12 @@ export default async function AdminLoginPage({
             className={styles.brandImage}
           />
         </div>
-
         <h1 className={styles.heading}>Administrator</h1>
-
         <section className={styles.card} aria-labelledby="login-title">
-          <h2 className={styles.cardTitle} id="login-title">
-            Log In
-          </h2>
+          <h2 className={styles.cardTitle} id="login-title">Log In</h2>
           <LoginForm redirectTo={redirectTo} googleError={googleError} />
         </section>
       </div>
-
       <footer className={styles.footer}>© LNR Cycle Center 2026</footer>
     </main>
   );

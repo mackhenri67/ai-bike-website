@@ -1,5 +1,5 @@
 import "server-only";
-import { isAdmin } from "@/lib/auth/roles";
+import { isAdminOrStaff } from "@/lib/auth/roles";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { User } from "@supabase/supabase-js";
@@ -9,13 +9,6 @@ import {
   toFriendlyDbError,
 } from "@/lib/data/admin/errors";
 
-/**
- * Returns the customer directory row linked to the given auth user,
- * or `null` when there is no session, no row, or the DB is unreachable.
- *
- * Read path uses the RLS-bound anon client so it can only ever see the
- * caller's own row.
- */
 export async function getCustomerByAuthUserId(
   authUserId: string,
 ): Promise<CustomerRow | null> {
@@ -32,15 +25,11 @@ export async function getCustomerByAuthUserId(
   return data as CustomerRow;
 }
 
-/**
- * Finds the customer row for an auth user, creating it (idempotently) when
- * it does not exist yet. Used after login/signup so every authenticated
- * customer automatically has a directory row. Service-role for the write.
- */
+/** Create customer directory rows only for actual customer identities. */
 export async function getOrCreateCustomer(
   user: User,
 ): Promise<CustomerRow | null> {
-  if (isAdmin(user)) return null;
+  if (isAdminOrStaff(user)) return null;
   const admin = getAdminClient();
   if (!admin) return null;
 
@@ -74,7 +63,6 @@ export async function getOrCreateCustomer(
   return created as CustomerRow;
 }
 
-/** Updates the editable profile fields on the caller's customer row. */
 export async function updateCustomerProfile(
   customerId: string,
   input: { full_name: string; phone: string | null },
