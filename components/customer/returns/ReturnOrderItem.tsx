@@ -6,11 +6,12 @@ import { RETURN_BUCKET, RETURN_MIME_TYPES, type ReturnContext, type ReturnRecord
 import { returnFetch } from "@/lib/returns/client";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { PRODUCT_PLACEHOLDER_SRC } from "../data";
+import { canCancelCustomerReturnRequest } from "@/lib/account-orders";
 import ReturnDetails, { returnDate } from "./ReturnDetails";
 import styles from "./Returns.module.css";
 
 type SelectedFile = { id: string; file: File; mime: string };
-const CANCELLABLE_STATUSES = new Set(["pending", "approved", "return_selected"]);
+
 
 function ProductImage({ item }: { item: OrderItemRow }) {
   const image = item.product?.product_images?.find((entry) => entry.is_primary)?.url
@@ -203,7 +204,7 @@ export function ReturnItemDialog({
 
   async function cancelRequest() {
     const latest = context?.requests[0];
-    if (!latest || !CANCELLABLE_STATUSES.has(latest.status) || busy) return;
+    if (!latest || !canCancelCustomerReturnRequest(latest.status, context?.eligible === true) || busy) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -234,7 +235,7 @@ export function ReturnItemDialog({
   }
 
   const latest = context?.requests[0];
-  const canCancel = Boolean(latest && CANCELLABLE_STATUSES.has(latest.status));
+  const canCancel = Boolean(latest && canCancelCustomerReturnRequest(latest.status, context?.eligible === true));
   const canSubmit = Boolean(context?.eligible && (!latest || latest.status === "rejected" || latest.status === "cancelled"));
   const productName = order.custom_build_id ? "Custom bike build" : item.product_name;
   const delivered = context?.completed_at ? returnDate(context.completed_at) : null;
@@ -348,14 +349,14 @@ export function ReturnItemDialog({
                       <>
                         <div>
                           <strong>Changed your mind?</strong>
-                          <p>You can stop this request before the item is marked as received by the shop. This does not cancel your original order.</p>
+                          <p>You can cancel only while this request is awaiting admin review and the original 72-hour return window is still open. This does not cancel your original order.</p>
                         </div>
                         <button type="button" className={styles.cancelRequestButton} disabled={busy} onClick={() => setConfirmCancel(true)}>Cancel request</button>
                       </>
                     ) : (
                       <div className={styles.cancelConfirm}>
                         <strong>Cancel this return/refund request?</strong>
-                        <p>LNR will stop processing this request. Product ratings for this order will become available again. You may submit a new request while the 72-hour window remains open.</p>
+                        <p>Cancellation is available only while this request is Pending and within the first 72 hours after delivery. LNR will stop processing it, and product ratings for this order will become available again.</p>
                         <div className={styles.cancelActions}>
                           <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirmCancel(false)}>Keep request</button>
                           <button type="button" className={styles.cancelRequestButton} disabled={busy} onClick={() => void cancelRequest()}>{busy ? progress || "Cancelling…" : "Yes, cancel request"}</button>
