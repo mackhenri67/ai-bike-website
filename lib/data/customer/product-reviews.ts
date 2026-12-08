@@ -77,15 +77,15 @@ export async function getProductReviewPageData(
     admin_note: ownRow.admin_note,
   } : null;
 
-  const { data: completedOrders } = await admin
+  const { data: reviewEligibleOrders } = await admin
     .from("orders")
-    .select("id,created_at")
+    .select("id,created_at,status,payment_status")
     .eq("customer_id", customerId)
-    .eq("status", "completed")
+    .or("status.eq.completed,and(status.eq.cancelled,payment_status.eq.refunded)")
     .order("created_at", { ascending: false })
     .limit(100);
 
-  const orderIds = (completedOrders ?? []).map((order) => order.id);
+  const orderIds = (reviewEligibleOrders ?? []).map((order) => order.id);
   let eligibleOrderId: string | null = null;
   if (orderIds.length) {
     const { data: matchingItems } = await admin
@@ -94,7 +94,7 @@ export async function getProductReviewPageData(
       .eq("product_id", productId)
       .in("order_id", orderIds);
     const matchingOrderIds = new Set((matchingItems ?? []).map((item) => item.order_id));
-    eligibleOrderId = (completedOrders ?? []).find((order) => matchingOrderIds.has(order.id))?.id ?? null;
+    eligibleOrderId = (reviewEligibleOrders ?? []).find((order) => matchingOrderIds.has(order.id))?.id ?? null;
   }
 
   return {
