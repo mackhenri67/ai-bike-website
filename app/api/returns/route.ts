@@ -15,6 +15,9 @@ export function GET(request:Request){return returnHttp(async()=>{
 });}
 export function POST(request:Request){return returnHttp(async()=>{
  const {user}=await returnActor();const b=await returnBody(request);
+ if(b.operation==="cancel"){
+  return returnRpc("lnr_customer_cancel_return",{p_user:user.id,p_request:returnUuid(b.id)});
+ }
  if(b.operation==="method"){
   if(!["rider_pickup","store_dropoff"].includes(String(b.method))||b.details!=null&&typeof b.details!=="string")throw new ReturnError("Choose a return method and provide valid pickup details.");
   return returnRpc("lnr_select_return_method",{p_user:user.id,p_request:returnUuid(b.id),p_method:b.method,p_details:b.details??null});
