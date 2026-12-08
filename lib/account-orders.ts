@@ -100,6 +100,15 @@ export function isOrderWithinReturnWindow(
 }
 
 
+/** A paid event ticket remains in Paid until admin QR or manual check-in is recorded. */
+export function isPaidEventTicketAwaitingCheckIn(
+  registration: Pick<EventRegistrationRow, "status" | "payment_status" | "attendance_status">,
+): boolean {
+  return registration.status === "registered"
+    && registration.payment_status === "paid"
+    && registration.attendance_status !== "completed";
+}
+
 /** Event announcements are reserved for active registrations with approved (paid) tickets. */
 export function canViewEventAnnouncements(
   registration: Pick<EventRegistrationRow, "status" | "payment_status">,
