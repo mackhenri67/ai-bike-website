@@ -10,7 +10,7 @@ import EventTicketCard from "./EventTicketCard";
 import BuildReviewForm from "./BuildReviewForm";
 import { ProductReviewPanel } from "./ProductReviews";
 import { ReturnItemDialog } from "./returns/ReturnOrderItem";
-import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, canReviewOrderProducts, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
+import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, canReviewOrderProducts, isReturnRequestBlockingRating, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
 import { returnFetch } from "@/lib/returns/client";
 import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import CustomerGcashRefundDetails from "./GcashRefundDetails";
@@ -75,6 +75,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   const [query,setQuery]=useState("");
   const [eventFilter,setEventFilter]=useState<AccountEventFilter>("all");
   const [returnOrderIds,setReturnOrderIds]=useState<string[]>([]);
+  const [returnRatingBlockedOrderIds,setReturnRatingBlockedOrderIds]=useState<string[]>([]);
   const [returnsLoading,setReturnsLoading]=useState(kind==="orders");
   const [returnsError,setReturnsError]=useState<string|null>(null);
   const [reloadReturns,setReloadReturns]=useState(0);
@@ -108,14 +109,20 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     async function load(){
       const run=++sequence;setReturnsLoading(true);setReturnsError(null);
       try{
-        const ids=new Set<string>();let page=0;
+        const ids=new Set<string>();const blockedIds=new Set<string>();let page=0;
         do{
-          const result=await returnFetch<{requests:{order_id:string}[];hasMore:boolean}>(`/api/returns?summary=1&page=${page}`,undefined,c.signal);
-          for(const request of result.requests)ids.add(request.order_id);
+          const result=await returnFetch<{requests:{order_id:string;status:string}[];hasMore:boolean}>(`/api/returns?summary=1&page=${page}`,undefined,c.signal);
+          for(const request of result.requests){
+            ids.add(request.order_id);
+            if(isReturnRequestBlockingRating(request.status))blockedIds.add(request.order_id);
+          }
           if(!result.hasMore)break;
           page++;
         }while(page<=1000);
-        if(!c.signal.aborted&&run===sequence)setReturnOrderIds([...ids]);
+        if(!c.signal.aborted&&run===sequence){
+          setReturnOrderIds([...ids]);
+          setReturnRatingBlockedOrderIds([...blockedIds]);
+        }
       }catch(e){if(!c.signal.aborted&&run===sequence)setReturnsError(e instanceof Error?e.message:"Could not load returns.");}
       finally{if(!c.signal.aborted&&run===sequence)setReturnsLoading(false);}
     }
@@ -192,7 +199,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         : order.status==="cancelled"?styles.cancelled
           : order.status==="shipping"?styles.shipping:styles.waiting;
       const items=order.order_items??[];
-      const canRateProducts=canReviewOrderProducts({...order,hasReturnRequest:returnOrderIds.includes(order.id)}) && !returnsLoading && !returnsError;
+      const canRateProducts=canReviewOrderProducts({...order,hasReturnRequest:returnRatingBlockedOrderIds.includes(order.id)}) && !returnsLoading && !returnsError;
       return <li
         key={order.id}
         className={`${styles.row} ${styles.orderRow}`}
