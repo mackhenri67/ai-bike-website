@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import RevenueAnalytics from "@/components/admin/dashboard/RevenueAnalytics";
+import DashboardSectionNavigation from "@/components/admin/dashboard/DashboardSectionNavigation";
 import NewOrdersStatCard from "@/components/admin/dashboard/NewOrdersStatCard";
 import BusinessInsights, { BusinessRecommendations, UpcomingEventCapacity } from "@/components/admin/dashboard/BusinessInsights";
 import {
@@ -145,7 +146,7 @@ async function StaffDashboard({ user }: { user: User }) {
     });
 
   return (
-    <section className={styles.page}>
+    <section className={styles.page} id="dashboard-top">
       <header className={styles.pageHeader}>
         <div>
           <p className={styles.eyebrow}>STORE OPERATIONS</p>
@@ -432,6 +433,8 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
+      <DashboardSectionNavigation />
+
       <section className={styles.operationsSection} aria-label="Priority actions">
         <div className={styles.sectionHeadingRow}>
           <div>
@@ -507,6 +510,7 @@ export default async function AdminDashboardPage() {
 
       <BusinessInsights data={businessInsights} />
 
+      <div id="dashboard-revenue-analytics" className={styles.anchorTarget}>
       <RevenueAnalytics
         dailyData={dailyRevenue.data ?? []}
         weeklyData={weeklyRevenue.data ?? []}
@@ -520,10 +524,11 @@ export default async function AdminDashboardPage() {
         comparison={revenueComparisons.data}
         comparisonError={revenueComparisons.error}
       />
+      </div>
 
-
-
-      <BusinessRecommendations data={businessInsights} />
+      <div id="dashboard-recommended-decisions" className={styles.anchorTarget}>
+        <BusinessRecommendations data={businessInsights} />
+      </div>
     </section>
   );
 }
