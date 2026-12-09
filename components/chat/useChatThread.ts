@@ -2,12 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage, ChatSent, ChatThread } from "@/lib/chat/types";
 
-export async function chatFetch<T>(url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+export async function chatFetch<T>(url: string, body?: unknown, signal?: AbortSignal, timeoutMs = 15_000): Promise<T> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
   signal?.addEventListener("abort", cancel, { once: true });
-  const timeout = setTimeout(cancel, 15000);
+  const timeout = setTimeout(cancel, timeoutMs);
   try {
     const response = await fetch(url, {
       method: body ? "POST" : "GET", cache: "no-store", credentials: "same-origin", signal: controller.signal,
@@ -25,11 +25,13 @@ export async function chatFetch<T>(url: string, body?: unknown, signal?: AbortSi
     signal?.removeEventListener("abort", cancel);
   }
 }
+
 function mergeMessages(old: ChatMessage[], next: ChatMessage[]) {
-  const map = new Map(old.map(message => [message.id, message]));
-  next.forEach(message => map.set(message.id, message));
+  const map = new Map(old.map((message) => [message.id, message]));
+  next.forEach((message) => map.set(message.id, message));
   return [...map.values()].sort((a, b) => BigInt(a.id) < BigInt(b.id) ? -1 : 1);
 }
+
 export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" | "admin" = "customer") {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -56,16 +58,22 @@ export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" 
       if (!alive.current || controller.signal.aborted) return;
       if (currentConversation.current !== data.conversation_id) {
         currentConversation.current = data.conversation_id;
-        loadedOlder.current = false; acked.current = "0";
+        loadedOlder.current = false;
+        acked.current = "0";
         setMessages(data.messages);
-      } else setMessages(previous => mergeMessages(previous, data.messages));
+      } else {
+        setMessages((previous) => mergeMessages(previous, data.messages));
+      }
       setConversationId(data.conversation_id);
       setUnread(data.unread_count);
       if (!loadedOlder.current) setHasMore(data.has_more);
-      setLoaded(true); setError(null);
-    } catch (e) {
-      if (alive.current && !controller.signal.aborted) setError(e instanceof Error ? e.message : "Could not load messages.");
-    } finally { busy.current = false; }
+      setLoaded(true);
+      setError(null);
+    } catch (error) {
+      if (alive.current && !controller.signal.aborted) setError(error instanceof Error ? error.message : "Could not load messages.");
+    } finally {
+      busy.current = false;
+    }
   }, [endpoint]);
 
   useEffect(() => {
@@ -77,8 +85,12 @@ export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" 
     window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
     return () => {
-      alive.current = false; abort.current?.abort(); window.clearTimeout(initial); window.clearInterval(interval);
-      window.removeEventListener("focus", wake); window.removeEventListener("online", wake);
+      alive.current = false;
+      abort.current?.abort();
+      window.clearTimeout(initial);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
     };
   }, [refresh, pollMs]);
@@ -87,35 +99,53 @@ export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" 
     if (loadingOlder || !messages.length || !hasMore) return;
     setLoadingOlder(true);
     try {
-      const data = await chatFetch<ChatThread>(`${endpoint}?before=${messages[0].id}`);
+      const data = await chatFetch<ChatThread>(\`\${endpoint}?before=\${messages[0].id}\`);
       if (!alive.current) return;
       loadedOlder.current = true;
-      setMessages(previous => mergeMessages(previous, data.messages)); setHasMore(data.has_more); setError(null);
-    } catch (e) { if (alive.current) setError(e instanceof Error ? e.message : "Could not load history."); }
-    finally { if (alive.current) setLoadingOlder(false); }
+      setMessages((previous) => mergeMessages(previous, data.messages));
+      setHasMore(data.has_more);
+      setError(null);
+    } catch (error) {
+      if (alive.current) setError(error instanceof Error ? error.message : "Could not load history.");
+    } finally {
+      if (alive.current) setLoadingOlder(false);
+    }
   };
+
   const markRead = useCallback(async () => {
-    const last = messages.filter(message => message.sender_role !== role).at(-1)?.id;
+    const last = messages.filter((message) => message.sender_role !== role).at(-1)?.id;
     if (!conversationId || !last || !unread || ackBusy.current || BigInt(last) <= BigInt(acked.current) || document.visibilityState === "hidden") return;
     ackBusy.current = true;
     try {
       await chatFetch(endpoint, { operation: "read", conversation_id: conversationId, through: last });
       if (!alive.current) return;
-      acked.current = last; setUnread(0);
+      acked.current = last;
+      setUnread(0);
       window.dispatchEvent(new CustomEvent("lnr:messages-updated", { detail: { id: conversationId } }));
-    } catch { /* Keep unread until a later acknowledgement succeeds. */ }
-    finally { ackBusy.current = false; }
+    } catch {
+      // Keep unread until a later acknowledgement succeeds.
+    } finally {
+      ackBusy.current = false;
+    }
   }, [conversationId, endpoint, messages, role, unread]);
 
-  const send = async (body: string, clientId: string, imageId: string | null = null) => {
+  const send = async (body: string, clientId: string, imageId: string | null = null): Promise<ChatSent> => {
     const result = await chatFetch<ChatSent>(endpoint, { operation: "send", body, client_id: clientId, image_id: imageId });
-    if (!alive.current) return;
+    if (!alive.current) return result;
     currentConversation.current = result.conversation_id;
     setConversationId(result.conversation_id);
-    setMessages(previous => mergeMessages(previous, [result.message])); setLoaded(true); setError(null);
+    setMessages((previous) => mergeMessages(previous, [result.message]));
+    setLoaded(true);
+    setError(null);
     window.dispatchEvent(new CustomEvent("lnr:messages-updated"));
     void refresh();
+    return result;
   };
-  return { messages, conversationId, unread, hasMore, loaded, error, loadingOlder, loadOlder, markRead, send, refresh, attachmentEndpoint: `${endpoint}/attachment` };
+
+  return {
+    messages, conversationId, unread, hasMore, loaded, error, loadingOlder,
+    loadOlder, markRead, send, refresh, attachmentEndpoint: \`\${endpoint}/attachment\`,
+  };
 }
+
 export type ChatModel = ReturnType<typeof useChatThread>;
