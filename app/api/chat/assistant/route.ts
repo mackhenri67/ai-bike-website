@@ -120,7 +120,7 @@ export async function POST(request: Request) {
     const customerHistory = history.filter((message) => message.sender_role === "customer" && message.body).map((message) => message.body);
     const historyText = customerHistory.join("\n");
     const supportOnlyQuestion = SUPPORT_SIGNALS.test(question) && !PRODUCT_SIGNALS.test(question);
-    if (supportOnlyQuestion || !PRODUCT_SIGNALS.test(historyText)) return { handled: false };
+    if (supportOnlyQuestion) return { handled: false };
 
     const apiKey = process.env.GROQ_API_KEY?.trim();
     if (!apiKey) throw new ChatError("AI product help is not configured yet. Your message was still sent to the shop.", 503);
@@ -131,6 +131,12 @@ export async function POST(request: Request) {
     else if ((count ?? 0) >= 5) return { handled: false, rateLimited: true };
 
     const products = await findProducts(admin, historyText);
+    const normalizedHistory = historyText.toLowerCase();
+    const mentionedCatalogProduct = products.some((product) =>
+      product.name.length >= 3 && normalizedHistory.includes(product.name.toLowerCase()),
+    );
+    if (!PRODUCT_SIGNALS.test(historyText) && !mentionedCatalogProduct) return { handled: false };
+
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: \`Bearer \${apiKey}\`, "Content-Type": "application/json" },
