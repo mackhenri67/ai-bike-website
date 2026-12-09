@@ -50,17 +50,17 @@ function mapProduct(row: Record<string, unknown>) {
   };
 }
 async function findProducts(admin: NonNullable<ReturnType<typeof getAdminClient>>, historyText: string) {
-  const select = \`
+  const select = `
     id, name, slug, description, tagline, specs, price, compare_at_price, stock, status,
     category:categories(name, slug),
     product_variants(id, size, color, options, retired, price, stock, available)
-  \`;
+  `;
   const terms = extractSearchTerms(historyText);
   const candidates = new Map<string, Record<string, unknown>>();
   if (terms.length) {
     const results = await Promise.all(terms.map((term) =>
       admin.from("products").select(select).eq("status", "active")
-        .or(\`name.ilike.%\${term}%,description.ilike.%\${term}%\`)
+        .or(`name.ilike.%${term}%,description.ilike.%${term}%`)
         .order("sort_order", { ascending: true }).limit(6)
     ));
     for (const result of results) {
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
 
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
-      headers: { Authorization: \`Bearer \${apiKey}\`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       cache: "no-store", signal: AbortSignal.timeout(22_000),
       body: JSON.stringify({
         model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
