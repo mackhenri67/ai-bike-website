@@ -56,7 +56,7 @@ function CustomerChat() {
           />
         </section>
       ) : null}
-      <button type="button" ref={toggle} className={styles.bubble} aria-label={\`\${open ? "Close" : "Open"} shop chat\${chat.unread ? \`, \${chat.unread} unread messages\` : ""}\`} aria-expanded={open} aria-controls="customer-chat" onClick={() => open ? close() : setOpen(true)}>
+      <button type="button" ref={toggle} className={styles.bubble} aria-label={`${open ? "Close" : "Open"} shop chat${chat.unread ? `, ${chat.unread} unread messages` : ""}`} aria-expanded={open} aria-controls="customer-chat" onClick={() => open ? close() : setOpen(true)}>
         {open ? <span aria-hidden="true" className={styles.closeIcon}>×</span> : <ChatIcon size={26} />}
         {!open && chat.unread > 0 ? <span className={styles.badge}>{chat.unread > 99 ? "99+" : chat.unread}</span> : null}
       </button>
@@ -70,7 +70,7 @@ function GuestChat({ ready }: { ready: boolean }) {
   const signIn = useRef<HTMLAnchorElement>(null);
   const pathname = usePathname();
   const returnTo = pathname === "/login" || pathname === "/signup" ? "/" : pathname;
-  const loginHref = \`/login?next=\${encodeURIComponent(returnTo)}\`;
+  const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
   const close = () => { setOpen(false); toggle.current?.focus(); };
 
   useEffect(() => { if (open && ready) signIn.current?.focus(); }, [open, ready]);
@@ -103,7 +103,7 @@ function GuestChat({ ready }: { ready: boolean }) {
           </div>
         </section>
       ) : null}
-      <button type="button" ref={toggle} className={styles.bubble} aria-label={\`\${open ? "Close" : "Open"} shop chat\`} aria-expanded={open} aria-controls="customer-chat" onClick={() => open ? close() : setOpen(true)}>
+      <button type="button" ref={toggle} className={styles.bubble} aria-label={`${open ? "Close" : "Open"} shop chat`} aria-expanded={open} aria-controls="customer-chat" onClick={() => open ? close() : setOpen(true)}>
         {open ? <span aria-hidden="true" className={styles.closeIcon}>×</span> : <ChatIcon size={26} />}
       </button>
     </div>
