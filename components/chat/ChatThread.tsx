@@ -156,7 +156,7 @@ export default function ChatThread({
               ? "Automatic away reply"
               : message.sender_role === role ? "You" : name;
           return (
-            <article key={message.id} className={\`\${styles.message} \${message.sender_role === role ? styles.own : styles.incoming}\`}>
+            <article key={message.id} className={`${styles.message} ${message.sender_role === role ? styles.own : styles.incoming}`}>
               <span className={styles.sender}>{senderLabel}</span>
               {message.image ? <MessageImage id={message.image.id} role={role} onLoad={() => {
                 if (nearBottom.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
@@ -173,7 +173,7 @@ export default function ChatThread({
           );
         })}
         {assistantThinking ? (
-          <div className={\`\${styles.message} \${styles.incoming} \${styles.assistantTyping}\`} role="status">
+          <div className={`${styles.message} ${styles.incoming} ${styles.assistantTyping}`} role="status">
             <span className={styles.sender}>LNR AI Product Assistant</span>
             <p>Checking the current product catalogue…</p>
           </div>
@@ -190,9 +190,9 @@ export default function ChatThread({
           </div>
         ) : null}
         {attachment.error ? <p className={styles.sendError} role="alert">{attachment.error}{attachment.preview && !attachment.uploading ? <button type="button" onClick={attachment.retry}>Retry upload</button> : null}</p> : null}
-        <label className={styles.srOnly} htmlFor={\`chat-compose-\${role}\`}>Message to {name}</label>
+        <label className={styles.srOnly} htmlFor={`chat-compose-${role}`}>Message to {name}</label>
         <textarea
-          id={\`chat-compose-\${role}\`}
+          id={`chat-compose-${role}`}
           ref={composer}
           maxLength={2000}
           rows={2}
