@@ -628,3 +628,8 @@
     scroll-behavior:smooth;
   }
 }
+
+
+:global([id^="dashboard-"]){
+  scroll-margin-top:32px;
+}
