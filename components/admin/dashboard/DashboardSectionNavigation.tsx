@@ -3,34 +3,60 @@
 import { useEffect, useState } from "react";
 import styles from "./DashboardSectionNavigation.module.css";
 
+const DASHBOARD_SECTIONS = [
+  { id: "dashboard-overview", label: "At a Glance" },
+  { id: "dashboard-priority-actions", label: "Priority Actions" },
+  { id: "dashboard-upcoming-event-capacity", label: "Upcoming Event Capacity" },
+  { id: "dashboard-insights-performance", label: "Insights & Performance" },
+  { id: "dashboard-sales-breakdown", label: "Sales Breakdown" },
+  { id: "dashboard-product-inventory", label: "Product & Inventory" },
+  { id: "dashboard-event-performance", label: "Event Performance" },
+  { id: "dashboard-revenue-analytics", label: "Revenue Analytics" },
+  { id: "dashboard-recommended-decisions", label: "Recommended Decisions" },
+] as const;
+
 export default function DashboardSectionNavigation() {
   const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
-    const updateVisibility = () => {
-      setShowBackToTop(window.scrollY > 360);
-    };
-
+    const updateVisibility = () => setShowBackToTop(window.scrollY > 360);
     updateVisibility();
     window.addEventListener("scroll", updateVisibility, { passive: true });
     return () => window.removeEventListener("scroll", updateVisibility);
   }, []);
 
+  const jumpToSection = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    event.preventDefault();
+    const target = document.getElementById(id);
+    if (!target) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    window.history.replaceState(null, "", "#" + id);
+  };
+
   const backToTop = () => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
   };
 
   return (
     <>
       <nav className={styles.navigation} aria-label="Dashboard section navigation">
-        <span className={styles.navigationLabel}>Jump to</span>
-        <a className={styles.navigationLink} href="#dashboard-revenue-analytics">
-          Revenue Analytics <span className={styles.navigationArrow} aria-hidden="true">↓</span>
-        </a>
-        <a className={styles.navigationLink} href="#dashboard-recommended-decisions">
-          Recommended Decisions <span className={styles.navigationArrow} aria-hidden="true">↓</span>
-        </a>
+        <span className={styles.navigationLabel}>Jump to section</span>
+        <div className={styles.navigationItems}>
+          {DASHBOARD_SECTIONS.map((section) => (
+            <a
+              key={section.id}
+              className={styles.navigationLink}
+              href={"#" + section.id}
+              onClick={(event) => jumpToSection(event, section.id)}
+            >
+              {section.label}
+              <span className={styles.navigationArrow} aria-hidden="true">↓</span>
+            </a>
+          ))}
+        </div>
       </nav>
 
       {showBackToTop ? (
