@@ -617,3 +617,14 @@
 @media(max-width:1180px){.staffStats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.staffStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.staffStats{grid-template-columns:1fr}}
+
+
+/* Keep dashboard jump targets clear of the admin shell header. */
+.anchorTarget{
+  scroll-margin-top:28px;
+}
+@media(prefers-reduced-motion:no-preference){
+  .anchorTarget{
+    scroll-behavior:smooth;
+  }
+}
