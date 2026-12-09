@@ -93,7 +93,7 @@ export function UpcomingEventCapacity({
   data: BusinessInsightsData;
 }) {
   return (
-    <article id="dashboard-upcoming-event-capacity" className={`${styles.panel} ${styles.eventPanel}`} aria-label="Upcoming event capacity">
+    <article className={`${styles.panel} ${styles.eventPanel}`} aria-label="Upcoming event capacity">
       <div className={styles.panelHeader}>
         <div>
           <span className={styles.panelEyebrow}>EVENT SCHEDULE</span>
@@ -217,7 +217,7 @@ export default function BusinessInsights({
         <p className={styles.error}>{data.error}</p>
       ) : (
         <>
-        <div id="dashboard-sales-breakdown" className={styles.salesMix} aria-label="Sales breakdown for the last 30 days">
+        <div className={styles.salesMix} aria-label="Sales breakdown for the last 30 days">
           {salesMetrics.map((metric) => (
             <article className={styles.salesMetric} key={metric.label}>
               <span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.detail}</small>
@@ -225,7 +225,7 @@ export default function BusinessInsights({
           ))}
         </div>
         <div className={styles.grid}>
-          <article id="dashboard-product-inventory" className={`${styles.panel} ${styles.inventoryPanel}`}>
+          <article className={`${styles.panel} ${styles.inventoryPanel}`}>
             <div className={styles.panelHeader}>
               <div>
                 <span className={styles.panelEyebrow}>PRODUCTS &amp; STOCK</span>
@@ -331,7 +331,7 @@ export default function BusinessInsights({
 
           </article>
 
-          <article id="dashboard-event-performance" className={`${styles.panel} ${styles.eventPanel}`}>
+          <article className={`${styles.panel} ${styles.eventPanel}`}>
             <div className={styles.panelHeader}>
               <div>
                 <span className={styles.panelEyebrow}>COMMUNITY</span>
