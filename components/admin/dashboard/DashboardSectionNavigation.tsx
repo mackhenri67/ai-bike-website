@@ -4,15 +4,10 @@ import { useEffect, useState } from "react";
 import styles from "./DashboardSectionNavigation.module.css";
 
 const DASHBOARD_SECTIONS = [
-  { id: "dashboard-overview", label: "At a Glance" },
   { id: "dashboard-priority-actions", label: "Priority Actions" },
-  { id: "dashboard-upcoming-event-capacity", label: "Upcoming Event Capacity" },
   { id: "dashboard-insights-performance", label: "Insights & Performance" },
-  { id: "dashboard-sales-breakdown", label: "Sales Breakdown" },
-  { id: "dashboard-product-inventory", label: "Product & Inventory" },
-  { id: "dashboard-event-performance", label: "Event Performance" },
   { id: "dashboard-revenue-analytics", label: "Revenue Analytics" },
-  { id: "dashboard-recommended-decisions", label: "Recommended Decisions" },
+  { id: "dashboard-recommended-decisions", label: "Recommended Actions for Management" },
 ] as const;
 
 export default function DashboardSectionNavigation() {
