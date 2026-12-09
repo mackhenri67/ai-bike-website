@@ -265,6 +265,13 @@ export default function BusinessInsights({
             </div>
             <p className={styles.note}>Suggested quantities estimate approximately 45 days of stock using the last 30 days of sales. Products without recent sales are flagged for review instead of receiving an assumed order quantity. Recommendations do not create purchase orders.</p>
 
+            <div className={styles.rankingHeader}>
+              <div>
+                <h4>Top 5 Best-Selling Products</h4>
+                <p>Ranked by units sold in the last 30 days, including components used in custom builds.</p>
+              </div>
+              <span>LAST 30 DAYS</span>
+            </div>
             {data.products.length ? (
               <div className={styles.productList}>
                 {data.products.map((product, index) => {
