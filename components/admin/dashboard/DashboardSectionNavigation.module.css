@@ -1,0 +1,86 @@
+.navigation{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin:16px 0 4px;
+  padding:12px 14px;
+  border:1px solid #e7e9e2;
+  border-radius:13px;
+  background:#fafbf8;
+}
+.navigationLabel{
+  margin-right:3px;
+  color:#748071;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.02em;
+}
+.navigationLink{
+  display:inline-flex;
+  min-height:34px;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:0 13px;
+  border:1px solid #dfe5db;
+  border-radius:999px;
+  background:#fff;
+  color:#354735;
+  font-size:12px;
+  font-weight:700;
+  text-decoration:none;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease;
+}
+.navigationLink:hover{
+  transform:translateY(-1px);
+  border-color:#d5bd62;
+  background:#fff9e8;
+  color:#725a10;
+}
+.navigationLink:focus-visible,.backToTop:focus-visible{
+  outline:3px solid #d6b83f;
+  outline-offset:3px;
+}
+.navigationArrow{
+  color:#9a7a20;
+  font-size:14px;
+  line-height:1;
+}
+.backToTop{
+  position:fixed;
+  right:28px;
+  bottom:28px;
+  z-index:1100;
+  display:grid;
+  width:50px;
+  height:50px;
+  place-items:center;
+  border:1px solid #d5bd62;
+  border-radius:50%;
+  background:#203d2d;
+  color:#fff;
+  box-shadow:0 8px 24px rgb(23 40 28 / 24%);
+  cursor:pointer;
+  animation:backToTopEnter .18s ease-out;
+  transition:transform .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.backToTop:hover{
+  transform:translateY(-3px);
+  background:#2c513b;
+  box-shadow:0 12px 28px rgb(23 40 28 / 30%);
+}
+.backToTop svg{display:block;width:21px;height:21px}
+@keyframes backToTopEnter{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:620px){
+  .navigation{gap:8px;padding:11px}
+  .navigationLabel{width:100%;margin-bottom:1px}
+  .navigationLink{min-height:36px;flex:1;padding:0 11px;font-size:11px}
+  .backToTop{right:16px;bottom:18px;width:46px;height:46px}
+}
+@media(prefers-reduced-motion:reduce){
+  .navigationLink,.backToTop{transition:none;animation:none}
+}
