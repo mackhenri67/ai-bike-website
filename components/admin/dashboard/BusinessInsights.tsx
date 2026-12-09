@@ -93,7 +93,7 @@ export function UpcomingEventCapacity({
   data: BusinessInsightsData;
 }) {
   return (
-    <article className={`${styles.panel} ${styles.eventPanel}`} aria-label="Upcoming event capacity">
+    <article id="dashboard-upcoming-event-capacity" className={`${styles.panel} ${styles.eventPanel}`} aria-label="Upcoming event capacity">
       <div className={styles.panelHeader}>
         <div>
           <span className={styles.panelEyebrow}>EVENT SCHEDULE</span>
@@ -198,7 +198,7 @@ export default function BusinessInsights({
   ];
 
   return (
-    <section className={styles.section} aria-label="Business insights">
+    <section id="dashboard-insights-performance" className={styles.section} aria-label="Business insights">
       <div className={styles.sectionHeader}>
         <div>
           <p className={styles.eyebrow}>BUSINESS INTELLIGENCE</p>
@@ -217,7 +217,7 @@ export default function BusinessInsights({
         <p className={styles.error}>{data.error}</p>
       ) : (
         <>
-        <div className={styles.salesMix} aria-label="Sales breakdown for the last 30 days">
+        <div id="dashboard-sales-breakdown" className={styles.salesMix} aria-label="Sales breakdown for the last 30 days">
           {salesMetrics.map((metric) => (
             <article className={styles.salesMetric} key={metric.label}>
               <span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.detail}</small>
@@ -225,7 +225,7 @@ export default function BusinessInsights({
           ))}
         </div>
         <div className={styles.grid}>
-          <article className={`${styles.panel} ${styles.inventoryPanel}`}>
+          <article id="dashboard-product-inventory" className={`${styles.panel} ${styles.inventoryPanel}`}>
             <div className={styles.panelHeader}>
               <div>
                 <span className={styles.panelEyebrow}>PRODUCTS &amp; STOCK</span>
@@ -331,7 +331,7 @@ export default function BusinessInsights({
 
           </article>
 
-          <article className={`${styles.panel} ${styles.eventPanel}`}>
+          <article id="dashboard-event-performance" className={`${styles.panel} ${styles.eventPanel}`}>
             <div className={styles.panelHeader}>
               <div>
                 <span className={styles.panelEyebrow}>COMMUNITY</span>
