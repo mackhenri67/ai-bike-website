@@ -265,58 +265,65 @@ export default function BusinessInsights({
             </div>
             <p className={styles.note}>Suggested quantities estimate approximately 45 days of stock using the last 30 days of sales. Products without recent sales are flagged for review instead of receiving an assumed order quantity. Recommendations do not create purchase orders.</p>
 
-            <div className={styles.rankingHeader}>
-              <div>
-                <h4>Top 5 Best-Selling Products</h4>
-                <p>Ranked by units sold in the last 30 days, including components used in custom builds.</p>
+            <section className={styles.topProducts} aria-labelledby="top-products-heading">
+              <div className={styles.topProductsHeader}>
+                <div>
+                  <span className={styles.topProductsEyebrow}>PRODUCT SALES RANKING</span>
+                  <h4 id="top-products-heading">Top 5 best-selling products</h4>
+                  <p>Ranked by total units sold in the last 30 days, including retail purchases and parts used in custom builds.</p>
+                </div>
               </div>
-              <span>LAST 30 DAYS</span>
-            </div>
-            {data.products.length ? (
-              <div className={styles.productList}>
-                {data.products.map((product, index) => {
-                  const barWidth =
-                    Math.max(5, Math.round((product.quantitySold / topProductQuantity) * 100)) +
-                    "%";
-                  return (
-                    <div className={styles.productRow} key={product.id}>
-                      <span className={styles.rank}>{String(index + 1).padStart(2, "0")}</span>
-                      <div className={styles.productMain}>
-                        <div className={styles.productTop}>
-                          <strong title={product.name}>{product.name}</strong>
-                          <span>
-                            {product.customBuildQuantitySold > 0
-                              ? product.retailQuantitySold > 0
-                                ? product.retailQuantitySold + " sold · " + product.customBuildQuantitySold + " in builds"
-                                : product.customBuildQuantitySold + " in builds"
-                              : product.quantitySold + " sold"}
-                          </span>
-                        </div>
-                        <div className={styles.productTrack}>
-                          <span style={{ width: barWidth }} />
-                        </div>
-                      </div>
-                      <div className={styles.productRevenueCell}>
-                        {product.customBuildQuantitySold > 0 && product.retailQuantitySold === 0 ? (
-                          <span className={styles.includedRevenue}>Included in custom builds</span>
-                        ) : (
-                          <>
-                            <strong className={styles.productRevenue}>
-                              {formatPeso(product.revenue)}
-                            </strong>
-                            {product.customBuildQuantitySold > 0 ? (
-                              <small className={styles.productRevenueNote}>Retail revenue only</small>
-                            ) : null}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className={styles.empty}>No product sales recorded in the last 30 days.</p>
-            )}
+              {data.products.length ? (
+                <>
+                  <div className={styles.topProductsColumns} aria-hidden="true">
+                    <span>Rank</span>
+                    <span>Product</span>
+                    <span>Units sold</span>
+                    <span>Retail revenue</span>
+                  </div>
+                  <div className={styles.topProductsList}>
+                    {data.products.map((product, index) => {
+                      const barWidth =
+                        Math.max(5, Math.round((product.quantitySold / topProductQuantity) * 100)) +
+                        "%";
+                      return (
+                        <article className={styles.topProductRow} key={product.id}>
+                          <span className={styles.topProductRank}>{String(index + 1).padStart(2, "0")}</span>
+                          <div className={styles.topProductMain}>
+                            <strong title={product.name}>{product.name}</strong>
+                            <div className={styles.topProductTrack}>
+                              <span style={{ width: barWidth }} />
+                            </div>
+                            <small>
+                              {product.retailQuantitySold} retail
+                              {product.customBuildQuantitySold > 0
+                                ? " · " + product.customBuildQuantitySold + " used in custom builds"
+                                : " · no custom-build units"}
+                            </small>
+                          </div>
+                          <div className={styles.topProductUnits}>
+                            <strong>{product.quantitySold.toLocaleString("en-PH")}</strong>
+                            <span>units</span>
+                          </div>
+                          <div className={styles.topProductRevenue}>
+                            {product.retailQuantitySold > 0 ? (
+                              <>
+                                <strong>{formatPeso(product.revenue)}</strong>
+                                {product.customBuildQuantitySold > 0 ? <small>Retail revenue only</small> : null}
+                              </>
+                            ) : (
+                              <span>Included in custom-build sales</span>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <p className={styles.topProductsEmpty}>No product sales recorded in the last 30 days.</p>
+              )}
+            </section>
 
             {data.slowMoving.length ? (
               <div className={styles.subsection}>
