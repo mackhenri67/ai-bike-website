@@ -388,7 +388,7 @@ export default async function AdminDashboardPage() {
         </div>
       </header>
 
-      <section className={styles.overviewSection} aria-label="Business overview" id="dashboard-overview">
+      <section className={styles.overviewSection} aria-label="Business overview">
         <div className={styles.sectionHeadingRow}>
           <div>
             <h2 className={styles.sectionHeading}>At a glance</h2>
