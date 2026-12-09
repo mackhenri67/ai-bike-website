@@ -856,3 +856,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+.rankingHeader{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+  margin:22px 0 8px;
+  padding-top:17px;
+  border-top:1px solid #e9ece6;
+}
+.rankingHeader>div{min-width:0}
+.rankingHeader h4{
+  margin:0;
+  color:#29382c;
+  font-size:14px;
+  font-weight:800;
+  line-height:1.4;
+  letter-spacing:-.01em;
+}
+.rankingHeader p{
+  margin:4px 0 0;
+  color:#707c6e;
+  font-size:11px;
+  line-height:1.55;
+}
+.rankingHeader>span{
+  flex:0 0 auto;
+  margin-top:1px;
+  padding:5px 8px;
+  border:1px solid #e8e1c7;
+  border-radius:999px;
+  background:#fffaf0;
+  color:#80651a;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.06em;
+}
+@media(max-width:560px){
+  .rankingHeader{flex-direction:column;gap:7px}
+}
