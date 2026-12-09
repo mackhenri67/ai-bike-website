@@ -99,7 +99,7 @@ export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" 
     if (loadingOlder || !messages.length || !hasMore) return;
     setLoadingOlder(true);
     try {
-      const data = await chatFetch<ChatThread>(\`\${endpoint}?before=\${messages[0].id}\`);
+      const data = await chatFetch<ChatThread>(`${endpoint}?before=${messages[0].id}`);
       if (!alive.current) return;
       loadedOlder.current = true;
       setMessages((previous) => mergeMessages(previous, data.messages));
@@ -144,7 +144,7 @@ export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" 
 
   return {
     messages, conversationId, unread, hasMore, loaded, error, loadingOlder,
-    loadOlder, markRead, send, refresh, attachmentEndpoint: \`\${endpoint}/attachment\`,
+    loadOlder, markRead, send, refresh, attachmentEndpoint: `${endpoint}/attachment`,
   };
 }
 
