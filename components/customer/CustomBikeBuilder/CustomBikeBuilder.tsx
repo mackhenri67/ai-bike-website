@@ -525,9 +525,9 @@ export default function CustomBikeBuilder({
             </div>
 
             <details className={styles.fitDetails}>
-              <summary>Fine-tune rider fit <span>(optional)</span></summary>
+              <summary>Advanced customization <span>(optional)</span></summary>
               <p className={styles.fitHelp}>
-                Height can also be included in your prompt. Inseam helps refine the starting frame-size suggestion.
+                Add rider measurements to refine the starting frame-size suggestion, or set a maximum budget for the parts in your build.
               </p>
               <div className={styles.fitGrid}>
                 <label className={styles.fitField}>
@@ -560,26 +560,25 @@ export default function CustomBikeBuilder({
                     disabled={aiLoading}
                   />
                 </label>
+                <label className={styles.budgetField}>
+                  <span className={styles.axisLabel}>
+                    Maximum parts budget (₱, optional)
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    value={budgetInput}
+                    onChange={(event) => setBudgetInput(event.target.value)}
+                    className={styles.budgetInput}
+                    placeholder="For example, 50000"
+                    aria-label="Maximum parts budget (PHP)"
+                    disabled={aiLoading}
+                  />
+                </label>
               </div>
             </details>
-
-            <label className={styles.budgetField}>
-              <span className={styles.axisLabel}>
-                Maximum parts budget (₱, optional)
-              </span>
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                step="0.01"
-                value={budgetInput}
-                onChange={(event) => setBudgetInput(event.target.value)}
-                className={styles.budgetInput}
-                placeholder="For example, 50000"
-                aria-label="Maximum parts budget (PHP)"
-                disabled={aiLoading}
-              />
-            </label>
 
             <div className={styles.chips}>
               {AI_SUGGESTIONS.map((suggestion) => (
