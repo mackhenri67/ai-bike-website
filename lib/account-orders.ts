@@ -73,9 +73,9 @@ export function canReviewOrderProducts(order: Pick<OrderRow, "status" | "payment
 }
 
 /** A customer may cancel only before fulfillment work has started. */
-export function canCancelCustomerOrder(order: Pick<OrderRow, "status" | "fulfillment_stage">): boolean {
+export function canCancelCustomerOrder(order: Pick<OrderRow, "status" | "fulfillment_stage" | "gcash_refund_pending">): boolean {
  const stage = order.fulfillment_stage ?? "order_placed";
- return order.status === "pending" && stage === "order_placed";
+ return order.status === "pending" && stage === "order_placed" && order.gcash_refund_pending !== true;
 }
 
 
