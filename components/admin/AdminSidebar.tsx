@@ -45,7 +45,7 @@ export default function AdminSidebar({ user }: { user: User | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  const { unreadCount } = useNewOrders();
+  const { unreadCount, eventUnreadCount } = useNewOrders();
   const messageCount = useAdminMessageCount();
   const staff = isStaff(user);
   const visibleItems = staff
@@ -115,7 +115,7 @@ export default function AdminSidebar({ user }: { user: User | null }) {
               active={isActive(item.href)}
               onClick={close}
               badge={
-                item.href === "/admin/orders" ? unreadCount || undefined : item.href === "/admin/messages" ? messageCount || undefined : undefined
+                item.href === "/admin/orders" ? unreadCount || undefined : item.href === "/admin/events" ? eventUnreadCount || undefined : item.href === "/admin/messages" ? messageCount || undefined : undefined
               }
             />
           ))}
