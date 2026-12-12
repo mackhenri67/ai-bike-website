@@ -102,7 +102,7 @@ export function NewOrdersProvider({ children }: { children: ReactNode }) {
     const [result, eventResult] = await Promise.all([getNewOrderIds(), getNewEventRegistrationIds()]);
     if (!result.error) {
       const ids = result.ids;
-      setCount(ids.length);
+      setCount(ids.filter((id) => id.startsWith("order:")).length);
       const key = keyRef.current;
       if (!key) {
         setUnreadCount(ids.length);
