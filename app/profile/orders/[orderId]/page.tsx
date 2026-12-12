@@ -412,7 +412,6 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
                     <DetailRow label="GCash sender" value={order.payment_receipt?.sender ?? null} />
                   </dl>
                   {order.payment_receipt?.url ? <ProofOfPaymentViewer src={order.payment_receipt.url} /> : null}
-                  {order.payment_status === "pending" && order.payment_method === "gcash" ? <Link href={`/gcash-payment/${encodeURIComponent(order.order_number)}`} className={styles.primaryLink}>Continue GCash payment</Link> : null}
                 </div>
               </section>
             </aside>
