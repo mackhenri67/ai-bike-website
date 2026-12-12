@@ -1,4 +1,4 @@
-import type {OrderRow,EventRegistrationRow} from "./data/types";
+import type {OrderRow,EventRegistrationRow,EventRow} from "./data/types";
 export const ACCOUNT_ORDER_FILTERS=[
  ["all","All orders"],["pending","Processing"],["shipping","Shipping"],
  ["completed","Delivered"],["returns","Returns / refunds"],["cancelled","Cancelled"],
@@ -117,9 +117,23 @@ export function isPaidEventTicketAwaitingCheckIn(
     && registration.attendance_status !== "completed";
 }
 
-/** Event announcements are reserved for active registrations with approved (paid) tickets. */
+/** Event announcements are visible only to paid, active registrations while the event is still ongoing/upcoming. */
 export function canViewEventAnnouncements(
-  registration: Pick<EventRegistrationRow, "status" | "payment_status">,
+  registration: Pick<EventRegistrationRow, "status" | "payment_status"> & {
+    event?: Pick<EventRow, "status" | "event_date" | "end_date"> | null;
+  },
+  now = Date.now(),
 ): boolean {
-  return registration.status === "registered" && registration.payment_status === "paid";
+  if (registration.status !== "registered" || registration.payment_status !== "paid") return false;
+  const event = registration.event;
+  if (!event || event.status === "cancelled") return false;
+
+  // Date-only event dates are treated as running through the end of that day.
+  const endValue = event.end_date || event.event_date;
+  if (!endValue) return false;
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(endValue);
+  const parsedEnd = Date.parse(dateOnly ? `${endValue}T23:59:59+08:00` : endValue);
+  if (!Number.isFinite(parsedEnd)) return false;
+  const eventEnd = event.end_date || dateOnly ? parsedEnd : parsedEnd + 24 * 60 * 60 * 1000;
+  return now <= eventEnd;
 }
