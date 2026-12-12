@@ -17,12 +17,12 @@ export const metadata: Metadata = {
 };
 
 type LoginPageProps = {
-  searchParams: Promise<{ next?: string; confirmation?: string }>;
+  searchParams: Promise<{ next?: string; confirmation?: string; account?: string }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const user = await getUser();
-  const { next, confirmation } = await searchParams;
+  const { next, confirmation, account } = await searchParams;
 
   // Already signed in? Go to the profile area.
   if (user) {
@@ -34,6 +34,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     "/profile",
   );
   const signupHref = `/signup?next=${encodeURIComponent(nextPath)}`;
+  const initialAccountNotice =
+    account === "administrator" || account === "staff" ? account : null;
 
   return (
     <>
@@ -53,7 +55,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               signing in, or request a new link.
             </p>
           ) : null}
-          <LoginForm next={nextPath} />
+          <LoginForm next={nextPath} initialAccountNotice={initialAccountNotice} />
           <p className={styles.switch}>
             New to LnR Cycle Center?{" "}
             <Link href={signupHref} className={styles.switchLink}>
