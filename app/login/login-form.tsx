@@ -1,23 +1,27 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   customerLogin,
   customerForgotPassword,
   type ForgotState,
+  clearRoutedAdminSession,
 } from "./actions";
 import { getBrowserClient } from "@/lib/supabase/client";
 import styles from "@/app/customer-auth.module.css";
 
-const INITIAL_LOGIN: { error: string | null } = { error: null };
+const INITIAL_LOGIN: { error: string | null; accountType?: "administrator" | "staff" } = { error: null };
 const INITIAL_FORGOT: ForgotState = { status: "idle", message: null };
+
+type AccountNotice = "administrator" | "staff";
 
 type LoginFormProps = {
   /** Sanitized in-app path to continue to after signing in. */
   next: string;
+  initialAccountNotice?: AccountNotice | null;
 };
 
-export default function LoginForm({ next }: LoginFormProps) {
+export default function LoginForm({ next, initialAccountNotice = null }: LoginFormProps) {
   const [loginState, loginAction, isSubmitting] = useActionState(
     customerLogin,
     INITIAL_LOGIN
@@ -29,6 +33,37 @@ export default function LoginForm({ next }: LoginFormProps) {
   const [showForgot, setShowForgot] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
+  const [accountNotice, setAccountNotice] = useState<AccountNotice | null>(initialAccountNotice);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [isClearingPrivilegedSession, startClearingPrivilegedSession] = useTransition();
+
+  useEffect(() => {
+    if (loginState.accountType) {
+      setAccountNotice(loginState.accountType);
+      setNoticeDismissed(false);
+      setNoticeError(null);
+    }
+  }, [loginState]);
+
+  const visibleAccountNotice = noticeDismissed
+    ? null
+    : loginState.accountType ?? accountNotice;
+
+  function handleDifferentAccount() {
+    setNoticeError(null);
+    startClearingPrivilegedSession(async () => {
+      const result = await clearRoutedAdminSession();
+      if (result.error) {
+        setNoticeError(result.error);
+        return;
+      }
+      setAccountNotice(null);
+      setNoticeDismissed(true);
+      setFormKey((current) => current + 1);
+    });
+  }
 
   async function handleGoogleSignIn() {
     setGoogleError(null);
@@ -61,7 +96,7 @@ export default function LoginForm({ next }: LoginFormProps) {
 
   return (
     <>
-      <form action={loginAction} noValidate className={styles.form}>
+      <form key={formKey} action={loginAction} noValidate className={styles.form}>
         <input type="hidden" name="next" value={next} />
 
         <div className={styles.field}>
@@ -197,6 +232,50 @@ export default function LoginForm({ next }: LoginFormProps) {
           />
         </svg>
       </button>
+
+      {visibleAccountNotice ? (
+        <div className={styles.accountModalBackdrop} role="presentation">
+          <section
+            className={styles.accountModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="account-modal-title"
+            aria-describedby="account-modal-description"
+          >
+            <div className={styles.accountModalIcon} aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3.5 19 6v5.2c0 4.5-2.9 7.8-7 9.3-4.1-1.5-7-4.8-7-9.3V6l7-2.5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/>
+                <path d="m9 12 2 2 4-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <h2 className={styles.accountModalTitle} id="account-modal-title">
+              You&apos;re signing in with a {visibleAccountNotice === "administrator" ? "administrator" : "staff"} account
+            </h2>
+            <p className={styles.accountModalText} id="account-modal-description">
+              This account is for the LNR Cycle Center {visibleAccountNotice === "administrator" ? "admin" : "staff"} workspace, not the customer site. You can continue to your {visibleAccountNotice === "administrator" ? "administrator" : "staff"} dashboard or sign in with a different customer account.
+            </p>
+            {noticeError ? (
+              <p className={styles.accountModalError} role="alert">{noticeError}</p>
+            ) : null}
+            <div className={styles.accountModalActions}>
+              <a
+                href={visibleAccountNotice === "administrator" ? "/admin" : "/admin/dashboard"}
+                className={styles.accountModalPrimary}
+              >
+                Go to admin site
+              </a>
+              <button
+                type="button"
+                className={styles.accountModalSecondary}
+                onClick={handleDifferentAccount}
+                disabled={isClearingPrivilegedSession}
+              >
+                {isClearingPrivilegedSession ? "Switching account…" : "Log in with a different account"}
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </>
   );
 }
