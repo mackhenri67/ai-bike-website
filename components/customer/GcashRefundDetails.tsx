@@ -174,8 +174,10 @@ export default function CustomerGcashRefundDetails({
                 <h2 id="gcash-refund-title">GCash Refund Details</h2>
                 <p>
                   {type === "order" && cancellationRequired
-                    ? "Provide the GCash account where LNR Cycle Center should send your refund. Your cancellation will be finalized after submission."
-                    : "Provide the GCash account where LNR Cycle Center should send your refund."}
+                    ? "Provide the GCash account where LNR Cycle Center should send your refund. Your order will stay in Returns / Refunds until the transfer is completed."
+                    : type === "event"
+                      ? "Provide the GCash account where LNR Cycle Center should send your refund. Your event registration will stay in Returns / Refunds until the transfer is completed."
+                      : "View the GCash account details saved for this refund."}
                 </p>
               </div>
               <button
