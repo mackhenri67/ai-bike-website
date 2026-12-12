@@ -1,6 +1,7 @@
 "use server";
 
 import { getPrivilegedAccountForUser } from "@/lib/auth/privileged-account";
+import { clearSessionCookies } from "@/lib/auth/clear-session-cookies";
 import { redirect } from "next/navigation";
 import { createAdminSessionClient, createClient } from "@/lib/supabase/server";
 import { sanitizeNext } from "@/lib/navigation";
@@ -48,22 +49,24 @@ export async function customerLogin(
 
   const privilegedAccount = await getPrivilegedAccountForUser(user);
   if (privilegedAccount) {
-    // Keep privileged identities out of the customer session namespace. Transfer
-    // the verified Supabase session to the dedicated admin/staff cookie instead.
-    await supabase.auth.signOut({ scope: "local" });
-
+    // Keep privileged identities out of the customer session namespace. First
+    // establish the admin cookie, then remove only the customer cookie storage.
+    // Calling auth.signOut here would revoke the refresh token we're transferring.
     if (!privilegedAccount.active) {
+      await supabase.auth.signOut({ scope: "local" });
       const adminClient = await createAdminSessionClient();
       await adminClient?.auth.signOut({ scope: "local" });
       return { error: "This staff account is currently disabled. Please contact an administrator." };
     }
 
     if (!signInData.session) {
+      await supabase.auth.signOut({ scope: "local" });
       return { error: "We couldn't establish your admin session. Please sign in at the admin login page." };
     }
 
     const adminClient = await createAdminSessionClient();
     if (!adminClient) {
+      await supabase.auth.signOut({ scope: "local" });
       return { error: "The admin sign-in service is unavailable. Please try again." };
     }
 
@@ -74,8 +77,11 @@ export async function customerLogin(
     if (sessionError) {
       console.error("[auth] could not transfer privileged login to admin session:", sessionError.message);
       await adminClient.auth.signOut({ scope: "local" });
+      await supabase.auth.signOut({ scope: "local" });
       return { error: "We couldn't open the admin workspace. Please try signing in at /admin/login." };
     }
+
+    await clearSessionCookies("customer");
 
     return {
       error: null,
