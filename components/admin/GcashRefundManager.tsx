@@ -78,6 +78,12 @@ export default function GcashRefundManager({ type, resourceId, reference }: {
         ? await reviewGcashPaymentAction(resourceId, decision, decision === "rejected" ? rejectReason || null : null)
         : await reviewRegistrationAction(resourceId, decision, decision === "rejected" ? rejectReason || null : null);
       if (result.error) throw new Error(result.error);
+      if (decision === "rejected") {
+        setOpen(false);
+        setData(null);
+        router.refresh();
+        return;
+      }
       await load();
       router.refresh();
     } catch (reason) {
