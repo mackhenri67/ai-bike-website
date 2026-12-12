@@ -121,7 +121,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
       qrPath = path;
     }
 
-    let cancellationCompleted = false;
     if (order.status === "pending") {
       const { error: submitError } = await admin.rpc("lnr_submit_customer_gcash_refund_details", {
         p_order: order.id,
@@ -141,7 +140,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
           alreadySubmitted ? 409 : 503,
         );
       }
-      cancellationCompleted = true;
     } else {
       // Preserve compatibility for older orders cancelled before this workflow.
       const { error: saveError } = await admin.from("order_gcash_refund_details").insert({
@@ -162,7 +160,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
     revalidatePath("/profile");
     revalidatePath("/admin/orders");
     revalidatePath(`/profile/orders/${order.id}`);
-    return NextResponse.json({ ok: true, cancellationCompleted }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ ok: true, refundPending: true }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (uploadedPath) {
       const admin = getAdminClient();
