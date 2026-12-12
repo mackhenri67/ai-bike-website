@@ -186,7 +186,7 @@ export default function CustomersManager({
                             </div>
                             <div className={styles.detailItem}>
                               <span className={styles.detailLabel}>
-                                Address:
+                                Street Name, Building, House No.:
                               </span>
                               <span className={styles.detailValue}>
                                 {customer.address}
