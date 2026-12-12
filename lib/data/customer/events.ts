@@ -17,6 +17,23 @@ export async function listPublishedEvents(upcomingOnly = false): Promise<QueryRe
   const now = Date.now();
   return { data: ((data as EventRow[]) ?? []).filter((event) => !upcomingOnly || isEventRegistrationOpen(event, now)), error: null };
 }
+export async function searchPublishedEvents(query: string): Promise<QueryResult<EventRow[]>> {
+  const term = query.trim().slice(0, 100);
+  if (!term) return { data: [], error: null };
+  const supabase = await createClient();
+  if (!supabase) return { data: null, error: null };
+  const escapedTerm = term.replace(/[\\%_]/g, "\\export async function getPublishedEventBySlug(slug: string): Promise<QueryResult<EventRow | null>> {");
+  const { data, error } = await supabase
+    .from("events")
+    .select(EVENT_SELECT)
+    .eq("status", "published")
+    .ilike("title", `%${escapedTerm}%`)
+    .order("event_date", { ascending: true })
+    .limit(60);
+  if (error) return { data: null, error: toFriendlyDbError(error) };
+  return { data: (data as EventRow[]) ?? [], error: null };
+}
+
 export async function getPublishedEventBySlug(slug: string): Promise<QueryResult<EventRow | null>> {
   const supabase = await createClient(); if (!supabase) return { data: null, error: null };
   const { data, error } = await supabase.from("events").select(EVENT_SELECT).eq("slug", slug).eq("status", "published").maybeSingle();
