@@ -22,7 +22,7 @@ export async function searchPublishedEvents(query: string): Promise<QueryResult<
   if (!term) return { data: [], error: null };
   const supabase = await createClient();
   if (!supabase) return { data: null, error: null };
-  const escapedTerm = term.replace(/[\\%_]/g, "\\export async function getPublishedEventBySlug(slug: string): Promise<QueryResult<EventRow | null>> {");
+  const escapedTerm = term.replace(/[\\%_]/g, (character) => "\\" + character);
   const { data, error } = await supabase
     .from("events")
     .select(EVENT_SELECT)
