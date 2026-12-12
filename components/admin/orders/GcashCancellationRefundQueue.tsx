@@ -61,7 +61,7 @@ export default function GcashCancellationRefundQueue({
             {orders.some((order) => order.gcash_refund_queue_error) ? (
               <tr><td colSpan={5} className={styles.empty}>GCash refund details could not be loaded. Check migration 0052_gcash_cancellation_refunds.sql and refresh this page.</td></tr>
             ) : !pending.length ? (
-              <tr><td colSpan={5} className={styles.empty}>No eligible GCash cancellation refunds are awaiting settlement. A request appears here after the payment is verified and the customer submits refund details.</td></tr>
+              <tr><td colSpan={5} className={styles.empty}>No GCash refund requests are awaiting settlement. New requests appear here as soon as the customer submits details, including while payment verification is pending.</td></tr>
             ) : null}
             {pending.map((order, index) => {
               const submittedAt = order.gcash_refund_submitted_at ?? null;
