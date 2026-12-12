@@ -2,6 +2,68 @@ import "server-only";
 import { ChatError, chatActor, chatBody, chatRequest, chatUuid } from "@/lib/chat/server";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
 import { getAdminClient } from "@/lib/supabase/admin";
+function parseRetryAfter(value: string | null): number | null {
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? Math.max(0, (timestamp - Date.now()) / 1000) : null;
+}
+
+async function logGroqRateLimit(response: Response, attempt: number) {
+  let providerCode: string | undefined;
+  let providerType: string | undefined;
+  let providerMessage: string | undefined;
+  try {
+    const payload: unknown = await response.clone().json();
+    const error = isRecord(payload) && isRecord(payload.error) ? payload.error : null;
+    if (error) {
+      if (typeof error.code === "string") providerCode = error.code.slice(0, 100);
+      if (typeof error.type === "string") providerType = error.type.slice(0, 100);
+      if (typeof error.message === "string") providerMessage = error.message.slice(0, 240);
+    }
+  } catch {
+    // The status and response headers still identify the failure.
+  }
+  console.error("[chat-assistant] Groq rate limit reached", {
+    status: response.status,
+    attempt,
+    code: providerCode,
+    type: providerType,
+    message: providerMessage,
+    retryAfter: response.headers.get("retry-after"),
+    remainingRequests: response.headers.get("x-ratelimit-remaining-requests"),
+    remainingTokens: response.headers.get("x-ratelimit-remaining-tokens"),
+    resetRequests: response.headers.get("x-ratelimit-reset-requests"),
+    resetTokens: response.headers.get("x-ratelimit-reset-tokens"),
+  });
+}
+
+async function requestGroq(apiKey: string, payload: Record<string, unknown>): Promise<Response> {
+  const send = () => fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(22_000),
+    body: JSON.stringify(payload),
+  });
+
+  let response = await send();
+  if (response.status !== 429) return response;
+
+  await logGroqRateLimit(response, 1);
+  const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
+
+  // Retry once only when Groq explicitly says the short window is about to reset.
+  // Longer waits usually indicate a daily quota; never hold a chat request open.
+  if (retryAfter === null || retryAfter > 2) return response;
+
+  await new Promise((resolve) => setTimeout(resolve, Math.max(250, Math.ceil(retryAfter * 1000))));
+  response = await send();
+  if (response.status === 429) await logGroqRateLimit(response, 2);
+  return response;
+}
+
 import { RECOMMENDATION_BUDGET_PENDING_MARKER, isRecommendationRequest, shouldAskForRecommendationBudget } from "@/lib/chat/recommendation-flow";
 
 export const runtime = "nodejs";
@@ -129,7 +191,7 @@ export async function POST(request: Request) {
     const customerHistory = history.filter((message) => message.sender_role === "customer" && message.body).map((message) => message.body);
     const historyText = customerHistory.join("\n");
     const supportOnlyQuestion = SUPPORT_SIGNALS.test(question) && !PRODUCT_SIGNALS.test(question);
-    if (supportOnlyQuestion) return { handled: false };
+    if (supportOnlyQuestion) return { handled: false, reason: "human_support" };
 
     // Ask for budget only once. This hidden marker lets the next customer reply
     // continue the recommendation without another follow-up question.
@@ -164,21 +226,18 @@ export async function POST(request: Request) {
       .eq("conversation_id", conversationId).is("sender_user_id", null).eq("is_automated", true)
       .gte("created_at", new Date(Date.now() - 60_000).toISOString());
     if (rateError) console.error("[chat-assistant] Rate check failed:", rateError.code);
-    else if ((count ?? 0) >= 5) return { handled: false, rateLimited: true };
+    else if ((count ?? 0) >= 5) return { handled: false, reason: "rate_limited" };
 
     const products = await findProducts(admin, historyText);
     const normalizedHistory = historyText.toLowerCase();
     const mentionedCatalogProduct = products.some((product) =>
       product.name.length >= 3 && normalizedHistory.includes(product.name.toLowerCase()),
     );
-    if (!PRODUCT_SIGNALS.test(historyText) && !mentionedCatalogProduct && !isRecommendationRequest(historyText)) return { handled: false };
+    if (!PRODUCT_SIGNALS.test(historyText) && !mentionedCatalogProduct && !isRecommendationRequest(historyText)) return { handled: false, reason: "human_support" };
 
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      cache: "no-store", signal: AbortSignal.timeout(22_000),
-      body: JSON.stringify({
-        model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
+    const response = await requestGroq(apiKey, {
+        // Keep chat traffic on a separate model from the AI Bike Builder.
+        model: process.env.GROQ_CHAT_MODEL?.trim() || "qwen/qwen3.8-27b",
         max_completion_tokens: 650, temperature: 0.2, response_format: { type: "json_object" },
         messages: [
           { role: "system", content: [
@@ -197,10 +256,28 @@ export async function POST(request: Request) {
             latestQuestion: question, continuingRecommendation: pendingBudgetClarification, products,
           }) },
         ],
-      }),
-    });
+      });
+    if (response.status === 429) {
+      throw new ChatError("The AI assistant is temporarily busy because Groq has reached a usage limit. Your message is saved. Please try AI again shortly; the shop team can still reply here.", 503);
+    }
     if (!response.ok) {
-      console.error("[chat-assistant] Groq request failed:", response.status);
+      let providerCode: string | undefined;
+      let providerType: string | undefined;
+      let providerMessage: string | undefined;
+      try {
+        const payload: unknown = await response.clone().json();
+        const error = isRecord(payload) && isRecord(payload.error) ? payload.error : null;
+        if (error) {
+          if (typeof error.code === "string") providerCode = error.code.slice(0, 100);
+          if (typeof error.type === "string") providerType = error.type.slice(0, 100);
+          if (typeof error.message === "string") providerMessage = error.message.slice(0, 240);
+        }
+      } catch {
+        // Ignore non-JSON provider error bodies.
+      }
+      console.error("[chat-assistant] Groq request failed", {
+        status: response.status, code: providerCode, type: providerType, message: providerMessage,
+      });
       throw new ChatError("AI product help is temporarily unavailable. Your message was still sent to the shop.", 503);
     }
 
@@ -212,9 +289,9 @@ export async function POST(request: Request) {
     let generated: unknown;
     try { generated = JSON.parse(output) as unknown; }
     catch { throw new ChatError("The AI assistant could not prepare an answer. Your message was still sent to the shop.", 502); }
-    if (!isRecord(generated) || generated.handled !== true || typeof generated.answer !== "string") return { handled: false };
+    if (!isRecord(generated) || generated.handled !== true || typeof generated.answer !== "string") return { handled: false, reason: "needs_human" };
     const answer = generated.answer.trim().slice(0, 1800);
-    if (!answer) return { handled: false };
+    if (!answer) return { handled: false, reason: "needs_human" };
 
     const requestedIds = Array.isArray(generated.recommendedProductIds)
       ? generated.recommendedProductIds.filter((value): value is string => typeof value === "string")
