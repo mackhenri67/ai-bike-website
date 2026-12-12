@@ -10,7 +10,7 @@ import {
 import { getBrowserClient } from "@/lib/supabase/client";
 import styles from "@/app/customer-auth.module.css";
 
-const INITIAL_LOGIN: { error: string | null; accountType?: "administrator" | "staff" } = { error: null };
+const INITIAL_LOGIN: { error: string | null; accountType?: "administrator" | "staff" | "staff-disabled" } = { error: null };
 const INITIAL_FORGOT: ForgotState = { status: "idle", message: null };
 
 type AccountNotice = "administrator" | "staff" | "staff-disabled";
