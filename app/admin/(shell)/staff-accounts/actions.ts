@@ -124,11 +124,7 @@ export async function createStaffAccountAction(
 
     // Compare normalized addresses case-insensitively. Escape LIKE wildcards
     // so characters such as "_" or "%" in a valid email are treated literally.
-    const escapedEmailPattern = email.replace(/[\\%_]/g, "\\    const { data: emailCustomer, error: emailCustomerError } = await admin
-      .from("customers")
-      .select("id")
-      .eq("email", email)
-      .limit(1);");
+    const escapedEmailPattern = email.replace(/[\\%_]/g, "\\$&");
     const { data: emailCustomer, error: emailCustomerError } = await admin
       .from("customers")
       .select("id")
