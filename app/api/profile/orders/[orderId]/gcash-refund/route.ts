@@ -104,11 +104,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
     if (qrFile instanceof File && qrFile.size > 0 && (!MIME.has(qrFile.type.toLowerCase()) || qrFile.size > 10 * 1024 * 1024)) return fail("Use a JPG, PNG or WebP QR image up to 10 MB.");
 
     const { data: existing, error: existingError } = await admin.from("order_gcash_refund_details")
-      .select("gcash_qr_path,refund_receipt_path").eq("order_id", order.id).maybeSingle();
+      .select("id,gcash_qr_path,refund_receipt_path,submitted_at").eq("order_id", order.id).maybeSingle();
     if (existingError) return fail("GCash refund details are not set up yet. Apply migration 0052_gcash_cancellation_refunds.sql.", 503);
-    if (existing?.refund_receipt_path) return fail("The refund receipt has already been uploaded. Contact the shop if your GCash details need to be changed.", 409);
+    if (existing) return fail("Your GCash refund details have already been submitted and cannot be changed. Contact LNR Cycle Center through Messages if a correction is needed.", 409);
 
-    let qrPath = existing?.gcash_qr_path ?? null;
+    // Customer refund destination details are first-submission-only. The unique
+    // order_id constraint is the final guard against concurrent repeat requests.
+    let qrPath: string | null = null;
     if (qrFile instanceof File && qrFile.size > 0) {
       const path = `customers/${customer.id}/orders/${order.id}/qr/${randomUUID()}.${imageExtension(qrFile.type.toLowerCase())}`;
       const { error } = await admin.storage.from(BUCKET).upload(path, Buffer.from(await qrFile.arrayBuffer()), {
@@ -130,30 +132,33 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
       });
       if (submitError) {
         if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
+        const message = submitError.message || "Your cancellation and refund details could not be saved.";
+        const alreadySubmitted = /already|only be cancelled while still processing/i.test(message);
         return fail(
           submitError.message?.includes("function") || submitError.code === "PGRST202"
             ? "Apply migration 0053_customer_gcash_refund_submission.sql, then try again."
-            : submitError.message || "Your cancellation and refund details could not be saved.",
-          503,
+            : message,
+          alreadySubmitted ? 409 : 503,
         );
       }
       cancellationCompleted = true;
     } else {
       // Preserve compatibility for older orders cancelled before this workflow.
-      const { error: saveError } = await admin.from("order_gcash_refund_details").upsert({
+      const { error: saveError } = await admin.from("order_gcash_refund_details").insert({
         order_id: order.id,
         customer_id: customer.id,
         gcash_name: gcashName,
         gcash_number: gcashNumber,
         gcash_qr_path: qrPath,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "order_id" });
+      });
       if (saveError) {
         if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
+        if (saveError.code === "23505") {
+          return fail("Your GCash refund details have already been submitted and cannot be changed. Contact LNR Cycle Center through Messages if a correction is needed.", 409);
+        }
         return fail("Your GCash refund details could not be saved. Please try again.", 503);
       }
     }
-    if (uploadedPath && existing?.gcash_qr_path) await admin.storage.from(BUCKET).remove([existing.gcash_qr_path]);
     revalidatePath("/profile");
     revalidatePath("/admin/orders");
     revalidatePath(`/profile/orders/${order.id}`);
