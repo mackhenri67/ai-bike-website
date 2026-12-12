@@ -375,7 +375,7 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
           <div className={styles.contentGrid}>
             <section className={styles.mainPanel} aria-labelledby="items-title">
               <div className={styles.sectionHeading}>
-                <div><p className={styles.eyebrow}>PURCHASE</p><h2 id="items-title">Your purchase</h2></div>
+                <div><p className={styles.eyebrow}>PURCHASE</p><h2 id="items-title">Your items in this order</h2></div>
                 <span className={styles.itemCount}>{items.length} {items.length === 1 ? "item" : "items"}</span>
               </div>
               {order.custom_build_id ? <span className={styles.buildTag}>Custom bike build</span> : null}
