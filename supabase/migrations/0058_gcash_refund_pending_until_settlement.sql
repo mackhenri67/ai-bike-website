@@ -38,11 +38,13 @@ begin
   v_payment_failed :=
     lower(trim(coalesce(v_order.payment_status, ''))) in ('failed','rejected','unpaid')
     or exists (select 1 from public.gcash_payments where order_id = p_order and lower(trim(coalesce(status, ''))) in ('failed','rejected','unpaid'));
-  v_payment_submitted :=
-    not v_payment_failed and (
-      lower(trim(coalesce(v_order.payment_status, ''))) in ('pending','pending_verification','awaiting_verification','submitted','processing')
-      or exists (select 1 from public.gcash_payments where order_id = p_order and lower(trim(coalesce(status, ''))) in ('pending','pending_verification','awaiting_verification','submitted','processing','paid','approved','verified','success','successful'))
-    );
+  v_payment_submitted := not v_payment_failed and (
+    v_payment_verified or exists (
+      select 1 from public.gcash_payments
+       where order_id = p_order
+         and lower(trim(coalesce(status, ''))) in ('pending','pending_verification','awaiting_verification','submitted','processing')
+    )
+  );
 
   if lower(trim(coalesce(v_order.payment_method, ''))) <> 'gcash' or coalesce(v_order.total, 0) <= 0 or not v_payment_submitted then
     raise exception 'A pending or verified GCash payment is required for this refund workflow.';
@@ -128,9 +130,10 @@ begin
   select * into v_payment from public.gcash_payments where order_id = p_order for update;
   if not found or v_payment.status <> 'pending' then raise exception 'This payment is not awaiting review.'; end if;
 
+  -- Keep a refund-requested order active in its temporary Returns / Refunds
+  -- state even if the payment proof is rejected. No refund is due in that case.
   v_next_status := case
     when p_decision = 'paid' and v_order.status = 'pending' and not v_refund_requested then 'shipping'
-    when p_decision = 'rejected' and v_order.status = 'pending' and v_refund_requested then 'cancelled'
     else v_order.status
   end;
 
@@ -139,17 +142,13 @@ begin
     reviewed_by = p_admin, reviewed_at = now()
    where id = v_payment.id;
 
-  if v_next_status = 'cancelled' and v_order.status <> 'cancelled' then
-    perform public.lnr_restore_order_stock_for_gcash_refund(p_order, p_admin);
-  end if;
-
   update public.orders set payment_status = p_decision, status = v_next_status,
     payment_reference = v_payment.reference_number, updated_at = now()
    where id = p_order;
 
   v_history_note := case
     when p_decision = 'paid' and v_refund_requested then 'GCash payment verified; customer refund remains in Returns / Refunds awaiting transfer'
-    when p_decision = 'rejected' and v_refund_requested then 'GCash payment rejected; no refund is due and the order was cancelled'
+    when p_decision = 'rejected' and v_refund_requested then 'GCash payment rejected; no refund is due; order remains pending for customer follow-up'
     when p_decision = 'paid' then 'GCash payment verified'
     else 'GCash payment rejected: ' || coalesce(nullif(trim(p_reason), ''), 'submit a corrected proof')
   end;
@@ -216,7 +215,9 @@ begin
   v_refund_requested := exists (
     select 1 from public.event_gcash_refund_details where registration_id = p_registration and refund_receipt_path is null
   );
-  v_next_status := case when p_decision = 'rejected' and v_refund_requested then 'cancelled' else r.status end;
+  -- A rejected proof ends the refund request because no refund is owed, but
+  -- it does not cancel the registration. The customer can submit new proof or cancel normally.
+  v_next_status := r.status;
   update public.event_registrations set payment_status = p_decision, status = v_next_status,
     rejection_reason = case when p_decision = 'rejected' then nullif(trim(p_reason), '') else null end,
     reviewed_at = now(), reviewed_by = p_admin, updated_at = now()
