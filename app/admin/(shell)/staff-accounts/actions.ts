@@ -10,7 +10,7 @@ export type StaffCreateState = {
   success: string | null;
 };
 
-const EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function createStaffAccountAction(
   _previous: StaffCreateState,
@@ -122,10 +122,17 @@ export async function createStaffAccountAction(
       };
     }
 
-    const { data: emailCustomer, error: emailCustomerError } = await admin
+    // Compare normalized addresses case-insensitively. Escape LIKE wildcards
+    // so characters such as "_" or "%" in a valid email are treated literally.
+    const escapedEmailPattern = email.replace(/[\\%_]/g, "\\    const { data: emailCustomer, error: emailCustomerError } = await admin
       .from("customers")
       .select("id")
       .eq("email", email)
+      .limit(1);");
+    const { data: emailCustomer, error: emailCustomerError } = await admin
+      .from("customers")
+      .select("id")
+      .ilike("email", escapedEmailPattern)
       .limit(1);
 
     if (emailCustomerError) {
