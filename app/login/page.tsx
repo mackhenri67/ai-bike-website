@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   );
   const signupHref = `/signup?next=${encodeURIComponent(nextPath)}`;
   const initialAccountNotice =
-    account === "administrator" || account === "staff" ? account : null;
+    account === "administrator" || account === "staff" || account === "staff-disabled" ? account : null;
 
   return (
     <>
