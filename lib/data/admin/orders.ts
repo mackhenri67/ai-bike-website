@@ -171,8 +171,17 @@ export async function listNewOrderIds(): Promise<QueryResult<string[]>> {
     admin.from("order_gcash_refund_details").select("order_id").is("refund_receipt_path", null),
   ]);
   if (pendingResult.error) return { data: null, error: toFriendlyDbError(pendingResult.error) };
-  const ids = new Set<string>((pendingResult.data ?? []).map((row) => row.id as string));
-  if (!refundResult.error) for (const row of refundResult.data ?? []) ids.add(row.order_id as string);
+  const ids = new Set<string>((pendingResult.data ?? []).map((row) => "order:" + String(row.id)));
+  if (!refundResult.error) {
+    const refundIds = [...new Set((refundResult.data ?? []).map((row) => row.order_id as string))];
+    if (refundIds.length) {
+      const related = await admin.from("orders").select("id,status,payment_method,payment_status")
+        .in("id", refundIds).in("status", ["pending", "cancelled"]).eq("payment_method", "gcash");
+      for (const order of related.data ?? []) {
+        if (!["rejected", "failed"].includes(String(order.payment_status).toLowerCase())) ids.add("refund:" + String(order.id));
+      }
+    }
+  }
   return { data: [...ids], error: null };
 }
 
