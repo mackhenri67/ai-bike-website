@@ -417,7 +417,7 @@ export default async function AdminDashboardPage() {
             <p className={styles.eyebrow}>ADMIN PRIORITIES</p>
             <h2 className={styles.sectionHeading}>Priority actions</h2>
             <p className={styles.sectionDescription}>
-              Resolve pending payments, stock issues, and customer questions before reviewing performance.
+              Focus on outstanding customer questions and events that still need publishing.
             </p>
           </div>
         </div>
@@ -429,7 +429,7 @@ export default async function AdminDashboardPage() {
                 <span className={styles.panelEyebrow}>PRIORITY CHECK</span>
                 <h3 className={styles.panelTitle}>Needs attention</h3>
                 <p className={styles.panelMeta}>
-                  Outstanding items that may need admin action.
+                  Follow up on customer questions and unpublished events.
                 </p>
               </div>
               <span className={styles.headerIcon} aria-hidden="true">
@@ -441,24 +441,6 @@ export default async function AdminDashboardPage() {
             </div>
 
             <ul className={styles.attentionList}>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}>
-                  <strong>Event payments</strong>
-                  <small>Registrations awaiting payment review</small>
-                </span>
-                <Link href="/admin/registrations" className={`${styles.attentionCount} ${(stats?.pendingSignups ?? 0) > 0 ? styles.attentionWarning : styles.attentionClear}`}>
-                  {stats?.pendingSignups ?? 0} <span>riders</span>
-                </Link>
-              </li>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}>
-                  <strong>Inventory alerts</strong>
-                  <small>{businessInsights.error ? "Stock status is currently unavailable" : `${businessInsights.inventory.outOfStock} out of stock · ${businessInsights.inventory.lowStock} low · ${businessInsights.inventory.warningStock} warning`}</small>
-                </span>
-                <Link href="/admin/products" className={`${styles.attentionCount} ${inventoryAlertCount === null ? styles.attentionNeutral : inventoryAlertCount > 0 ? styles.attentionWarning : styles.attentionClear}`}>
-                  {inventoryAlertCount === null ? "—" : inventoryAlertCount} <span>products</span>
-                </Link>
-              </li>
               <li className={styles.attentionItem}>
                 <span className={styles.attentionCopy}>
                   <strong>Event questions</strong>
