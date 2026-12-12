@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import styles from "./GcashRefundDetails.module.css";
 
@@ -28,6 +29,7 @@ export default function CustomerGcashRefundDetails({
   resourceId,
   reference,
   autoOpen = false,
+  paymentContinuationHref,
   onDismiss,
   onSubmitted,
 }: {
@@ -35,6 +37,7 @@ export default function CustomerGcashRefundDetails({
   resourceId: string;
   reference: string;
   autoOpen?: boolean;
+  paymentContinuationHref?: string | null;
   onDismiss?: () => void;
   onSubmitted?: () => void;
 }) {
@@ -250,6 +253,18 @@ export default function CustomerGcashRefundDetails({
                       mobile number and optional QR code can only be submitted once. They cannot be edited
                       after submission. Contact LNR through Messages if you need help.
                     </p>
+
+                    {paymentContinuationHref ? (
+                      <div className={styles.paymentContinuation}>
+                        <div>
+                          <strong>Haven&apos;t submitted your GCash payment yet?</strong>
+                          <p>You can return to the payment step before completing this cancellation.</p>
+                        </div>
+                        <Link href={paymentContinuationHref} className={styles.continuePaymentButton}>
+                          Continue GCash payment
+                        </Link>
+                      </div>
+                    ) : null}
 
                     <label className={styles.field}>
                       <span>GCash account name <b>*</b></span>
