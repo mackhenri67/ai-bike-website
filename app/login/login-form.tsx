@@ -13,7 +13,7 @@ import styles from "@/app/customer-auth.module.css";
 const INITIAL_LOGIN: { error: string | null; accountType?: "administrator" | "staff" } = { error: null };
 const INITIAL_FORGOT: ForgotState = { status: "idle", message: null };
 
-type AccountNotice = "administrator" | "staff";
+type AccountNotice = "administrator" | "staff" | "staff-disabled";
 
 type LoginFormProps = {
   /** Sanitized in-app path to continue to after signing in. */
@@ -249,21 +249,27 @@ export default function LoginForm({ next, initialAccountNotice = null }: LoginFo
               </svg>
             </div>
             <h2 className={styles.accountModalTitle} id="account-modal-title">
-              You&apos;re signing in with {visibleAccountNotice === "administrator" ? "an administrator" : "a staff"} account
+              {visibleAccountNotice === "staff-disabled"
+                ? "This staff account is disabled"
+                : `You're signing in with ${visibleAccountNotice === "administrator" ? "an administrator" : "a staff"} account`}
             </h2>
             <p className={styles.accountModalText} id="account-modal-description">
-              This account is for the LNR Cycle Center {visibleAccountNotice === "administrator" ? "admin" : "staff"} workspace, not the customer site. You can continue to your {visibleAccountNotice === "administrator" ? "administrator" : "staff"} dashboard or sign in with a different customer account.
+              {visibleAccountNotice === "staff-disabled"
+                ? "This staff account is currently disabled. Please contact an administrator to restore access, or sign in with a different customer account."
+                : `This account is for the LNR Cycle Center ${visibleAccountNotice === "administrator" ? "admin" : "staff"} workspace, not the customer site. You can continue to your ${visibleAccountNotice === "administrator" ? "administrator" : "staff"} dashboard or sign in with a different customer account.`}
             </p>
             {noticeError ? (
               <p className={styles.accountModalError} role="alert">{noticeError}</p>
             ) : null}
             <div className={styles.accountModalActions}>
-              <a
-                href={visibleAccountNotice === "administrator" ? "/admin" : "/admin/dashboard"}
-                className={styles.accountModalPrimary}
-              >
-                Go to admin site
-              </a>
+              {visibleAccountNotice !== "staff-disabled" ? (
+                <a
+                  href={visibleAccountNotice === "administrator" ? "/admin" : "/admin/dashboard"}
+                  className={styles.accountModalPrimary}
+                >
+                  Go to admin site
+                </a>
+              ) : null}
               <button
                 type="button"
                 className={styles.accountModalSecondary}
