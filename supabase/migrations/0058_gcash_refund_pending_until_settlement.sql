@@ -208,12 +208,18 @@ begin
   if not public.lnr_is_admin(p_admin) then raise exception 'Administrator access required.'; end if;
   if p_decision is null or p_decision not in ('paid', 'rejected') then raise exception 'Invalid payment decision.'; end if;
   select * into r from public.event_registrations where id = p_registration for update;
-  if not found or r.status <> 'registered' or r.payment_status <> 'pending' or r.proof_screenshot_url is null then
+  if not found then
     raise exception 'This registration is not awaiting payment review.';
   end if;
   v_refund_requested := exists (
     select 1 from public.event_gcash_refund_details where registration_id = p_registration and refund_receipt_path is null
   );
+  -- Older registrations may already have been marked cancelled before this
+  -- workflow was introduced. Keep that status while reviewing their payment.
+  if (r.status <> 'registered' and not (r.status = 'cancelled' and v_refund_requested))
+     or r.payment_status <> 'pending' or r.proof_screenshot_url is null then
+    raise exception 'This registration is not awaiting payment review.';
+  end if;
   -- A rejected proof ends the refund request because no refund is owed, but
   -- it does not cancel the registration. The customer can submit new proof or cancel normally.
   v_next_status := r.status;
