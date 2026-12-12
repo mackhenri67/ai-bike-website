@@ -32,7 +32,7 @@ export function BusinessRecommendations({
                   <span className={styles.panelEyebrow}>ACTIONABLE RECOMMENDATIONS</span>
                   <h3>Recommended actions for management</h3>
                   <p>
-                    Suggested next steps based on recent sales, current inventory, and upcoming event capacity.
+                    Management follow-ups based on sustained changes in sales and event engagement. Product-level stock and capacity details stay in their dedicated panels.
                   </p>
                 </div>
                 <span className={styles.recommendationCount}>
@@ -77,7 +77,7 @@ export function BusinessRecommendations({
                 </div>
               ) : (
                 <p className={styles.recommendationEmpty}>
-                  No immediate inventory or event actions are suggested by the available data.
+                  No significant sales or event-engagement declines currently call for a management follow-up. Stock and event capacity remain visible in their dedicated panels.
                 </p>
               )}
               <p className={styles.recommendationFootnote}>
@@ -194,8 +194,7 @@ export default function BusinessInsights({
     { label: "Product sales", value: formatPeso(data.salesPerformance.current.productSales), detail: comparisonLabel(data.salesPerformance.current.productSales, data.salesPerformance.previous.productSales) + " vs previous 30 days" },
     { label: "Custom build sales", value: formatPeso(data.salesPerformance.current.customBuildSales), detail: data.salesPerformance.current.customBuildOrders + " build orders · " + comparisonLabel(data.salesPerformance.current.customBuildSales, data.salesPerformance.previous.customBuildSales) },
     { label: "Labor revenue", value: formatPeso(data.salesPerformance.current.laborRevenue), detail: comparisonLabel(data.salesPerformance.current.laborRevenue, data.salesPerformance.previous.laborRevenue) + " vs previous 30 days" },
-    { label: "Ticket sales", value: formatPeso(data.salesPerformance.current.ticketSales), detail: comparisonLabel(data.salesPerformance.current.ticketSales, data.salesPerformance.previous.ticketSales) + " vs previous 30 days" },
-  ];
+      ];
 
   return (
     <section id="dashboard-insights-performance" className={styles.section} aria-label="Business insights">
