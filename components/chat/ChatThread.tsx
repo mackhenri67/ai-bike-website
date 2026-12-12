@@ -69,6 +69,7 @@ export default function ChatThread({
   const [sendError, setSendError] = useState<string | null>(null);
   const [assistantThinking, setAssistantThinking] = useState(false);
   const [assistantNotice, setAssistantNotice] = useState<string | null>(null);
+  const [assistantRetry, setAssistantRetry] = useState<{ conversationId: string; clientId: string; question: string } | null>(null);
   const sendingRef = useRef(false);
   const attempt = useRef<{ body: string; image: string | null; id: string } | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
@@ -95,19 +96,39 @@ export default function ChatThread({
     };
   }, [markRead]);
 
-  const requestProductAssistant = async (conversationId: string, clientId: string, question: string) => {
+  const requestProductAssistant = async (
+    conversationId: string,
+    clientId: string,
+    question: string,
+  ) => {
+    const retryRequest = { conversationId, clientId, question };
     setAssistantThinking(true);
     setAssistantNotice(null);
     try {
-      const result = await chatFetch<{ handled: boolean }>(
+      const result = await chatFetch<{ handled: boolean; reason?: string }>(
         "/api/chat/assistant",
         { conversation_id: conversationId, client_id: clientId, question },
         undefined,
         35_000,
       );
-      if (result.handled) await chat.refresh();
-    } catch {
-      setAssistantNotice("The AI product assistant is unavailable right now. Your message was still sent to the shop, and the team can reply here.");
+      if (result.handled) {
+        setAssistantRetry(null);
+        await chat.refresh();
+      } else if (result.reason === "human_support") {
+        setAssistantRetry(null);
+        setAssistantNotice("Your message has been sent to the LNR shop team. They can assist with orders, payments, returns, events and other support concerns here.");
+      } else if (result.reason === "rate_limited") {
+        setAssistantRetry(retryRequest);
+        setAssistantNotice("The AI assistant has reached its short message limit for this conversation. Please try again shortly.");
+      } else {
+        setAssistantRetry(null);
+        setAssistantNotice("I couldn't confidently answer that from the product catalogue. Your message is still in the shop inbox for the team to help with.");
+      }
+    } catch (error) {
+      setAssistantRetry(retryRequest);
+      setAssistantNotice(error instanceof Error
+        ? error.message
+        : "The AI assistant could not respond. Your message was still sent to the shop.");
     } finally {
       setAssistantThinking(false);
     }
@@ -229,7 +250,24 @@ export default function ChatThread({
           </div>
         ) : null}
       </div>
-      {assistantNotice ? <p className={styles.assistantNotice} role="status">{assistantNotice}</p> : null}
+      {assistantNotice ? (
+        <p className={styles.assistantNotice} role="status">
+          {assistantNotice}
+          {assistantRetry ? (
+            <button
+              type="button"
+              disabled={assistantThinking}
+              onClick={() => void requestProductAssistant(
+                assistantRetry.conversationId,
+                assistantRetry.clientId,
+                assistantRetry.question,
+              )}
+            >
+              {assistantThinking ? "Trying again…" : "Try AI again"}
+            </button>
+          ) : null}
+        </p>
+      ) : null}
       <form onSubmit={submit} className={styles.composer}>
         {attachment.preview ? (
           <div className={styles.attachment}>
