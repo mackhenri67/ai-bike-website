@@ -38,7 +38,7 @@ async function context(request: Request, id: string) {
   if (!["registered", "cancelled"].includes(registration.status) || registration.payment_method !== "gcash" || Number(registration.amount_paid) <= 0 || !paymentSubmitted) {
     throw new Error("GCash refund details are available only for registrations with a submitted or verified GCash payment.");
   }
-  return { admin, customer, registration };
+  return { admin, customer, registration, user };
 }
 async function detailsPayload(admin: NonNullable<ReturnType<typeof getAdminClient>>, registrationId: string) {
   const { data, error } = await admin.from("event_gcash_refund_details")
@@ -71,7 +71,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ reg
   let uploadedPath: string | null = null;
   try {
     const { registrationId } = await params;
-    const { admin, customer, registration } = await context(request, registrationId);
+    const { admin, customer, registration, user } = await context(request, registrationId);
     if (registration.payment_status === "refunded") return fail("This GCash refund has already been completed.", 409);
     if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return fail("Send the GCash details using the form.", 415);
     const form = await request.formData();
@@ -96,18 +96,41 @@ export async function POST(request: Request, { params }: { params: Promise<{ reg
       if (error) return fail("The GCash QR image could not be uploaded. Please try again.", 503);
       uploadedPath = path; qrPath = path;
     }
-    const { error: saveError } = await admin.from("event_gcash_refund_details").insert({
-      registration_id: registration.id, customer_id: customer.id, gcash_name: gcashName, gcash_number: gcashNumber,
-      gcash_qr_path: qrPath,
-    });
-    if (saveError) {
-      if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
-      if (saveError.code === "23505") {
-        return fail("Your GCash refund details have already been submitted and cannot be changed. Contact LNR Cycle Center through Messages if a correction is needed.", 409);
+    if (registration.status === "registered") {
+      // Match the order flow: lock and revalidate the registration in Postgres
+      // so an admin approval/rejection cannot race the customer's refund request.
+      const { error: submitError } = await admin.rpc("lnr_submit_customer_event_gcash_refund_details", {
+        p_registration: registration.id,
+        p_user: user.id,
+        p_gcash_name: gcashName,
+        p_gcash_number: gcashNumber,
+        p_gcash_qr_path: qrPath,
+      });
+      if (submitError) {
+        if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
+        const message = submitError.message || "Your event cancellation and refund details could not be saved.";
+        if (submitError.message?.includes("function") || submitError.code === "PGRST202") {
+          return fail("Apply migration 0059_event_gcash_refund_submission.sql, then try again.", 503);
+        }
+        const alreadySubmitted = /already been submitted|already submitted/i.test(message);
+        return fail(message, alreadySubmitted ? 409 : 400);
       }
-      return fail("Your GCash refund details could not be saved. Please try again.", 503);
+    } else {
+      // Keep support for older registrations that were cancelled before this
+      // pending-until-settlement workflow was introduced.
+      const { error: saveError } = await admin.from("event_gcash_refund_details").insert({
+        registration_id: registration.id, customer_id: customer.id, gcash_name: gcashName, gcash_number: gcashNumber,
+        gcash_qr_path: qrPath,
+      });
+      if (saveError) {
+        if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
+        if (saveError.code === "23505") {
+          return fail("Your GCash refund details have already been submitted and cannot be changed. Contact LNR Cycle Center through Messages if a correction is needed.", 409);
+        }
+        return fail("Your GCash refund details could not be saved. Please try again.", 503);
+      }
     }
-    revalidatePath("/profile"); revalidatePath(`/profile/events/${registration.id}`);
+    revalidatePath("/profile"); revalidatePath("/admin/registrations"); revalidatePath("/admin/events"); revalidatePath(`/profile/events/${registration.id}`);
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (uploadedPath) { const admin = getAdminClient(); if (admin) await admin.storage.from(BUCKET).remove([uploadedPath]); }
