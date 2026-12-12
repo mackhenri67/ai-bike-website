@@ -100,6 +100,9 @@ export type EventRegistrationRow = {
   payment_phone_number?: string | null; rejection_reason: string | null; reviewed_at: string | null; reviewed_by: string | null;
   created_at: string; updated_at: string;
   event?: EventRow | null;
+  gcash_refund_pending?: boolean;
+  gcash_refund_submitted_at?: string | null;
+  gcash_refund_queue_error?: boolean;
 };
 export type CustomerProfileWithEvents = {
   customer: CustomerRow;
