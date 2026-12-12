@@ -63,7 +63,17 @@ export async function listMyEventRegistrations(customerId: string): Promise<Quer
   const registrations = await Promise.all(((data as unknown as EventRegistrationRow[]) ?? []).map(signedRegistration));
   const admin = getAdminClient();
   const attendanceById = new Map<string, { attendance_status: EventRegistrationRow["attendance_status"]; completed_at: string | null; completed_by: string | null }>();
+  const refundPendingIds = new Set<string>();
   if (admin && registrations.length) {
+    const refundRows = await admin.from("event_gcash_refund_details")
+      .select("registration_id,refund_receipt_path")
+      .in("registration_id", registrations.map((registration) => registration.id));
+    const eligibleRefundIds = new Set(registrations.filter((registration) =>
+      !["rejected", "failed", "refunded"].includes(String(registration.payment_status).toLowerCase())
+    ).map((registration) => registration.id));
+    if (!refundRows.error) for (const row of refundRows.data ?? []) {
+      if (!row.refund_receipt_path && eligibleRefundIds.has(row.registration_id)) refundPendingIds.add(row.registration_id);
+    }
     const { data: attendanceRows, error: attendanceError } = await admin
       .from("event_registrations")
       .select("id,attendance_status,completed_at,completed_by")
@@ -87,6 +97,7 @@ export async function listMyEventRegistrations(customerId: string): Promise<Quer
         attendance_status: attendance?.attendance_status ?? "not_checked_in",
         completed_at: attendance?.completed_at ?? null,
         completed_by: attendance?.completed_by ?? null,
+        gcash_refund_pending: refundPendingIds.has(registration.id),
       };
     }),
     error: null,
@@ -111,6 +122,10 @@ export async function getMyEventRegistrationById(
   const registration = await signedRegistration(data as unknown as EventRegistrationRow);
   const admin = getAdminClient();
   if (admin) {
+    const refund = await admin.from("event_gcash_refund_details")
+      .select("refund_receipt_path").eq("registration_id", registration.id).maybeSingle();
+    registration.gcash_refund_pending = !refund.error && Boolean(refund.data) && !refund.data.refund_receipt_path &&
+      !["rejected", "failed", "refunded"].includes(String(registration.payment_status).toLowerCase());
     const attendance = await admin.from("event_registrations")
       .select("attendance_status,completed_at,completed_by")
       .eq("id", registration.id)
