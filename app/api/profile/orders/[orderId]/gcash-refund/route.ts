@@ -91,6 +91,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
   try {
     const { orderId } = await params;
     const { admin, customer, order, user } = await context(request, orderId);
+    if (order.payment_status === "refunded") return fail("This GCash refund has already been completed.", 409);
     if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return fail("Send the GCash details using the form.", 415);
     const form = await request.formData();
     const gcashName = String(form.get("gcashName") ?? "").trim();
