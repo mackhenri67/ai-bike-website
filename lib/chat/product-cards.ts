@@ -19,7 +19,7 @@ export function parseProductCardMessage(body: string): {
   if (start < 0) return { text: visibleBody, products: [] };
 
   const cleanText = visibleBody.slice(0, start).trim();
-  const end = body.indexOf("]]", start + MARKER.length);
+  const end = visibleBody.indexOf("]]", start + MARKER.length);
   if (end < 0) return { text: cleanText, products: [] };
 
   try {
