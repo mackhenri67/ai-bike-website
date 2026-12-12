@@ -1,7 +1,7 @@
 "use client";
 import RecordPreviewButton from "@/components/admin/RecordPreviewButton";
 import GcashRefundManager from "@/components/admin/GcashRefundManager";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { reviewRegistrationAction, updateRegistrationStatusAction } from "@/app/admin/(shell)/registrations/actions";
 import type { EventRegistrationRow, RegistrationPaymentStatus, RegistrationStatus } from "@/lib/data/types";
 import { canCancelEventRegistration, isPaidEventTicketAwaitingCheckIn } from "@/lib/account-orders";
@@ -23,6 +23,7 @@ type RegistrationsManagerProps = { initialRegistrations: EventRegistrationRow[];
 
 export default function RegistrationsManager({ initialRegistrations, error: initialError, canManageRefunds=false }: RegistrationsManagerProps) {
   const [registrations, setRegistrations] = useState<EventRegistrationRow[]>(initialRegistrations);
+  useEffect(() => { setRegistrations(initialRegistrations); }, [initialRegistrations]);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<TabId>("all");
   const [reviewing, setReviewing] = useState<EventRegistrationRow | null>(null);
