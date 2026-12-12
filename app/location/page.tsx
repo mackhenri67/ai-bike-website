@@ -63,6 +63,8 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
                   }
                 : null
             }
+            customerName={profile?.customer.full_name ?? ""}
+            customerPhone={profile?.customer.phone ?? ""}
             next={nextPath}
           />
         </section>
