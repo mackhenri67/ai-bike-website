@@ -101,26 +101,18 @@ export function NewOrdersProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     const [result, eventResult] = await Promise.all([getNewOrderIds(), getNewEventRegistrationIds()]);
     if (!result.error) {
-    const ids = result.ids;
-    setCount(ids.length);
-
-    const key = keyRef.current;
-    if (!key) {
-      // Admin auth not resolved yet — assume everything is unread for now.
-      setUnreadCount(ids.length);
-      return;
-    }
-
-    if (onOrdersRef.current) {
-      // The admin is viewing Orders — consider every current new order seen.
-      ids.forEach((id) => seenRef.current.add(id));
-      writeSeenIds(key, seenRef.current);
-      setUnreadCount(0);
-      return;
-    }
-
-    const unseen = ids.filter((id) => !seenRef.current.has(id));
-    setUnreadCount(unseen.length);
+      const ids = result.ids;
+      setCount(ids.length);
+      const key = keyRef.current;
+      if (!key) {
+        setUnreadCount(ids.length);
+      } else if (onOrdersRef.current) {
+        ids.forEach((id) => seenRef.current.add(id));
+        writeSeenIds(key, seenRef.current);
+        setUnreadCount(0);
+      } else {
+        setUnreadCount(ids.filter((id) => !seenRef.current.has(id)).length);
+      }
     }
 
     if (!eventResult.error) {
