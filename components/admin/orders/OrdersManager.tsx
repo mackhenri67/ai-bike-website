@@ -158,6 +158,9 @@ export default function OrdersManager({
   const visibleOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter((order) => {
+      // GCash refund requests belong exclusively in the combined Returns /
+      // Refunds queue, not in the ordinary order status tables.
+      if (order.source.gcash_refund_pending) return false;
       const matchesTab = activeTab === "all" ||
         (activeTab === "cancelled"
           ? order.status === "cancelled" && !order.source.gcash_refund_pending
