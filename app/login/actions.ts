@@ -1,13 +1,16 @@
 "use server";
 
-import { isAdminOrStaff } from "@/lib/auth/roles";
+import { isAdmin, isAdminOrStaff, isStaff } from "@/lib/auth/roles";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminSessionClient, createClient } from "@/lib/supabase/server";
 import { sanitizeNext } from "@/lib/navigation";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
 import { getCustomerDefaultLocation } from "@/lib/data/customer/locations";
 
-export type LoginState = { error: string | null };
+export type LoginState = {
+  error: string | null;
+  accountType?: "administrator" | "staff";
+};
 export type ForgotState = { status: "idle" | "sending" | "sent" | "error"; message: string | null };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -28,7 +31,7 @@ export async function customerLogin(
     return { error: "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your environment variables before signing in." };
   }
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     console.error("[auth] customer signInWithPassword failed:", error.code, error.message);
     if (error.code === "email_not_confirmed" || /email not confirmed/i.test(error.message)) {
@@ -37,14 +40,52 @@ export async function customerLogin(
     return { error: "Invalid email or password. Please try again." };
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = signInData.user;
   if (!user) {
+    await supabase.auth.signOut({ scope: "local" });
     return { error: "We couldn't load your account after signing in. Please try again." };
   }
 
   if (isAdminOrStaff(user)) {
+    // Keep privileged identities out of the customer session namespace. Transfer
+    // the verified Supabase session to the dedicated admin/staff cookie instead.
     await supabase.auth.signOut({ scope: "local" });
-    return { error: "This is a staff or administrator account. Use /admin/login or a separate customer account." };
+
+    if (!isAdmin(user) && !isStaff(user)) {
+      const adminClient = await createAdminSessionClient();
+      await adminClient?.auth.signOut({ scope: "local" });
+      return { error: "This staff account is currently disabled. Please contact an administrator." };
+    }
+
+    if (!signInData.session) {
+      return { error: "We couldn't establish your admin session. Please sign in at the admin login page." };
+    }
+
+    const adminClient = await createAdminSessionClient();
+    if (!adminClient) {
+      return { error: "The admin sign-in service is unavailable. Please try again." };
+    }
+
+    const { error: sessionError } = await adminClient.auth.setSession({
+      access_token: signInData.session.access_token,
+      refresh_token: signInData.session.refresh_token,
+    });
+    if (sessionError) {
+      console.error("[auth] could not transfer privileged login to admin session:", sessionError.message);
+      await adminClient.auth.signOut({ scope: "local" });
+      return { error: "We couldn't open the admin workspace. Please try signing in at /admin/login." };
+    }
+
+    return {
+      error: null,
+      accountType: isAdmin(user) ? "administrator" : "staff",
+    };
+  }
+
+  const { data: { user: verifiedUser } } = await supabase.auth.getUser();
+  if (!verifiedUser) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: "We couldn't load your account after signing in. Please try again." };
   }
 
   const customer = await getOrCreateCustomer(user);
@@ -78,4 +119,16 @@ export async function customerForgotPassword(
   }
 
   return { status: "sent", message: "If that email exists, a password reset link has been sent." };
+}
+
+/** Clear a privileged session when the user chooses to return to customer login. */
+export async function clearRoutedAdminSession(): Promise<{ error: string | null }> {
+  const adminClient = await createAdminSessionClient();
+  if (!adminClient) return { error: "The admin session could not be cleared. Please refresh the page and try again." };
+  const { error } = await adminClient.auth.signOut({ scope: "local" });
+  if (error) {
+    console.error("[auth] failed to clear routed admin session:", error.message);
+    return { error: "The admin session could not be cleared. Please try again." };
+  }
+  return { error: null };
 }
