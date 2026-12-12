@@ -16,13 +16,14 @@ export function filterAccountOrders(orders:OrderRow[],filter:AccountOrderFilter,
  });
 }
 
-export const ACCOUNT_EVENT_FILTERS=[["all","All"],["pending","Pending"],["paid","Paid"],["completed","Completed"],["cancelled","Cancelled"]] as const;
+export const ACCOUNT_EVENT_FILTERS=[["all","All"],["pending","Pending"],["paid","Paid"],["completed","Completed"],["returns","Returns / refunds"],["cancelled","Cancelled"]] as const;
 export type AccountEventFilter=typeof ACCOUNT_EVENT_FILTERS[number][0];
-export function filterAccountEvents<T extends Pick<EventRegistrationRow,"status"|"payment_status"|"attendance_status">>(registrations:T[],filter:AccountEventFilter):T[]{
+export function filterAccountEvents<T extends Pick<EventRegistrationRow,"status"|"payment_status"|"attendance_status"|"gcash_refund_pending">>(registrations:T[],filter:AccountEventFilter):T[]{
  return registrations.filter(reg=>{
   if(filter==="all")return true;
-  if(filter==="cancelled")return reg.status==="cancelled";
-  if(reg.status==="cancelled")return false;
+  if(filter==="returns")return reg.gcash_refund_pending===true;
+  if(filter==="cancelled")return reg.status==="cancelled"&&!reg.gcash_refund_pending;
+  if(reg.status==="cancelled"||reg.gcash_refund_pending)return false;
   if(filter==="completed")return reg.attendance_status==="completed";
   if(filter==="paid")return reg.payment_status==="paid" && reg.attendance_status!=="completed";
   return reg.payment_status!=="paid";
@@ -68,10 +69,10 @@ export function canCancelCustomerReturnRequest(status: string, returnWindowOpen:
 
 /** Product reviews are available after delivery or after a cancellation refund is fully settled. */
 export function canReviewOrderProducts(order: Pick<OrderRow, "status" | "payment_status" | "gcash_refund_pending"> & { hasReturnRequest?: boolean }): boolean {
- return order.hasReturnRequest !== true && (
-  order.status === "completed" ||
-  (order.status === "cancelled" && order.payment_status === "refunded" && order.gcash_refund_pending !== true)
- );
+ // Ratings are available only after delivery/pickup. Active and successfully
+ // refunded returns both block rating permanently for that purchase.
+ return order.status === "completed" && order.payment_status !== "refunded" &&
+  order.gcash_refund_pending !== true && order.hasReturnRequest !== true;
 }
 
 /** A customer may cancel only before fulfillment work has started. */
@@ -103,9 +104,9 @@ export function isOrderWithinReturnWindow(
 
 /** Completed event attendance is final and cannot be cancelled by customers or staff. */
 export function canCancelEventRegistration(
-  registration: Pick<EventRegistrationRow, "status" | "attendance_status">,
+  registration: Pick<EventRegistrationRow, "status" | "attendance_status" | "gcash_refund_pending">,
 ): boolean {
-  return registration.status === "registered" && registration.attendance_status !== "completed";
+  return registration.status === "registered" && registration.attendance_status !== "completed" && registration.gcash_refund_pending !== true;
 }
 
 /** A paid event ticket remains in Paid until admin QR or manual check-in is recorded. */
@@ -119,12 +120,12 @@ export function isPaidEventTicketAwaitingCheckIn(
 
 /** Event announcements are visible only to paid, active registrations while the event is still ongoing/upcoming. */
 export function canViewEventAnnouncements(
-  registration: Pick<EventRegistrationRow, "status" | "payment_status"> & {
+  registration: Pick<EventRegistrationRow, "status" | "payment_status" | "gcash_refund_pending"> & {
     event?: Pick<EventRow, "status" | "event_date" | "end_date"> | null;
   },
   now = Date.now(),
 ): boolean {
-  if (registration.status !== "registered" || registration.payment_status !== "paid") return false;
+  if (registration.status !== "registered" || registration.payment_status !== "paid" || registration.gcash_refund_pending === true) return false;
   const event = registration.event;
   if (!event || event.status === "cancelled") return false;
 
