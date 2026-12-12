@@ -26,7 +26,7 @@ const NAV_LINKS = [
 
 /**
  * Customer-facing storefront navbar — compact black bar with the logo,
- * uppercase nav links, a product search field, cart (with badge) and the
+ * uppercase nav links, a combined product and event search field, cart (with badge) and the
  * account icon. On narrow screens the links collapse into a hamburger menu.
  */
 export default function CustomerHeader({ initialQuery = "" }: { initialQuery?: string }) {
