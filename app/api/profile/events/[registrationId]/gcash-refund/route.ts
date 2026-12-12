@@ -82,25 +82,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ reg
     if (qrFile != null && !(qrFile instanceof File)) return fail("Choose a valid QR image.");
     if (qrFile instanceof File && qrFile.size > 0 && (!MIME.has(qrFile.type.toLowerCase()) || qrFile.size > 10 * 1024 * 1024)) return fail("Use a JPG, PNG or WebP QR image up to 10 MB.");
     const { data: existing, error: existingError } = await admin.from("event_gcash_refund_details")
-      .select("gcash_qr_path,refund_receipt_path").eq("registration_id", registration.id).maybeSingle();
+      .select("id,gcash_qr_path,refund_receipt_path,submitted_at").eq("registration_id", registration.id).maybeSingle();
     if (existingError) return fail("GCash refund details are not set up yet. Apply migration 0052_gcash_cancellation_refunds.sql.", 503);
-    if (existing?.refund_receipt_path) return fail("The refund receipt has already been uploaded. Contact the shop if your GCash details need to be changed.", 409);
-    let qrPath = existing?.gcash_qr_path ?? null;
+    if (existing) return fail("Your GCash refund details have already been submitted and cannot be changed. Contact LNR Cycle Center through Messages if a correction is needed.", 409);
+    // The unique registration_id constraint also blocks concurrent repeat requests.
+    let qrPath: string | null = null;
     if (qrFile instanceof File && qrFile.size > 0) {
       const path = `customers/${customer.id}/events/${registration.id}/qr/${randomUUID()}.${ext(qrFile.type.toLowerCase())}`;
       const { error } = await admin.storage.from(BUCKET).upload(path, Buffer.from(await qrFile.arrayBuffer()), { contentType: qrFile.type.toLowerCase(), upsert: false, cacheControl: "0" });
       if (error) return fail("The GCash QR image could not be uploaded. Please try again.", 503);
       uploadedPath = path; qrPath = path;
     }
-    const { error: saveError } = await admin.from("event_gcash_refund_details").upsert({
+    const { error: saveError } = await admin.from("event_gcash_refund_details").insert({
       registration_id: registration.id, customer_id: customer.id, gcash_name: gcashName, gcash_number: gcashNumber,
-      gcash_qr_path: qrPath, updated_at: new Date().toISOString(),
-    }, { onConflict: "registration_id" });
+      gcash_qr_path: qrPath,
+    });
     if (saveError) {
       if (uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]);
+      if (saveError.code === "23505") {
+        return fail("Your GCash refund details have already been submitted and cannot be changed. Contact LNR Cycle Center through Messages if a correction is needed.", 409);
+      }
       return fail("Your GCash refund details could not be saved. Please try again.", 503);
     }
-    if (uploadedPath && existing?.gcash_qr_path) await admin.storage.from(BUCKET).remove([existing.gcash_qr_path]);
     revalidatePath("/profile"); revalidatePath(`/profile/events/${registration.id}`);
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
