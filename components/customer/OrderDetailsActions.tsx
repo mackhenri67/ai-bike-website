@@ -25,6 +25,11 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
  const submittedProofStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
  const hasGcashPaymentSubmission=order.payment_method==="gcash"&&Number(order.total)>0&&
   (order.gcash_refund_pending===true||refundableOrderStatuses.has(paymentStatus)||submittedProofStatuses.has(proofStatus));
+ const settledPaymentStatuses=new Set(["paid","refunded","approved","verified","success","successful"]);
+ const canContinueGcashPayment=order.payment_method==="gcash"&&order.status==="pending"&&order.gcash_refund_pending!==true&&
+  Number(order.total)>0&&!settledPaymentStatuses.has(paymentStatus)&&
+  (!order.payment_receipt||proofStatus==="rejected");
+ const paymentContinuationHref=canContinueGcashPayment?"/gcash-payment/"+encodeURIComponent(order.order_number):null;
  const canReturn=order.status==="completed"&&items.length>0;
  function openReturn(){
   if(!items.length)return;
@@ -53,7 +58,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    {canCancel?<button type="button" className={styles.cancelButton} onClick={()=>{setCancelError(null);setConfirmCancel(true);}}>Cancel Order</button>:null}
    {cancelled?<span className={styles.success} role="status">Order cancelled</span>:null}
    {((order.status==="cancelled"&&hasGcashPaymentSubmission)||refundOpen)?
-    <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} onSubmitted={()=>router.refresh()} onDismiss={()=>{setRefundOpen(false);router.refresh();}}/> : null}
+    <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} paymentContinuationHref={paymentContinuationHref} onSubmitted={()=>router.refresh()} onDismiss={()=>{setRefundOpen(false);router.refresh();}}/> : null}
   </div>
   {confirmCancel?<div className={styles.overlay} role="presentation">
    <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="cancel-order-title">
