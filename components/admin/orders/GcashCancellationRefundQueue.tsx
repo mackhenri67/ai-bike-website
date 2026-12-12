@@ -37,12 +37,12 @@ export default function GcashCancellationRefundQueue({
     .sort((a, b) => submissionTimestamp(b) - submissionTimestamp(a));
 
   return (
-    <section className={styles.card}>
-      <div className={styles.toolbar}>
+    <div className={styles.queueSection}>
+      <div className={styles.queueHeading}>
         <div>
-          <h2>GCash refunds awaiting settlement</h2>
+          <h3>GCash Cancellation Refunds</h3>
           <p>
-            This combined queue is independent of the All / Custom Bikes selector and the return-request status filter below. It lists customer-submitted GCash refund requests while payment verification or transfer settlement is pending. Orders move to Cancelled only after the transfer receipt is recorded. ({pending.length} awaiting settlement).
+            Customer-cancelled GCash orders remain here while payment verification or refund transfer is pending. An order moves to Cancelled only after the admin records the transfer receipt. <strong>{pending.length} awaiting settlement</strong>.
           </p>
         </div>
       </div>
@@ -103,6 +103,6 @@ export default function GcashCancellationRefundQueue({
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }
