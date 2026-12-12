@@ -968,15 +968,6 @@ export default function CustomBikeBuilder({
           <section className={styles.optionsCard} aria-label="AI recommendation">
             <h2 className={styles.optionsTitle}>Suggested parts for your request</h2>
             {aiExplanation ? <p className={styles.aiDesc}>{aiExplanation}</p> : null}
-            {aiIntent?.priorities.length ? (
-              <div className={styles.intentSummary}>
-                <div className={styles.intentTags}>
-                  {aiIntent.priorities.map((priority) => (
-                    <span key={priority}>{priority.replace(/_/g, " ")}</span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
             <p className={styles.aiDesc}>
               AI interpreted your request and selected available parts and variations. Review them below and change anything you want before buying or adding your build to the cart.
             </p>
