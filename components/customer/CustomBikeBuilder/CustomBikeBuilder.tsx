@@ -215,7 +215,6 @@ export default function CustomBikeBuilder({
     setLoginRequired(false);
     setAiCompatibility(null);
     setAiFitReview(null);
-    setAiIntent(null);
     setAiExplanation("");
     setAiBudget(null);
     const riderPrompt = prompt.trim();
