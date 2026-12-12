@@ -3,11 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { requireAdminOrStaff } from "@/lib/auth/guards";
 import {
+  listNewEventRegistrationIds,
   reviewRegistrationPayment,
   updateRegistrationStatus,
 } from "@/lib/data/admin/events";
 import type { RegistrationStatus } from "@/lib/data/types";
 import { recordStaffActivity } from "@/lib/admin/staff-activity";
+
+/** Return new event registration IDs for the admin Events badge; never exposes customer data. */
+export async function getNewEventRegistrationIds(): Promise<{ ids: string[]; error: string | null }> {
+  await requireAdminOrStaff();
+  const result = await listNewEventRegistrationIds();
+  return { ids: result.data ?? [], error: result.error };
+}
 
 export type RegistrationReviewDecision = "paid" | "rejected";
 
