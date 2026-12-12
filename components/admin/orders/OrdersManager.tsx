@@ -3,6 +3,7 @@ import {orderDay,orderDateLabel,orderSaleLabel,type OrderManagementTab} from "@/
 import RecordPreviewButton from "@/components/admin/RecordPreviewButton";
 import GcashRefundManager from "@/components/admin/GcashRefundManager";
 
+import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { GcashPaymentRow, OrderRow, OrderStatus } from "@/lib/data/types";
 import {
@@ -131,6 +132,7 @@ export default function OrdersManager({
   activeTab="all",
   canManageRefunds=false,
 }: OrdersManagerProps) {
+  const router = useRouter();
   const [orders, setOrders] = useState<DisplayOrder[]>(
     () => initialOrders.map(toDisplayOrder),
   );
@@ -322,8 +324,10 @@ export default function OrdersManager({
         if (order.dbId !== reviewedId) return order;
         return {
           ...order,
-          status: decision === "paid" ? "shipping" : order.status,
-          fulfillmentStage: decision === "paid" ? (order.source.custom_build_id ? "parts_preparation" : "to_pack") : order.fulfillmentStage,
+          // A cancelled order stays cancelled after payment verification;
+          // approval only makes it eligible for the refund settlement queue.
+          status: decision === "paid" && order.status === "pending" ? "shipping" : order.status,
+          fulfillmentStage: decision === "paid" && order.status === "pending" ? (order.source.custom_build_id ? "parts_preparation" : "to_pack") : order.fulfillmentStage,
           paymentStatus: decision,
           gcashPayment: order.gcashPayment
             ? {
@@ -338,6 +342,8 @@ export default function OrdersManager({
       })
     );
 
+    // Refresh server-rendered refund queues and server data after the review.
+    router.refresh();
     setReviewing(false);
     setRejecting(false);
     setRejectReason("");
@@ -707,7 +713,7 @@ export default function OrdersManager({
                   </p>
                 </div>
 
-                {verifying.gcashPayment.status !== "paid" ? (
+                {verifying.gcashPayment.status === "pending" ? (
                   <div className={styles.reviewBlock}>
                     {rejecting ? (
                       <div className={styles.rejectField}>
@@ -768,10 +774,15 @@ export default function OrdersManager({
                       ) : null}
                     </div>
                   </div>
-                ) : (
+                ) : verifying.gcashPayment.status === "paid" ? (
                   <p className={styles.paidNote}>
-                    This payment has been approved and the order is now
-                    shipping.
+                    {verifying.status === "cancelled"
+                      ? "This payment is verified. The order remains cancelled and is now eligible for GCash refund settlement."
+                      : "This payment has been approved and the order is now shipping."}
+                  </p>
+                ) : (
+                  <p className={styles.rejectionReason}>
+                    This GCash payment was rejected. It is not eligible for refund settlement.
                   </p>
                 )}
               </>
