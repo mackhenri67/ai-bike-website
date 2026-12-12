@@ -63,11 +63,6 @@ type AiFitReview = {
   notice: string;
 };
 
-type AiIntentSummary = {
-  ridingStyle: string;
-  priorities: string[];
-};
-
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -142,7 +137,6 @@ export default function CustomBikeBuilder({
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiCompatibility, setAiCompatibility] = useState<AiCompatibilityReview | null>(null);
   const [aiFitReview, setAiFitReview] = useState<AiFitReview | null>(null);
-  const [aiIntent, setAiIntent] = useState<AiIntentSummary | null>(null);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -187,7 +181,6 @@ export default function CustomBikeBuilder({
     setAiBudget(null);
     setAiCompatibility(null);
     setAiFitReview(null);
-    setAiIntent(null);
     setAiExplanation("");
     setAiError(null);
     setLoginRequired(false);
@@ -390,20 +383,8 @@ export default function CustomBikeBuilder({
             }
           : null;
 
-      const intentValue = isRecord(data.intent) ? data.intent : null;
-      const intentSummary: AiIntentSummary | null =
-        intentValue && typeof intentValue.ridingStyle === "string"
-          ? {
-              ridingStyle: intentValue.ridingStyle,
-              priorities: Array.isArray(intentValue.priorities)
-                ? intentValue.priorities.filter((value): value is string => typeof value === "string").slice(0, 5)
-                : [],
-            }
-          : null;
-
       setSelections(suggested);
       setAiFitReview(fitReview);
-      setAiIntent(intentSummary);
       // This is a server-generated interpretation summary, not the model's
       // free-form explanation, so it cannot invent totals or claim a cheapest build.
       setAiExplanation(typeof data.explanation === "string" ? data.explanation.slice(0, 1_000) : "");
