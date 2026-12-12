@@ -216,3 +216,22 @@ test("Conversation deletion rejects missing admin, customer role and cross-origi
  assert.equal((await app.thread.DELETE(request("https://unrelated.test"),context)).status,403);
  assert.equal(app.state.calls.length,0);
 });
+
+
+test("Recommendation requests ask for one budget detail and never repeat the clarification",()=>{
+ const flow=loader()("lib/chat/recommendation-flow.ts");
+ const ask=flow.shouldAskForRecommendationBudget;
+ assert.equal(ask("Can you recommend a frameset?","Can you recommend a frameset?"),true);
+ assert.equal(ask("Recommend a frameset under ₱10,000","Recommend a frameset under ₱10,000"),false);
+ assert.equal(ask("Recommend a frameset, anything is fine","Recommend a frameset, anything is fine"),false);
+ assert.equal(ask("anything is fine","Can you recommend a frameset?\\nanything is fine",true),false);
+ assert.equal(ask("Can you recommend a frameset?","Can you recommend a frameset?",true),false);
+ assert.equal(ask("Where is my order?","Where is my order?"),false);
+});
+test("Recommendation clarification metadata is hidden from the customer and admin preview",()=>{
+ const chat=loader()("lib/chat/product-cards.ts");
+ const marker="[[LNR_RECOMMENDATION_BUDGET_PENDING]]";
+ const body="What's your budget?\\n\\n"+marker;
+ assert.deepEqual(chat.parseProductCardMessage(body),{text:"What's your budget?",products:[]});
+ assert.equal(chat.stripProductCardPayload(body),"What's your budget?");
+});
