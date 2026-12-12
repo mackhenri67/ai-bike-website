@@ -48,11 +48,11 @@ async function withPendingGcashRefunds(
 ): Promise<OrderRow[]> {
   if (!orders.length) return orders;
   const { data } = await admin.from("order_gcash_refund_details")
-    .select("order_id,refund_receipt_path")
+    .select("order_id,refund_receipt_path,submitted_at")
     .in("order_id", orders.map((order) => order.id));
-  const pendingDetailIds = new Set((data ?? [])
+  const pendingRefundSubmissions = new Map((data ?? [])
     .filter((row) => !row.refund_receipt_path)
-    .map((row) => row.order_id));
+    .map((row) => [row.order_id, row.submitted_at] as const));
 
   return orders.map((order) => {
     const rawPayment = order.gcash_payments;
@@ -76,7 +76,8 @@ async function withPendingGcashRefunds(
         order.payment_method === "gcash" &&
         Number(order.total) > 0 &&
         hasVerifiedPayment &&
-        pendingDetailIds.has(order.id),
+        pendingRefundSubmissions.has(order.id),
+      gcash_refund_submitted_at: pendingRefundSubmissions.get(order.id) ?? null,
     };
   });
 }
