@@ -249,7 +249,7 @@ export default function LoginForm({ next, initialAccountNotice = null }: LoginFo
               </svg>
             </div>
             <h2 className={styles.accountModalTitle} id="account-modal-title">
-              You&apos;re signing in with a {visibleAccountNotice === "administrator" ? "administrator" : "staff"} account
+              You&apos;re signing in with {visibleAccountNotice === "administrator" ? "an administrator" : "a staff"} account
             </h2>
             <p className={styles.accountModalText} id="account-modal-description">
               This account is for the LNR Cycle Center {visibleAccountNotice === "administrator" ? "admin" : "staff"} workspace, not the customer site. You can continue to your {visibleAccountNotice === "administrator" ? "administrator" : "staff"} dashboard or sign in with a different customer account.
