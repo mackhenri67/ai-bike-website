@@ -33,6 +33,10 @@ export default function SignUpForm({ next }: SignUpFormProps) {
   const [step, setStep] = useState<1 | 2>(1);
   const [localError, setLocalError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [locationPending, setLocationPending] = useState(false);
   const [accountNoticeDismissed, setAccountNoticeDismissed] = useState(false);
 
@@ -42,18 +46,14 @@ export default function SignUpForm({ next }: SignUpFormProps) {
 
   const handleContinue = (event: FormEvent) => {
     event.preventDefault();
-    const form = (event.currentTarget as HTMLButtonElement).form;
-    if (!form) return;
-
-    const name = String(new FormData(form).get("full_name") ?? "").trim();
-    const email = String(new FormData(form).get("email") ?? "").trim().toLowerCase();
-    const password = String(new FormData(form).get("password") ?? "");
+    const name = fullName.trim();
+    const normalizedEmail = email.trim().toLowerCase();
 
     if (!name) {
       setLocalError("Please enter your full name.");
       return;
     }
-    if (!EMAIL_PATTERN.test(email)) {
+    if (!EMAIL_PATTERN.test(normalizedEmail)) {
       setLocalError("Please enter a valid email address.");
       return;
     }
@@ -126,6 +126,8 @@ export default function SignUpForm({ next }: SignUpFormProps) {
             required
             className={styles.input}
             autoFocus
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
           />
         </div>
 
@@ -141,6 +143,8 @@ export default function SignUpForm({ next }: SignUpFormProps) {
             placeholder="you@example.com"
             required
             className={styles.input}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
           />
         </div>
 
@@ -157,6 +161,8 @@ export default function SignUpForm({ next }: SignUpFormProps) {
             required
             minLength={8}
             className={styles.input}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
           />
         </div>
 
@@ -171,6 +177,8 @@ export default function SignUpForm({ next }: SignUpFormProps) {
             autoComplete="tel"
             placeholder="0917 000 0000"
             className={styles.input}
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
           />
         </div>
 
