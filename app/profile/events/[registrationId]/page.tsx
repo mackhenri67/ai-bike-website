@@ -101,7 +101,7 @@ export default async function CustomerEventDetailsPage({
   if (!registration) notFound();
 
   const event = registration.event;
-  const canShowAnnouncements = canViewEventAnnouncements(registration);
+  const canShowAnnouncements = canViewEventAnnouncements(registration, Date.now());
   const announcementsResult = canShowAnnouncements
     ? await listEventAnnouncements([registration.event_id], customer.id)
     : { data: [], error: null };
