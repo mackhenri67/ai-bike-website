@@ -68,3 +68,12 @@
 .deleteConfirmButton{min-height:42px;padding:0 15px;border:1px solid #b42318;border-radius:8px;background:#b42318;color:#fff;font-size:12px;font-weight:750;cursor:pointer}
 .deleteConfirmButton:hover:not(:disabled){background:#991b1b}
 .deleteConfirmButton:disabled{opacity:.6;cursor:wait}
+
+.modalError{margin:14px 24px 0;padding:10px 12px;border:1px solid #f0c9c5;border-radius:8px;background:#fff6f5;color:#b42318;font-size:11px;line-height:1.5}
+.disableConfirmButton,.reactivateConfirmButton{min-height:42px;padding:0 15px;border-radius:8px;font-size:12px;font-weight:750;cursor:pointer}
+.disableConfirmButton{border:1px solid #b42318;background:#b42318;color:#fff}
+.disableConfirmButton:hover:not(:disabled){background:#991b1b}
+.reactivateConfirmButton{border:1px solid #25834f;background:#25834f;color:#fff}
+.reactivateConfirmButton:hover:not(:disabled){background:#176b3d}
+.disableConfirmButton:disabled,.reactivateConfirmButton:disabled{opacity:.6;cursor:wait}
+@media(max-width:650px){.modalError{margin:12px 18px 0}}
