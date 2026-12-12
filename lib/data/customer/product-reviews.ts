@@ -90,7 +90,7 @@ export async function getProductReviewPageData(
   const orderIds = (reviewEligibleOrders ?? []).map((order) => order.id);
   let eligibleOrderId: string | null = null;
   if (orderIds.length) {
-    const { data: matchingItems } = await admin.from("order_items")
+    const { data: matchingItems, error: itemMatchError } = await admin.from("order_items")
       .select("id,order_id").eq("product_id", productId).in("order_id", orderIds);
     const { data: returnRows, error: returnError } = orderIds.length
       ? await admin.from("return_requests").select("order_id,order_item_id,status")
