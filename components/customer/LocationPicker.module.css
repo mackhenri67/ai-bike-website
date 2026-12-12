@@ -198,3 +198,6 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(229, 192, 52, 0.18);
 }
+
+.contactFields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.contactFields{grid-template-columns:1fr}}
