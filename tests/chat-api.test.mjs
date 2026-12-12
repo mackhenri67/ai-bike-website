@@ -226,6 +226,7 @@ test("Recommendation requests ask for one budget detail and never repeat the cla
  assert.equal(ask("Recommend a frameset under ₱10,000","Recommend a frameset under ₱10,000"),false);
  assert.equal(ask("Recommend a frameset, anything is fine","Recommend a frameset, anything is fine"),false);
  assert.equal(ask("Recommend anyting","Recommend anyting"),false);
+ assert.equal(ask("Recommend a frameset, no budget","Recommend a frameset, no budget"),false);
  assert.equal(ask("anything is fine","Can you recommend a frameset?\nanything is fine",true),false);
  assert.equal(ask("Can you recommend a frameset?","Can you recommend a frameset?",true),false);
  assert.equal(ask("Where is my order?","Where is my order?"),false);
