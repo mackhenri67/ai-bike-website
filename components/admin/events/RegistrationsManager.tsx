@@ -57,7 +57,7 @@ export default function RegistrationsManager({ initialRegistrations, error: init
     const reviewedId = reviewing.id;
     setRegistrations((current) => current.map((reg) => reg.id === reviewedId ? {
       ...reg, payment_status: decision === "paid" ? "paid" : "rejected",
-      status: decision === "rejected" && reg.gcash_refund_pending ? "cancelled" : reg.status,
+      status: reg.status,
       gcash_refund_pending: decision === "rejected" ? false : reg.gcash_refund_pending,
       rejection_reason: decision === "rejected" ? rejectReason || null : null,
     } : reg));
