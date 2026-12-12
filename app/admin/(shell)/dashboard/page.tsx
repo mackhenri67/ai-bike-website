@@ -130,7 +130,7 @@ async function StaffDashboard({ user }: { user: User }) {
     { label: "New Orders", value: newOrders, foot: "Orders awaiting action", href: "/admin/orders?tab=pending", icon: "processing" as const },
     { label: "In Progress", value: inProgressOrders, foot: "Orders being fulfilled", href: "/admin/orders?tab=shipping", icon: "inventory" as const },
     { label: "Upcoming Events", value: upcomingEventCount, foot: "Published events ahead", href: "/admin/events", icon: "events" as const },
-    { label: "Pending Signups", value: pendingSignups, foot: "Registrations awaiting review", href: "/admin/events?tab=signups", icon: "events" as const },
+    { label: "Pending Event Payments", value: pendingSignups, foot: "Registrations awaiting payment review", href: "/admin/events?tab=signups", icon: "events" as const },
     { label: "Unread Messages", value: unreadMessages, foot: "Customer messages awaiting reply", href: "/admin/messages", icon: "messages" as const },
     { label: "Payment Verification", value: pendingPayments, foot: "GCash submissions to review", href: "/admin/orders?tab=pending", icon: "processing" as const },
     { label: "Returns / Refunds", value: pendingReturns, foot: "Requests needing attention", href: "/admin/orders?tab=returns", icon: "processing" as const },
@@ -191,9 +191,9 @@ async function StaffDashboard({ user }: { user: User }) {
         <div className={styles.sectionHeadingRow}>
           <div>
             <p className={styles.eyebrow}>YOUR WORK AREAS</p>
-            <h2 className={styles.sectionHeading}>Operational activity</h2>
+            <h2 className={styles.sectionHeading}>Workspaces</h2>
             <p className={styles.sectionDescription}>
-              Open the shared Orders, Events, Messages, and Inventory workspaces.
+              Open the shared Orders, Events, and Messages workspaces.
             </p>
           </div>
         </div>
@@ -207,16 +207,6 @@ async function StaffDashboard({ user }: { user: User }) {
               </div>
               <span className={styles.headerIcon}><StatIcon name="processing" /></span>
             </div>
-            <ul className={styles.attentionList}>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}><strong>New orders</strong><small>Orders awaiting processing</small></span>
-                <Link href="/admin/orders?tab=pending" className={styles.attentionCount}>{newOrders ?? "—"} <span>orders</span></Link>
-              </li>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}><strong>In progress</strong><small>Orders currently being fulfilled</small></span>
-                <Link href="/admin/orders?tab=shipping" className={styles.attentionCount}>{inProgressOrders ?? "—"} <span>orders</span></Link>
-              </li>
-            </ul>
             <Link href="/admin/orders" className={styles.manageButton}>Open Orders <span aria-hidden="true">→</span></Link>
           </article>
 
@@ -229,16 +219,6 @@ async function StaffDashboard({ user }: { user: User }) {
               </div>
               <span className={styles.headerIcon}><StatIcon name="events" /></span>
             </div>
-            <ul className={styles.attentionList}>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}><strong>Upcoming events</strong><small>Published events scheduled ahead</small></span>
-                <Link href="/admin/events" className={styles.attentionCount}>{upcomingEventCount ?? "—"} <span>events</span></Link>
-              </li>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}><strong>Pending signups</strong><small>Registrations awaiting payment review</small></span>
-                <Link href="/admin/events?tab=signups" className={styles.attentionCount}>{pendingSignups ?? "—"} <span>riders</span></Link>
-              </li>
-            </ul>
             <Link href="/admin/events" className={styles.manageButton}>Open Events <span aria-hidden="true">→</span></Link>
           </article>
         </div>
@@ -279,7 +259,6 @@ async function StaffDashboard({ user }: { user: User }) {
               </div>
               <span className={styles.headerIcon}><StatIcon name="messages" /></span>
             </div>
-            <p className={styles.panelMeta}>Unread messages: <strong>{unreadMessages ?? "—"}</strong></p>
             <Link href="/admin/messages" className={styles.manageButton}>Open Messages <span aria-hidden="true">→</span></Link>
           </article>
         </div>
@@ -308,9 +287,6 @@ export default async function AdminDashboardPage() {
   ]);
 
   const stats = statsResult.data;
-  const inventoryAlertCount = businessInsights.error
-    ? null
-    : businessInsights.inventory.warningStock + businessInsights.inventory.lowStock + businessInsights.inventory.outOfStock;
   const todayLabel = new Date().toLocaleDateString("en-PH", {
     weekday: "long",
     month: "long",
@@ -335,7 +311,7 @@ export default async function AdminDashboardPage() {
   const statsCards = stats
     ? [
         {
-          label: "New Sign Ups",
+          label: "Pending Event Payments",
           value: String(stats.pendingSignups),
           icon: "events" as const,
           href: "/admin/events?tab=signups",
