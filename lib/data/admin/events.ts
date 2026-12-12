@@ -136,7 +136,7 @@ export async function updateRegistrationStatus(registrationId: string, status: E
   if (status === "cancelled") {
     const { data: registration, error: lookupError } = await admin
       .from("event_registrations")
-      .select("status,attendance_status,payment_status")
+      .select("status,attendance_status,payment_status,payment_method")
       .eq("id", registrationId)
       .maybeSingle();
     if (lookupError) return { data: null, error: toFriendlyDbError(lookupError) };
@@ -147,11 +147,13 @@ export async function updateRegistrationStatus(registrationId: string, status: E
     if (registration.status === "cancelled") {
       return { data: null, error: "This event registration is already cancelled." };
     }
-    const { data: refund, error: refundError } = await admin.from("event_gcash_refund_details")
-      .select("id,refund_receipt_path").eq("registration_id", registrationId).maybeSingle();
-    if (refundError) return { data: null, error: toFriendlyDbError(refundError) };
-    if (refund && !refund.refund_receipt_path && ["pending", "paid"].includes(String(registration.payment_status).toLowerCase())) {
-      return { data: null, error: "This registration has a pending GCash refund request. Complete the transfer and upload its receipt before marking the registration Cancelled." };
+    if (registration.payment_method === "gcash") {
+      const { data: refund, error: refundError } = await admin.from("event_gcash_refund_details")
+        .select("id,refund_receipt_path").eq("registration_id", registrationId).maybeSingle();
+      if (refundError) return { data: null, error: toFriendlyDbError(refundError) };
+      if (refund && !refund.refund_receipt_path && ["pending", "paid"].includes(String(registration.payment_status).toLowerCase())) {
+        return { data: null, error: "This registration has a pending GCash refund request. Complete the transfer and upload its receipt before marking the registration Cancelled." };
+      }
     }
   }
   const { error } = await admin.rpc("lnr_set_registration_status", { p_registration: registrationId, p_status: status, p_admin: adminId });
