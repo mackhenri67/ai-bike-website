@@ -1,12 +1,12 @@
 import {randomUUID} from "node:crypto";
-import {returnAdminOrStaffActor,returnClient,returnHttp,returnUuid,ReturnError,noStore} from "@/lib/returns/server";
+import {returnAdminActor,returnAdminOrStaffActor,returnClient,returnHttp,returnUuid,ReturnError,noStore} from "@/lib/returns/server";
 import {NextResponse} from "next/server";
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
 const BUCKET="return-evidence";
 export async function POST(request:Request,context:{params:Promise<{id:string}>}){
  return returnHttp(async()=>{
-  const {user}=await returnAdminOrStaffActor();
+  const {user}=await returnAdminActor();
   const id=returnUuid((await context.params).id);
   const form=await request.formData();
   const file=form.get("file");

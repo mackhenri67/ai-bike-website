@@ -1,4 +1,4 @@
-import {returnAdminOrStaffActor,returnBody,returnClient,returnHttp,returnRpc,returnUuid,ReturnError} from "@/lib/returns/server";
+import {returnAdminActor,returnAdminOrStaffActor,returnBody,returnClient,returnHttp,returnRpc,returnUuid,ReturnError} from "@/lib/returns/server";
 import {RETURN_LABELS} from "@/lib/returns/types";
 import {recordStaffActivity} from "@/lib/admin/staff-activity";
 export const dynamic="force-dynamic";export const runtime="nodejs";
@@ -21,7 +21,7 @@ export function GET(request:Request){return returnHttp(async()=>{
  return {requests:data??[],total:count??0,page,hasMore:(page+1)*50<(count??0)};
 });}
 export function POST(request:Request){return returnHttp(async()=>{
- const {user}=await returnAdminOrStaffActor();const b=await returnBody(request);
+ const {user}=await returnAdminActor();const b=await returnBody(request);
  if(b.operation==="record_completion"){
   if(typeof b.when!=="string"||!Number.isFinite(Date.parse(b.when)))throw new ReturnError("Enter a valid delivery date.");
   const orderId=returnUuid(b.order);

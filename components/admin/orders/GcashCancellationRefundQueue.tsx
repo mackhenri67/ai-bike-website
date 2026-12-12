@@ -36,16 +36,13 @@ export default function GcashCancellationRefundQueue({
     .filter((order) => order.status === "cancelled" && order.gcash_refund_pending)
     .sort((a, b) => submissionTimestamp(b) - submissionTimestamp(a));
 
-  if (!pending.length) return null;
-
   return (
     <section className={styles.card}>
       <div className={styles.toolbar}>
         <div>
           <h2>GCash refunds awaiting settlement</h2>
           <p>
-            These cancelled orders are waiting for LNR to send the GCash refund
-            and upload its transfer receipt. They return to Cancelled after settlement.
+            This section is independent of the return-request status filter below. It lists cancelled, verified-paid GCash orders with customer refund details submitted and no settlement receipt yet. ({pending.length} awaiting settlement).
           </p>
         </div>
       </div>
@@ -61,6 +58,11 @@ export default function GcashCancellationRefundQueue({
             </tr>
           </thead>
           <tbody>
+            {orders.some((order) => order.gcash_refund_queue_error) ? (
+              <tr><td colSpan={5} className={styles.empty}>GCash refund details could not be loaded. Check migration 0052_gcash_cancellation_refunds.sql and refresh this page.</td></tr>
+            ) : !pending.length ? (
+              <tr><td colSpan={5} className={styles.empty}>No eligible GCash cancellation refunds are awaiting settlement. A request appears here after the payment is verified and the customer submits refund details.</td></tr>
+            ) : null}
             {pending.map((order, index) => {
               const submittedAt = order.gcash_refund_submitted_at ?? null;
               const day = submittedAt ? orderDay(submittedAt) : "unknown";

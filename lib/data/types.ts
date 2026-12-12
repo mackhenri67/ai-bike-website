@@ -51,6 +51,8 @@ export type OrderRow = {
   gcash_refund_pending?: boolean;
   /** Timestamp when the customer submitted their GCash refund destination details. */
   gcash_refund_submitted_at?: string | null;
+  /** Indicates the GCash settlement details query failed; the admin page should show an actionable warning. */
+  gcash_refund_queue_error?: boolean;
   order_items?: OrderItemRow[]; gcash_payments?: GcashPaymentRow | GcashPaymentRow[] | null;
 };
 export type GcashPaymentRow = {

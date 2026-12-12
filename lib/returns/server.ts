@@ -41,7 +41,15 @@ export async function returnActor(admin = false) {
   return { user, customerId };
 }
 
-/** Dedicated permission for the event attendance endpoint. */
+/** Administrator-only actor for return/refund decisions and receipt uploads. */
+export async function returnAdminActor() {
+  const user = await getAdminUser();
+  if (!user) throw new ReturnError("Please sign in again.", 401);
+  if (!isAdmin(user)) throw new ReturnError("Administrator access required.", 403);
+  return { user, customerId: null };
+}
+
+/** Read access for administrators and active staff. */
 export async function returnAdminOrStaffActor() {
   const user = await getAdminUser();
   if (!user) throw new ReturnError("Please sign in again.", 401);

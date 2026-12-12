@@ -241,6 +241,24 @@ export function ReturnItemDialog({
   }
 
   const latest = context?.requests[0];
+  const latestWithAmounts: ReturnRecord | null = latest ? {
+    ...latest,
+    order: {
+      ...latest.order,
+      subtotal: Number(order.subtotal),
+      discount: Number(order.discount),
+      order_items: order.custom_build_id
+        ? (order.order_items ?? []).map((part) => ({ product_name: part.product_name, quantity: part.quantity }))
+        : latest.order?.order_items,
+    },
+    item: {
+      product_name: item.product_name,
+      quantity: item.quantity,
+      line_total: Number(item.line_total),
+      size: item.size,
+      color: item.color,
+    },
+  } : null;
   const completedTimestamp = context?.completed_at ? Date.parse(context.completed_at) : Number.NaN;
   const deadlineTimestamp = context?.deadline ? Date.parse(context.deadline) : Number.NaN;
   const returnWindowOpenNow = Boolean(
@@ -324,7 +342,7 @@ export function ReturnItemDialog({
                     <p>Request history and the shop’s latest response are shown below.</p>
                   </div>
                 </div>
-                <ReturnDetails request={latest} />
+                <ReturnDetails request={latestWithAmounts ?? latest} />
 
                 {latest.status === "approved" ? (
                   <MethodForm

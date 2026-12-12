@@ -236,7 +236,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                   Cancel
                 </button>
               ) : null}
-              {returnWindowNow !== null && isOrderWithinReturnWindow(order, returnWindowNow) && items.length ? (
+              {returnWindowNow !== null && (isOrderWithinReturnWindow(order, returnWindowNow) || returnOrderIds.includes(order.id)) && items.length ? (
                 <button type="button" className={styles.orderReturnButton} onClick={()=>openReturn(order)}>
                   Refund/Return
                 </button>

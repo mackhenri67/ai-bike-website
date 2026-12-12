@@ -13,8 +13,13 @@ export type ReturnRecord={
  item?:{product_name:string;quantity:number;line_total:number;size:string|null;color:string|null};
 };
 export type ReturnContext={scope?:"item"|"build";eligible:boolean;completed_at:string|null;deadline:string|null;order_status:string;product_name:string;quantity:number;item_value:number;requests:ReturnRecord[]};
-export const returnAmount=(request:ReturnRecord):number=>Math.max(0,request.return_scope==="build"
- ? Number(request.order?.subtotal??0)-Number(request.order?.discount??0)
- : Number(request.item?.line_total??0));
+export const returnAmount=(request:ReturnRecord):number=>{
+ const value=(raw:unknown)=>{const parsed=Number(raw??0);return Number.isFinite(parsed)?Math.max(0,parsed):0;};
+ const subtotal=value(request.order?.subtotal);
+ const discount=Math.min(subtotal,value(request.order?.discount));
+ if(request.return_scope==="build")return Math.max(0,subtotal-discount);
+ const lineTotal=value(request.item?.line_total);
+ return subtotal>0?Math.max(0,lineTotal*((subtotal-discount)/subtotal)):lineTotal;
+};
 export const formatReturnAmount=(request:ReturnRecord)=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(returnAmount(request));
 export const returnEvidenceUrl=(id:string,admin=false)=>"/api/returns/evidence/"+encodeURIComponent(id)+(admin?"?admin=1":"");

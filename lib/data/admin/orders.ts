@@ -47,9 +47,15 @@ async function withPendingGcashRefunds(
   orders: OrderRow[],
 ): Promise<OrderRow[]> {
   if (!orders.length) return orders;
-  const { data } = await admin.from("order_gcash_refund_details")
+  const { data, error } = await admin.from("order_gcash_refund_details")
     .select("order_id,refund_receipt_path,submitted_at")
     .in("order_id", orders.map((order) => order.id));
+  if (error) return orders.map((order) => ({
+    ...order,
+    gcash_refund_pending: false,
+    gcash_refund_submitted_at: null,
+    gcash_refund_queue_error: true,
+  }));
   const pendingRefundSubmissions = new Map((data ?? [])
     .filter((row) => !row.refund_receipt_path)
     .map((row) => [row.order_id, row.submitted_at] as const));
