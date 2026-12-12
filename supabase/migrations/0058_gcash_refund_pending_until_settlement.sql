@@ -9,7 +9,6 @@ create or replace function public.lnr_submit_customer_gcash_refund_details(
 returns void language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_order public.orders%rowtype;
-  v_affected integer;
   v_payment_verified boolean;
   v_payment_failed boolean;
   v_payment_submitted boolean;
@@ -54,15 +53,15 @@ begin
      where id = p_order and lower(trim(coalesce(payment_status, ''))) not in ('paid','refunded');
   end if;
 
-  insert into public.order_gcash_refund_details (order_id, customer_id, gcash_name, gcash_number, gcash_qr_path, updated_at)
-  values (p_order, v_order.customer_id, trim(p_gcash_name), trim(p_gcash_number), p_gcash_qr_path, now())
-  on conflict (order_id) do update set
-    customer_id = excluded.customer_id, gcash_name = excluded.gcash_name,
-    gcash_number = excluded.gcash_number, gcash_qr_path = excluded.gcash_qr_path, updated_at = now()
-  where public.order_gcash_refund_details.refund_receipt_path is null;
-
-  get diagnostics v_affected = row_count;
-  if v_affected = 0 then raise exception 'This refund has already been settled. Contact LNR Cycle Center for assistance.'; end if;
+  begin
+    insert into public.order_gcash_refund_details (
+      order_id, customer_id, gcash_name, gcash_number, gcash_qr_path, updated_at
+    ) values (
+      p_order, v_order.customer_id, trim(p_gcash_name), trim(p_gcash_number), p_gcash_qr_path, now()
+    );
+  exception when unique_violation then
+    raise exception 'Your GCash refund details have already been submitted and cannot be changed. Contact LNR Cycle Center through Messages if a correction is needed.';
+  end;
 
   -- Do not cancel or release stock here. The admin verifies payment, sends the
   -- refund, then calls lnr_complete_order_gcash_refund with the transfer receipt.
