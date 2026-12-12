@@ -115,9 +115,7 @@ export default function CustomerGcashRefundDetails({
       }
 
       setQrFile(null);
-      setSuccess(result.cancellationCompleted
-        ? "Your order has been cancelled and moved to Refunds. LNR Cycle Center will process the GCash transfer."
-        : "Your GCash refund details have been sent to LNR Cycle Center.");
+      setSuccess("Your GCash refund request has been submitted. It will remain in Returns / Refunds while LNR verifies the payment and processes the transfer. It will move to Cancelled only after the refund receipt is recorded.");
 
       // Lock the customer form immediately after the API accepts its one
       // permitted submission, even if the follow-up refresh is temporarily unavailable.
@@ -305,8 +303,8 @@ export default function CustomerGcashRefundDetails({
 
                     <p className={styles.note}>
                       {type === "order" && cancellationRequired
-                        ? "Your order remains active until you submit. It will then move to Refunds and return to Cancelled after LNR records the completed GCash transfer."
-                        : "Submitting these details lets the shop process your GCash refund. The refund is complete only after LNR uploads the transfer receipt."}
+                        ? "Your order remains active while LNR verifies payment and processes the GCash transfer. It will move to Cancelled only after the refund is settled."
+                        : "Your registration remains active while the GCash refund is being processed. It will move to Cancelled only after LNR uploads the transfer receipt."}
                     </p>
 
                     <div className={styles.actions}>
@@ -318,7 +316,7 @@ export default function CustomerGcashRefundDetails({
                         className={styles.saveButton}
                         disabled={saving || !name.trim() || !number.trim()}
                       >
-                        {saving ? "Submitting…" : type === "order" && cancellationRequired ? "Submit Details & Cancel Order" : "Submit GCash Details"}
+                        {saving ? "Submitting…" : "Submit Refund Request"}
                       </button>
                     </div>
                   </form>
