@@ -2,7 +2,7 @@ import "server-only";
 import { ChatError, chatActor, chatBody, chatRequest, chatUuid } from "@/lib/chat/server";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { RECOMMENDATION_BUDGET_PENDING_MARKER, shouldAskForRecommendationBudget } from "@/lib/chat/recommendation-flow";
+import { RECOMMENDATION_BUDGET_PENDING_MARKER, isRecommendationRequest, shouldAskForRecommendationBudget } from "@/lib/chat/recommendation-flow";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -171,7 +171,7 @@ export async function POST(request: Request) {
     const mentionedCatalogProduct = products.some((product) =>
       product.name.length >= 3 && normalizedHistory.includes(product.name.toLowerCase()),
     );
-    if (!PRODUCT_SIGNALS.test(historyText) && !mentionedCatalogProduct) return { handled: false };
+    if (!PRODUCT_SIGNALS.test(historyText) && !mentionedCatalogProduct && !isRecommendationRequest(historyText)) return { handled: false };
 
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
