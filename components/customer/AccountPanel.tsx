@@ -105,12 +105,12 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
       try{
         const ids=new Set<string>();const blockedIds=new Set<string>();const blockedItemIds=new Set<string>();let page=0;
         do{
-          const result=await returnFetch<{requests:{order_id:string;order_item_id:string|null;status:string}[];hasMore:boolean}>(`/api/returns?summary=1&page=${page}`,undefined,c.signal);
+          const result=await returnFetch<{requests:{order_id:string;order_item_id:string;return_scope:"item"|"build";status:string}[];hasMore:boolean}>(`/api/returns?summary=1&page=${page}`,undefined,c.signal);
           for(const request of result.requests){
             ids.add(request.order_id);
             if(isReturnRequestBlockingRating(request.status)){
-              if(request.order_item_id)blockedItemIds.add(request.order_item_id);
-              else blockedIds.add(request.order_id);
+              if(request.return_scope==="build")blockedIds.add(request.order_id);
+              else blockedItemIds.add(request.order_item_id);
             }
           }
           if(!result.hasMore)break;
@@ -352,7 +352,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   {returnOrder?<Modal title="Choose an item to return" onClose={()=>setReturnOrder(null)}><h2 className={styles.confirmTitle}>Choose an item</h2><p className={styles.confirmText}>Select the product to request a return/refund or check its review status.</p><div className={styles.returnPicker}>{returnOrder.order_items?.map(item=><button type="button" key={item.id} onClick={()=>{setReturnItem({order:returnOrder,item});setReturnOrder(null);}}>{item.product_name}<span>Quantity: {item.quantity}</span></button>)}</div></Modal>:null}
   {returnItem?<ReturnItemDialog key={returnItem.item.id} order={returnItem.order} item={returnItem.item} onClose={()=>setReturnItem(null)}/>:null}
   {ticket?<Modal title="Event entry pass" ticketStyle onClose={()=>setTicket(null)}><div className={styles.ticketSurface}><EventTicketCard registration={ticket}/></div></Modal>:null}
-  {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. {kind==='orders'?"For a paid GCash order, confirming opens a second window for your refund account details. The order is cancelled only after you submit those details.":"For a paid GCash event registration, the refund details window appears after cancellation."}</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
+  {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. {kind==='orders'?"A GCash order with submitted payment proof or verified payment will move temporarily to Returns / Refunds. It becomes Cancelled only after the refund transfer is completed.":"A GCash event registration with submitted payment proof or verified payment will move temporarily to Returns / Refunds. It becomes Cancelled only after the refund transfer is completed."}</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
   {refundFollowUp?<CustomerGcashRefundDetails key={refundFollowUp.type+refundFollowUp.id} type={refundFollowUp.type} resourceId={refundFollowUp.id} reference={refundFollowUp.reference} autoOpen onSubmitted={()=>router.refresh()} onDismiss={()=>{setRefundFollowUp(null);router.refresh();}}/>:null}
   </>;
 }
