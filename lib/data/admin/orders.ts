@@ -197,6 +197,14 @@ export async function updateOrderStatus(
 ): Promise<QueryResult<null>> {
   const admin = getAdminClient();
   if (!admin) return { data: null, error: missingServiceRoleMessage() };
+  if (status === "cancelled") {
+    const { data: refund, error: refundError } = await admin.from("order_gcash_refund_details")
+      .select("id,refund_receipt_path").eq("order_id", orderId).maybeSingle();
+    if (refundError) return { data: null, error: toFriendlyDbError(refundError) };
+    if (refund && !refund.refund_receipt_path) {
+      return { data: null, error: "This order has a pending GCash refund request. Complete the transfer and upload its receipt before marking the order Cancelled." };
+    }
+  }
 
   const { error } = await admin.rpc("lnr_set_order_status", {
     p_order: orderId,
