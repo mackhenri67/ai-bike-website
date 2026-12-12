@@ -175,11 +175,16 @@ export default function ChatThread({
         ) : null}
         {!chat.loaded && !chat.error ? <p className={styles.empty}>Loading messages…</p> : null}
         {chat.loaded && !messages.length ? (
-          <p className={styles.empty}>
-            {role === "customer"
-              ? "Ask about a product's price, specifications, sizes or availability. The shop team can still help with orders and events."
-              : "This customer has not sent a message yet."}
-          </p>
+          role === "customer" && enableProductAssistant ? (
+            <article className={`${styles.message} ${styles.incoming} ${styles.assistantWelcome}`} role="status">
+              <span className={styles.sender}>LNR AI Product Assistant</span>
+              <p>Hi! How can I help you today?</p>
+              <p>Ask about product prices, specifications, sizes or availability, or tell me what you’re looking for and I’ll help you find suitable options.</p>
+              <small>For orders, returns, events or account concerns, send a message here and the LNR shop team can assist.</small>
+            </article>
+          ) : (
+            <p className={styles.empty}>This customer has not sent a message yet.</p>
+          )
         ) : null}
         {messages.map((message) => {
           const linkedAssistant = message.automated && message.sender_role === "admin" &&
@@ -242,7 +247,7 @@ export default function ChatThread({
           maxLength={2000}
           rows={2}
           value={draft}
-          placeholder={enableProductAssistant ? "Ask about a product…" : "Write a message…"}
+          placeholder={enableProductAssistant ? "Ask about products or tell us what you need…" : "Write a message…"}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
