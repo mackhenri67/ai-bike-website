@@ -240,6 +240,68 @@
   color: #66705f;
 }
 
+.paymentContinuation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #ead9a8;
+  border-radius: 8px;
+  background: #fffaf0;
+}
+
+.paymentContinuation > div {
+  min-width: 0;
+  flex: 1 1 190px;
+}
+
+.paymentContinuation strong {
+  display: block;
+  color: #5f4a13;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.paymentContinuation p {
+  margin: 4px 0 0;
+  color: #76602a;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.continuePaymentButton {
+  display: inline-flex;
+  min-height: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 11px;
+  border: 1px solid #dfbe45;
+  border-radius: 8px;
+  background: #edcd58;
+  color: #2a3022;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.continuePaymentButton:hover {
+  border-color: #d1b23e;
+  background: #dfbd42;
+}
+
+.continuePaymentButton:focus-visible {
+  outline: 2px solid #b58d10;
+  outline-offset: 3px;
+}
+
 .lockedNote {
   border-color: #ead9a8;
   background: #fffaf0;
