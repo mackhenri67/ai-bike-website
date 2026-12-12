@@ -3,7 +3,7 @@ import Link from "next/link";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import ProductCard from "@/components/customer/ProductCard";
-import { searchCatalogProducts } from "@/lib/products";
+import { searchCatalogProducts, type CatalogProduct } from "@/lib/products";
 import { searchPublishedEvents } from "@/lib/data/customer/events";
 import styles from "./search.module.css";
 
@@ -39,7 +39,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const params = await searchParams;
   const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
 
-  let productResults = await Promise.resolve([] as Awaited<ReturnType<typeof searchCatalogProducts>> extends (infer T)[] | null ? T[] : never[]);
+  let productResults: CatalogProduct[] = [];
   let events: NonNullable<Awaited<ReturnType<typeof searchPublishedEvents>>["data"]> = [];
   let eventSearchError: string | null = null;
 
