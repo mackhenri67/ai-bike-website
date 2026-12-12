@@ -10,7 +10,7 @@ import { getCustomerDefaultLocation } from "@/lib/data/customer/locations";
 
 export type LoginState = {
   error: string | null;
-  accountType?: "administrator" | "staff";
+  accountType?: "administrator" | "staff" | "staff-disabled";
 };
 export type ForgotState = { status: "idle" | "sending" | "sent" | "error"; message: string | null };
 
@@ -56,7 +56,7 @@ export async function customerLogin(
       await supabase.auth.signOut({ scope: "local" });
       const adminClient = await createAdminSessionClient();
       await adminClient?.auth.signOut({ scope: "local" });
-      return { error: "This staff account is currently disabled. Please contact an administrator." };
+      return { error: null, accountType: "staff-disabled" };
     }
 
     if (!signInData.session) {
