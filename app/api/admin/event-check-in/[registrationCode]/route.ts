@@ -45,6 +45,12 @@ export async function POST(
     if (eventError || !event) throw new ReturnError("The event linked to this ticket could not be verified.", 503);
     if (registration.status !== "registered") throw new ReturnError("This registration has been cancelled and cannot be completed.", 409);
     if (event.status === "cancelled") throw new ReturnError("This event has been cancelled. The ticket cannot be completed.", 409);
+    const { data: refundRequest, error: refundError } = await admin.from("event_gcash_refund_details")
+      .select("refund_receipt_path").eq("registration_id", registration.id).maybeSingle();
+    if (refundError) throw new ReturnError("The ticket's GCash refund status could not be verified. Please contact an administrator.", 503);
+    if (refundRequest && !refundRequest.refund_receipt_path) {
+      throw new ReturnError("This ticket is temporarily on hold while its GCash refund is being processed. Check-in is unavailable until the request is settled.", 409);
+    }
     if (registration.payment_status !== "paid") {
       throw new ReturnError("Payment must be approved before this ticket can be completed.", 409);
     }
