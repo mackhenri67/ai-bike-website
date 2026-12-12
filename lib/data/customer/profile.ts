@@ -89,8 +89,11 @@ export async function listCustomerOrders(
     const { data: refundRows } = await admin.from("order_gcash_refund_details")
       .select("order_id,refund_receipt_path")
       .in("order_id", orderRows.map((order) => order.id));
+    const eligibleIds = new Set(orderRows.filter((order) =>
+      !["rejected", "failed"].includes(String(order.payment_status).toLowerCase())
+    ).map((order) => order.id));
     for (const row of refundRows ?? []) {
-      if (!row.refund_receipt_path) refundPendingIds.add(row.order_id);
+      if (!row.refund_receipt_path && eligibleIds.has(row.order_id)) refundPendingIds.add(row.order_id);
     }
   }
   const [reviewsByOrder, reviewsByProduct] = await Promise.all([
