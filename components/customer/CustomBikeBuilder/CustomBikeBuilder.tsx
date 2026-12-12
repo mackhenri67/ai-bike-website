@@ -968,17 +968,13 @@ export default function CustomBikeBuilder({
           <section className={styles.optionsCard} aria-label="AI recommendation">
             <h2 className={styles.optionsTitle}>Suggested parts for your request</h2>
             {aiExplanation ? <p className={styles.aiDesc}>{aiExplanation}</p> : null}
-            {aiIntent ? (
+            {aiIntent?.priorities.length ? (
               <div className={styles.intentSummary}>
-                <span className={styles.intentLabel}>Riding style</span>
-                <strong>{aiIntent.ridingStyle.replace(/_/g, " ")}</strong>
-                {aiIntent.priorities.length ? (
-                  <div className={styles.intentTags}>
-                    {aiIntent.priorities.map((priority) => (
-                      <span key={priority}>{priority.replace(/_/g, " ")}</span>
-                    ))}
-                  </div>
-                ) : null}
+                <div className={styles.intentTags}>
+                  {aiIntent.priorities.map((priority) => (
+                    <span key={priority}>{priority.replace(/_/g, " ")}</span>
+                  ))}
+                </div>
               </div>
             ) : null}
             <p className={styles.aiDesc}>
