@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { customerSignUp, type SignUpState } from "./actions";
@@ -34,6 +34,11 @@ export default function SignUpForm({ next }: SignUpFormProps) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [locationPending, setLocationPending] = useState(false);
+  const [accountNoticeDismissed, setAccountNoticeDismissed] = useState(false);
+
+  useEffect(() => {
+    if (state.accountType) setAccountNoticeDismissed(false);
+  }, [state]);
 
   const handleContinue = (event: FormEvent) => {
     event.preventDefault();
@@ -83,6 +88,7 @@ export default function SignUpForm({ next }: SignUpFormProps) {
   }
 
   return (
+    <>
     <form action={formAction} noValidate className={styles.form}>
       <input type="hidden" name="next" value={next} />
 
@@ -225,5 +231,53 @@ export default function SignUpForm({ next }: SignUpFormProps) {
         </div>
       </div>
     </form>
+    {state.accountType && !accountNoticeDismissed ? (
+      <div className={styles.accountModalBackdrop} role="presentation">
+        <section
+          className={styles.accountModal}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="signup-account-modal-title"
+          aria-describedby="signup-account-modal-description"
+        >
+          <div className={styles.accountModalIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3.5 19 6v5.2c0 4.5-2.9 7.8-7 9.3-4.1-1.5-7-4.8-7-9.3V6l7-2.5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/>
+              <path d="m9 12 2 2 4-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <h2 className={styles.accountModalTitle} id="signup-account-modal-title">
+            {state.accountDisabled
+              ? "This staff account is disabled"
+              : `This email belongs to ${state.accountType === "administrator" ? "an administrator" : "a staff"} account`}
+          </h2>
+          <p className={styles.accountModalText} id="signup-account-modal-description">
+            {state.accountDisabled
+              ? "This staff account is currently disabled. Please contact an administrator to restore access, or use a different email for a customer account."
+              : `This email is already registered for the LNR Cycle Center ${state.accountType === "administrator" ? "administrator" : "staff"} workspace. Use the admin sign-in page to access it, or use a different email to create a customer account.`}
+          </p>
+          <div className={styles.accountModalActions}>
+            {!state.accountDisabled ? (
+              <a href="/admin/login" className={styles.accountModalPrimary}>
+                Go to admin site
+              </a>
+            ) : null}
+            <button
+              type="button"
+              className={styles.accountModalSecondary}
+              onClick={() => {
+                setAccountNoticeDismissed(true);
+                setStep(1);
+                const emailInput = document.getElementById("email") as HTMLInputElement | null;
+                emailInput?.focus();
+              }}
+            >
+              Use a different email
+            </button>
+          </div>
+        </section>
+      </div>
+    ) : null}
+    </>
   );
 }
