@@ -69,6 +69,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   const [eventFilter,setEventFilter]=useState<AccountEventFilter>("all");
   const [returnOrderIds,setReturnOrderIds]=useState<string[]>([]);
   const [returnRatingBlockedOrderIds,setReturnRatingBlockedOrderIds]=useState<string[]>([]);
+  const [returnRatingBlockedItemIds,setReturnRatingBlockedItemIds]=useState<string[]>([]);
   const [returnsLoading,setReturnsLoading]=useState(kind==="orders");
   const [returnsError,setReturnsError]=useState<string|null>(null);
   const [reloadReturns,setReloadReturns]=useState(0);
@@ -102,12 +103,15 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     async function load(){
       const run=++sequence;setReturnsLoading(true);setReturnsError(null);
       try{
-        const ids=new Set<string>();const blockedIds=new Set<string>();let page=0;
+        const ids=new Set<string>();const blockedIds=new Set<string>();const blockedItemIds=new Set<string>();let page=0;
         do{
-          const result=await returnFetch<{requests:{order_id:string;status:string}[];hasMore:boolean}>(`/api/returns?summary=1&page=${page}`,undefined,c.signal);
+          const result=await returnFetch<{requests:{order_id:string;order_item_id:string|null;status:string}[];hasMore:boolean}>(`/api/returns?summary=1&page=${page}`,undefined,c.signal);
           for(const request of result.requests){
             ids.add(request.order_id);
-            if(isReturnRequestBlockingRating(request.status))blockedIds.add(request.order_id);
+            if(isReturnRequestBlockingRating(request.status)){
+              if(request.order_item_id)blockedItemIds.add(request.order_item_id);
+              else blockedIds.add(request.order_id);
+            }
           }
           if(!result.hasMore)break;
           page++;
@@ -115,6 +119,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         if(!c.signal.aborted&&run===sequence){
           setReturnOrderIds([...ids]);
           setReturnRatingBlockedOrderIds([...blockedIds]);
+          setReturnRatingBlockedItemIds([...blockedItemIds]);
         }
       }catch(e){if(!c.signal.aborted&&run===sequence)setReturnsError(e instanceof Error?e.message:"Could not load returns.");}
       finally{if(!c.signal.aborted&&run===sequence)setReturnsLoading(false);}
@@ -159,9 +164,9 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
       const result=await cancelAccountItem(kind==='orders'?'order':'event',cancel.id);
       if(result.error){setError(result.error);return;}
       const refundFollowUp = result.refundFollowUp ?? null;
-      if(refundFollowUp?.type==="order"){
+      if(refundFollowUp){
         setRefundFollowUp(refundFollowUp);
-        setNotice("Submit your GCash refund details to finalize the cancellation.");
+        setNotice("Your GCash refund request will remain in Returns / Refunds until LNR completes the transfer.");
         setCancel(null);
         return;
       }
@@ -192,9 +197,10 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         : order.status==="cancelled"?styles.cancelled
           : order.status==="shipping"?styles.shipping:styles.waiting;
       const items=order.order_items??[];
-      const hasReturnRequestRecord=returnRatingBlockedOrderIds.includes(order.id);
-      const canRateProducts=canReviewOrderProducts({...order,hasReturnRequest:hasReturnRequestRecord}) && !returnsLoading && !returnsError;
-      const canRateBuild=!hasReturnRequestRecord && !returnsLoading && !returnsError;
+      const hasOrderWideReturnRequest=returnRatingBlockedOrderIds.includes(order.id);
+      const canRateProducts=canReviewOrderProducts(order) && !returnsLoading && !returnsError;
+      const canRateBuild=!hasOrderWideReturnRequest && !returnsLoading && !returnsError;
+      const itemCanBeRated=(itemId:string)=>!hasOrderWideReturnRequest&&!returnRatingBlockedItemIds.includes(itemId);
       return <li
         key={order.id}
         className={`${styles.row} ${styles.orderRow}`}
@@ -254,7 +260,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                     : order.build_review?.status === "rejected" ? "Update review" : "Rate"}
                 </button>
               ) : null}
-              {canRateProducts && !order.custom_build_id ? items.filter(item=>item.product_id).map(item => (
+              {canRateProducts && !order.custom_build_id ? items.filter(item=>item.product_id && itemCanBeRated(item.id)).map(item => (
                 <button
                   key={item.id}
                   type="button"
@@ -272,7 +278,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
               )) : null}
             </div>
           </div>
-          {canRateProducts && !order.custom_build_id ? items.filter(item=>item.product_id && expandedProductReviews.has(item.id)).map(item => (
+          {canRateProducts && !order.custom_build_id ? items.filter(item=>item.product_id && itemCanBeRated(item.id) && expandedProductReviews.has(item.id)).map(item => (
             <div key={item.id} id={"product-review-" + item.id} className={styles.orderBuildReview} data-stop-order-navigation>
               <ProductReviewPanel
                 productId={item.product_id!}
@@ -305,8 +311,8 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     })}</ul>:<p className={styles.empty}>{orders.length?"No orders match this filter or search.":"No orders yet."} <Link href="/products">Browse products</Link>.</p>):(visibleRegistrations.length?<ul className={`${styles.list} ${styles.eventGlanceList}`}>{visibleRegistrations.map(reg=>{
       const canViewAnnouncements=canViewEventAnnouncements(reg, Date.now());
       const recentEventAnnouncements=canViewAnnouncements?eventAnnouncements.filter(announcement=>announcement.event_id===reg.event_id).slice(0,3):[];
-      const paymentLabel=reg.status==='cancelled'?'Cancelled':reg.attendance_status==='completed'?'Completed':reg.payment_status==='paid'?'Confirmed':reg.payment_status==='rejected'?'Payment rejected':reg.proof_screenshot_url?'Awaiting review':'Awaiting payment';
-      const paymentClass=reg.status==='cancelled'?styles.cancelled:reg.payment_status==='paid'?styles.confirmed:reg.payment_status==='rejected'?styles.payRejected:styles.waiting;
+      const paymentLabel=reg.gcash_refund_pending?'Refund pending':reg.status==='cancelled'?'Cancelled':reg.attendance_status==='completed'?'Completed':reg.payment_status==='paid'?'Confirmed':reg.payment_status==='rejected'?'Payment rejected':reg.proof_screenshot_url?'Awaiting review':'Awaiting payment';
+      const paymentClass=reg.gcash_refund_pending?styles.waiting:reg.status==='cancelled'?styles.cancelled:reg.payment_status==='paid'?styles.confirmed:reg.payment_status==='rejected'?styles.payRejected:styles.waiting;
       return <li key={reg.id} className={styles.eventGlanceCard} onClick={(event)=>{const target=event.target;if(target instanceof Element&&target.closest("a,button,input,select,textarea,[data-stop-event-navigation]"))return;router.push(`/profile/events/${encodeURIComponent(reg.id)}`);}}>
         <div className={styles.eventGlanceMain}>
           <img src={reg.event?.banner_image_url??PRODUCT_PLACEHOLDER_SRC} alt={reg.event?.title??'Event'} className={styles.eventGlanceImage}/>
@@ -329,7 +335,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           </div>
           <div className={styles.eventGlanceActions} data-stop-event-navigation>
             <Link href={`/profile/events/${encodeURIComponent(reg.id)}`} className={styles.eventInfoLink}>View Event Info <span aria-hidden="true">→</span></Link>
-            <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View E-Ticket</button>
+            {!reg.gcash_refund_pending && reg.status==="registered" ? <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View E-Ticket</button> : null}
             {canCancelEventRegistration(reg)?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
           </div>
         </aside>
