@@ -16,15 +16,6 @@ import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import CustomerGcashRefundDetails from "./GcashRefundDetails";
 import styles from "./AccountPanel.module.css";
 const money=(v:number)=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(v);
-function hasGcashRefundWorkflow(order:OrderRow):boolean {
-  const orderStatus=String(order.payment_status??"").trim().toLowerCase();
-  const proofStatus=String(order.payment_receipt?.status??"").trim().toLowerCase();
-  const refundableOrderStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
-  const submittedProofStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
-  return order.payment_method==="gcash" && Number(order.total)>0 &&
-    (order.gcash_refund_pending===true || refundableOrderStatuses.has(orderStatus) ||
-      submittedProofStatuses.has(proofStatus));
-}
 const date=(v:string)=>new Date(v).toLocaleString("en-PH",{timeZone:"Asia/Manila",dateStyle:"medium",timeStyle:"short"});
 const ORDER_STAGE_LABELS:Record<string,string>={order_placed:"Order placed",to_pack:"Approved · To pack",packing:"Packing",ready_for_dispatch:"Ready for dispatch",out_for_delivery:"Out for delivery",parts_preparation:"Parts preparation",assembly:"Bike assembly",quality_check:"Quality check",ready_for_pickup:"Ready for pickup",picked_up:"Picked up",delivered:"Delivered",refund_pending:"Refund pending",cancelled:"Cancelled"};
 function currentOrderStage(order:OrderRow):string{
@@ -304,8 +295,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             </div>
             <div className={styles.amountActions}>
               <Link href={`/profile/orders/${order.id}`} className={styles.orderDetailsLink}>View order details →</Link>
-              {(order.status==="cancelled"||cancelledIds.has(order.id))&&hasGcashRefundWorkflow(order)?
-                <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} onSubmitted={()=>router.refresh()}/> : null}
             </div>
           </div>
         </div>
@@ -340,8 +329,6 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             <Link href={`/profile/events/${encodeURIComponent(reg.id)}`} className={styles.eventInfoLink}>View Event Info <span aria-hidden="true">→</span></Link>
             <button type="button" className={styles.preview} onClick={()=>setTicket(reg)}>View Ticket</button>
             {canCancelEventRegistration(reg)?<button type="button" className={styles.cancelButton} onClick={()=>{setError(null);setCancel({id:reg.id,name:reg.event?.title??reg.registration_code});}}>Cancel</button>:null}
-            {(reg.status==="cancelled"||cancelledIds.has(reg.id))&&reg.payment_method==="gcash"&&Number(reg.amount_paid)>0&&(reg.payment_status==="paid"||reg.payment_status==="refunded")?
-              <CustomerGcashRefundDetails type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
           </div>
         </aside>
         {canViewAnnouncements ? <section className={styles.eventAnnouncements} aria-label={`Recent announcements for ${reg.event?.title??'this event'}`}>
