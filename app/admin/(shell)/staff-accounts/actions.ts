@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { User } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/auth/guards";
 import { getAdminClient } from "@/lib/supabase/admin";
 
@@ -9,7 +10,7 @@ export type StaffCreateState = {
   success: string | null;
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
 
 export async function createStaffAccountAction(
   _previous: StaffCreateState,
@@ -36,6 +37,147 @@ export async function createStaffAccountAction(
     return { error: "Staff account management is unavailable. Check the Supabase service-role configuration.", success: null };
   }
 
+  // Check Auth first. A customer profile can be removed independently of its
+  // Auth identity, and an interrupted signup can also leave an Auth-only user.
+  // Reuse only an unlinked, non-privileged identity; never silently convert a
+  // live customer or administrator account into staff.
+  const perPage = 1000;
+  let existingUser: User | null = null;
+  let lookupComplete = false;
+
+  for (let page = 1; page <= 100; page += 1) {
+    const { data: usersPage, error: lookupError } = await admin.auth.admin.listUsers({
+      page,
+      perPage,
+    });
+
+    if (lookupError) {
+      console.error("[staff] existing Auth account lookup failed:", lookupError.message);
+      return {
+        error: "We couldn't verify whether this email is already registered. Please try again.",
+        success: null,
+      };
+    }
+
+    existingUser = usersPage.users.find(
+      (candidate) => candidate.email?.trim().toLowerCase() === email,
+    ) ?? null;
+
+    if (existingUser) {
+      lookupComplete = true;
+      break;
+    }
+
+    if (usersPage.users.length < perPage) {
+      lookupComplete = true;
+      break;
+    }
+  }
+
+  if (!lookupComplete) {
+    console.error("[staff] Auth account lookup reached its pagination limit.");
+    return {
+      error: "We couldn't finish checking existing accounts. Please try again.",
+      success: null,
+    };
+  }
+
+  if (existingUser) {
+    const existingRole = existingUser.app_metadata?.role;
+
+    if (existingRole === "admin") {
+      return {
+        error: "This email is already assigned to an administrator account. It cannot be converted to staff.",
+        success: null,
+      };
+    }
+
+    if (existingRole === "staff") {
+      return {
+        error: "A staff login with this email already exists. Check the Staff Accounts list, including disabled accounts.",
+        success: null,
+      };
+    }
+
+    if (existingRole && existingRole !== "customer") {
+      return {
+        error: "This email is assigned to another account role and cannot be converted from this form.",
+        success: null,
+      };
+    }
+
+    // Check both the Auth link and the email. This also protects legacy
+    // customer rows whose auth_user_id has not been populated.
+    const { data: linkedCustomer, error: linkedCustomerError } = await admin
+      .from("customers")
+      .select("id")
+      .eq("auth_user_id", existingUser.id)
+      .limit(1);
+
+    if (linkedCustomerError) {
+      console.error("[staff] linked customer lookup failed:", linkedCustomerError.message);
+      return {
+        error: "We couldn't verify whether this login is still linked to a customer profile. No account was changed.",
+        success: null,
+      };
+    }
+
+    const { data: emailCustomer, error: emailCustomerError } = await admin
+      .from("customers")
+      .select("id")
+      .eq("email", email)
+      .limit(1);
+
+    if (emailCustomerError) {
+      console.error("[staff] customer email lookup failed:", emailCustomerError.message);
+      return {
+        error: "We couldn't verify whether this email is still linked to a customer profile. No account was changed.",
+        success: null,
+      };
+    }
+
+    if ((linkedCustomer?.length ?? 0) > 0 || (emailCustomer?.length ?? 0) > 0) {
+      return {
+        error: "This email is still linked to a customer profile. The customer account was left untouched; remove or resolve that customer profile before creating a separate staff login.",
+        success: null,
+      };
+    }
+
+    // The Auth identity is orphaned from the customer directory. Recover that
+    // same identity as staff so the unique email is not blocked by a ghost
+    // login. The admin explicitly supplied the staff name and new password.
+    const { error: recoverError } = await admin.auth.admin.updateUserById(existingUser.id, {
+      password,
+      email_confirm: true,
+      user_metadata: {
+        ...existingUser.user_metadata,
+        full_name: fullName,
+        staff_display_name: fullName,
+      },
+      app_metadata: {
+        ...existingUser.app_metadata,
+        role: "staff",
+        staff_disabled: false,
+      },
+    });
+
+    if (recoverError) {
+      console.error("[staff] orphaned Auth account recovery failed:", recoverError.message);
+      return {
+        error: "The existing login was found, but it couldn't be recovered as a staff account. Please try again.",
+        success: null,
+      };
+    }
+
+    revalidatePath("/admin/customers");
+    revalidatePath("/admin/staff-accounts");
+    revalidatePath("/admin/dashboard");
+    return {
+      error: null,
+      success: `Recovered the existing login and created staff access for ${fullName}.`,
+    };
+  }
+
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
@@ -48,7 +190,7 @@ export async function createStaffAccountAction(
     console.error("[staff] create account failed:", error?.message);
     return {
       error: /already|registered|exists/i.test(error?.message ?? "")
-        ? "An account with this email already exists."
+        ? "This email was registered moments ago. Refresh the Staff Accounts list and try again."
         : "The staff account could not be created. Please try again.",
       success: null,
     };
