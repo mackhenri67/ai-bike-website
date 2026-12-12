@@ -46,13 +46,10 @@ export function getGcashCancellationEligibility(input: {
  const submittedStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing"]);
  const failedStatuses=new Set(["failed","rejected","unpaid"]);
  if(paidStatuses.has(orderStatus)||paidStatuses.has(paymentStatus))return "refund_required";
- // An explicit failed/rejected GCash verification overrides the generic
- // order-level "pending" state, because no refund is due for a rejected proof.
- if(failedStatuses.has(paymentStatus))return "unpaid";
- // "pending" on the order means Pending verification in the customer UI.
- // Do not assume this is unpaid merely because the payment row is delayed.
- if(submittedStatuses.has(orderStatus)||submittedStatuses.has(paymentStatus))return "refund_required";
- if(failedStatuses.has(orderStatus))return "unpaid";
+ // The linked payment row is the evidence that a GCash proof was submitted.
+ // A generic pending order payment status alone is not enough to open a refund.
+ if(failedStatuses.has(paymentStatus)||failedStatuses.has(orderStatus))return "unpaid";
+ if(submittedStatuses.has(paymentStatus))return "refund_required";
  return "unverified";
 }
 
