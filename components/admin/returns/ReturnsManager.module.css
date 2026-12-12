@@ -22,3 +22,7 @@
 .details .amountLine span{font-size:11px;color:#75806f}
 .details .amountLine strong{font-size:14px;font-weight:800;color:#293729;white-space:nowrap}
 .tableWrap table{min-width:940px}
+
+
+/* Date separators for the GCash refund settlement queue, matching All Orders. */
+.tableWrap .dateSection th{padding:11px 18px;border-top:1px solid #e9ede6;border-bottom:1px solid #e9ede6;background:#f6f8f4;color:#64715f;font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;text-align:left}
