@@ -13,12 +13,14 @@ import { usePathname } from "next/navigation";
 import type { UserResponse } from "@supabase/supabase-js";
 import { getAdminBrowserClient } from "@/lib/supabase/client";
 import { getNewOrderIds } from "@/app/admin/(shell)/orders/actions";
+import { getNewEventRegistrationIds } from "@/app/admin/(shell)/registrations/actions";
 
 /**
  * localStorage prefix for the per-admin set of already-viewed ("seen") new
  * order ids. Keyed by Supabase user id so each admin keeps their own state.
  */
 const SEEN_KEY_PREFIX = "lnr_admin_new_orders_seen:";
+const SEEN_EVENT_KEY_PREFIX = "lnr_admin_new_events_seen:";
 
 /** How often to refresh the new-orders count (near real-time, no page refresh). */
 const POLL_INTERVAL_MS = 8000;
@@ -28,11 +30,13 @@ type NewOrdersState = {
   count: number;
   /** Number of pending orders the admin has not viewed yet. Drives the badge. */
   unreadCount: number;
+  eventUnreadCount: number;
 };
 
 const NewOrdersContext = createContext<NewOrdersState>({
   count: 0,
   unreadCount: 0,
+  eventUnreadCount: 0,
 });
 
 /**
@@ -81,19 +85,22 @@ export function NewOrdersProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [count, setCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [eventUnreadCount, setEventUnreadCount] = useState(0);
 
   const seenRef = useRef<Set<string>>(new Set());
+  const seenEventsRef = useRef<Set<string>>(new Set());
   const keyRef = useRef<string | null>(null);
+  const eventKeyRef = useRef<string | null>(null);
   const onOrdersRef = useRef(false);
+  const onEventsRef = useRef(false);
 
   useEffect(() => {
     onOrdersRef.current = isOrdersPath(pathname);
   }, [pathname]);
 
   const refresh = useCallback(async () => {
-    const result = await getNewOrderIds();
-    if (result.error) return;
-
+    const [result, eventResult] = await Promise.all([getNewOrderIds(), getNewEventRegistrationIds()]);
+    if (!result.error) {
     const ids = result.ids;
     setCount(ids.length);
 
@@ -114,6 +121,21 @@ export function NewOrdersProvider({ children }: { children: ReactNode }) {
 
     const unseen = ids.filter((id) => !seenRef.current.has(id));
     setUnreadCount(unseen.length);
+    }
+
+    if (!eventResult.error) {
+      const eventIds = eventResult.ids;
+      const eventKey = eventKeyRef.current;
+      if (!eventKey) {
+        setEventUnreadCount(eventIds.length);
+      } else if (onEventsRef.current) {
+        eventIds.forEach((id) => seenEventsRef.current.add(id));
+        writeSeenIds(eventKey, seenEventsRef.current);
+        setEventUnreadCount(0);
+      } else {
+        setEventUnreadCount(eventIds.filter((id) => !seenEventsRef.current.has(id)).length);
+      }
+    }
   }, []);
 
   const refreshRef = useRef(refresh);
@@ -133,8 +155,11 @@ export function NewOrdersProvider({ children }: { children: ReactNode }) {
 
     client?.auth.getUser().then((response: UserResponse) => {
       if (cancelled) return;
-      keyRef.current = SEEN_KEY_PREFIX + (response.data?.user?.id ?? "default");
+      const userId = response.data?.user?.id ?? "default";
+      keyRef.current = SEEN_KEY_PREFIX + userId;
+      eventKeyRef.current = SEEN_EVENT_KEY_PREFIX + userId;
       seenRef.current = readSeenIds(keyRef.current);
+      seenEventsRef.current = readSeenIds(eventKeyRef.current);
       void refreshRef.current();
     });
 
@@ -165,14 +190,16 @@ export function NewOrdersProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Refresh immediately whenever the route changes (e.g. entering/exiting
-  // the Orders page so the badge clears/appears without waiting for a poll).
+  useEffect(() => {
+    onEventsRef.current = pathname === "/admin/events" || pathname.startsWith("/admin/events/");
+  }, [pathname]);
+
   useEffect(() => {
     void refreshRef.current();
   }, [pathname]);
 
   return (
-    <NewOrdersContext.Provider value={{ count, unreadCount }}>
+    <NewOrdersContext.Provider value={{ count, unreadCount, eventUnreadCount }}>
       {children}
     </NewOrdersContext.Provider>
   );
