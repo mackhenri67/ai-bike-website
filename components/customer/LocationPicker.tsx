@@ -17,6 +17,8 @@ export type LocationPickerProps = {
   /** Reports whether the picker is busy (locating / searching / resolving the
       address) so the parent form can disable its submit button. */
   onPendingChange?: (pending: boolean) => void;
+  customerName?: string;
+  customerPhone?: string;
 };
 
 const GEOLOCATION_DENIED_MESSAGE =
@@ -45,6 +47,8 @@ type LeafletMarker = InstanceType<LeafletNamespace["Marker"]>;
 export default function LocationPicker({
   initial,
   onPendingChange,
+  customerName = "",
+  customerPhone = "",
 }: LocationPickerProps) {
   const [latitude, setLatitude] = useState<number | null>(
     initial?.latitude ?? null
@@ -522,6 +526,17 @@ export default function LocationPicker({
       <p className={styles.mapHint}>
         Tip: drag the pin or tap the map to fine-tune the exact delivery spot.
       </p>
+
+      <div className={styles.contactFields}>
+        <div className={styles.field}>
+          <label htmlFor="delivery-full-name" className={styles.label}>Full Name:</label>
+          <input id="delivery-full-name" type="text" className={styles.input} value={customerName} readOnly />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="delivery-phone" className={styles.label}>Phone Number:</label>
+          <input id="delivery-phone" type="tel" className={styles.input} value={customerPhone} readOnly />
+        </div>
+      </div>
 
       <div className={styles.field}>
         <label htmlFor="loc-label" className={styles.label}>
