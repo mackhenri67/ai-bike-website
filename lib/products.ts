@@ -69,7 +69,7 @@ export type CatalogCategory = {
 export type CatalogProductsOptions = {
   /** Only products in this category (matched by category slug). */
   categorySlug?: string | null;
-  /** Free-text search over the product name and description. */
+  /** Free-text search against the product name only. */
   query?: string | null;
   /** Only products flagged as new arrivals. */
   newArrivalsOnly?: boolean;
@@ -181,7 +181,8 @@ export async function getCatalogProducts(
 
   const term = options.query?.trim();
   if (term) {
-    query = query.or(`name.ilike.%${term}%,description.ilike.%${term}%`);
+    const escapedTerm = term.replace(/[\\%_]/g, "\\$&");
+    query = query.ilike("name", `%${escapedTerm}%`);
   }
 
   query = query.order("sort_order", { ascending: true }).order("id", { ascending: true });
