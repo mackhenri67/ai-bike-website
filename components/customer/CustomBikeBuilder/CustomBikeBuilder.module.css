@@ -1242,6 +1242,10 @@
   gap: 10px;
 }
 
+.fitGrid .budgetField {
+  margin-top: 0;
+}
+
 .fitField {
   display: flex;
   min-width: 0;
