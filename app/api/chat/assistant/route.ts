@@ -237,10 +237,10 @@ export async function POST(request: Request) {
 
     const response = await requestGroq(apiKey, {
         // Keep chat traffic on a separate model from the AI Bike Builder.
-        model: process.env.GROQ_CHAT_MODEL?.trim() || "qwen/qwen3.8-27b",
-        reasoning_effort: "none",
+        model: process.env.GROQ_CHAT_MODEL?.trim() || "openai/gpt-oss-120b",
+        reasoning_effort: "low",
         reasoning_format: "hidden",
-        max_completion_tokens: 650, temperature: 0.2, response_format: { type: "json_object" },
+        max_completion_tokens: 450, temperature: 0.2, response_format: { type: "json_object" },
         messages: [
           { role: "system", content: [
             "You are LNR Cycle Center's AI Product Assistant inside the customer messaging conversation.",
