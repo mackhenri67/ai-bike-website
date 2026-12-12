@@ -1,6 +1,6 @@
 "use server";
 
-import { isAdmin, isAdminOrStaff, isStaff } from "@/lib/auth/roles";
+import { getPrivilegedAccountForUser } from "@/lib/auth/privileged-account";
 import { redirect } from "next/navigation";
 import { createAdminSessionClient, createClient } from "@/lib/supabase/server";
 import { sanitizeNext } from "@/lib/navigation";
@@ -46,12 +46,13 @@ export async function customerLogin(
     return { error: "We couldn't load your account after signing in. Please try again." };
   }
 
-  if (isAdminOrStaff(user)) {
+  const privilegedAccount = await getPrivilegedAccountForUser(user);
+  if (privilegedAccount) {
     // Keep privileged identities out of the customer session namespace. Transfer
     // the verified Supabase session to the dedicated admin/staff cookie instead.
     await supabase.auth.signOut({ scope: "local" });
 
-    if (!isAdmin(user) && !isStaff(user)) {
+    if (!privilegedAccount.active) {
       const adminClient = await createAdminSessionClient();
       await adminClient?.auth.signOut({ scope: "local" });
       return { error: "This staff account is currently disabled. Please contact an administrator." };
@@ -78,7 +79,7 @@ export async function customerLogin(
 
     return {
       error: null,
-      accountType: isAdmin(user) ? "administrator" : "staff",
+      accountType: privilegedAccount.accountType,
     };
   }
 
