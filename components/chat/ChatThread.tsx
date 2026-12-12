@@ -4,6 +4,7 @@ import type { ChatModel } from "./useChatThread";
 import { useChatAttachment } from "./useChatAttachment";
 import { chatImageUrl } from "@/lib/chat/images";
 import { chatFetch } from "./useChatThread";
+import { parseProductCardMessage, type ChatProductCard } from "@/lib/chat/product-cards";
 import styles from "./ChatThread.module.css";
 
 function MessageImage({ id, role, onLoad }: { id: string; role: "customer" | "admin"; onLoad: () => void }) {
@@ -15,6 +16,39 @@ function MessageImage({ id, role, onLoad }: { id: string; role: "customer" | "ad
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt="Image attached to this message" width={260} height={200} loading="lazy" className={styles.messageImage} onLoad={onLoad} onError={() => setFailed(true)} />
       </a>;
+}
+
+function ProductRecommendationCard({ product }: { product: ChatProductCard }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const price = new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    maximumFractionDigits: 2,
+  }).format(product.pricePHP);
+
+  return (
+    <a className={styles.recommendationCard} href={`/products/${encodeURIComponent(product.slug)}`}>
+      {!imageFailed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className={styles.recommendationImage}
+          src={product.imageUrl}
+          alt={product.name}
+          width={76}
+          height={76}
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <span className={styles.recommendationImageFallback} aria-hidden="true">LNR</span>
+      )}
+      <span className={styles.recommendationDetails}>
+        <strong>{product.name}</strong>
+        <span className={styles.recommendationPrice}>{price}</span>
+        <span className={styles.recommendationLink}>View product <span aria-hidden="true">↗</span></span>
+      </span>
+    </a>
+  );
 }
 
 export default function ChatThread({
@@ -155,13 +189,24 @@ export default function ChatThread({
             : message.automated && role === "admin"
               ? "Automatic away reply"
               : message.sender_role === role ? "You" : name;
+          const productMessage = linkedAssistant
+            ? parseProductCardMessage(message.body)
+            : { text: message.body, products: [] as ChatProductCard[] };
           return (
             <article key={message.id} className={`${styles.message} ${message.sender_role === role ? styles.own : styles.incoming}`}>
               <span className={styles.sender}>{senderLabel}</span>
               {message.image ? <MessageImage id={message.image.id} role={role} onLoad={() => {
                 if (nearBottom.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
               }} /> : null}
-              {message.body ? <p>{message.body}</p> : null}
+              {productMessage.text ? <p>{productMessage.text}</p> : null}
+              {productMessage.products.length ? (
+                <div className={styles.recommendations} aria-label="Recommended products">
+                  <span className={styles.recommendationsLabel}>Recommended for you</span>
+                  {productMessage.products.map((product) => (
+                    <ProductRecommendationCard key={product.id} product={product} />
+                  ))}
+                </div>
+              ) : null}
               <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString("en-PH", {
                 timeZone: "Asia/Manila",
                 month: "short",
