@@ -245,6 +245,12 @@ export function ReturnItemDialog({
     ...latest,
     order: {
       ...latest.order,
+      order_number: latest.order?.order_number ?? order.order_number,
+      customer_name: latest.order?.customer_name ?? order.customer_name,
+      customer_phone: latest.order?.customer_phone ?? order.customer_phone,
+      shipping_address: latest.order?.shipping_address ?? order.shipping_address,
+      completed_at: latest.order?.completed_at ?? order.completed_at ?? null,
+      custom_build_id: latest.order?.custom_build_id ?? order.custom_build_id ?? null,
       subtotal: Number(order.subtotal),
       discount: Number(order.discount),
       order_items: order.custom_build_id
