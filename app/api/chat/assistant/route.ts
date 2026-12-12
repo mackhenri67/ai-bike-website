@@ -211,10 +211,10 @@ export async function POST(request: Request) {
     let storedBody = answer.slice(0, recommendedProducts.length ? 850 : 1900);
     if (recommendedProducts.length) {
       let cardsToStore = recommendedProducts;
-      let decorated = `${storedBody}\\n\\n[[LNR_PRODUCT_CARDS:${JSON.stringify({ products: cardsToStore })}]]`;
+      let decorated = `${storedBody}\n\n[[LNR_PRODUCT_CARDS:${JSON.stringify({ products: cardsToStore })}]]`;
       while (decorated.length > 2000 && cardsToStore.length > 1) {
         cardsToStore = cardsToStore.slice(0, 1);
-        decorated = `${storedBody}\\n\\n[[LNR_PRODUCT_CARDS:${JSON.stringify({ products: cardsToStore })}]]`;
+        decorated = `${storedBody}\n\n[[LNR_PRODUCT_CARDS:${JSON.stringify({ products: cardsToStore })}]]`;
       }
       if (decorated.length <= 2000) storedBody = decorated;
     }
