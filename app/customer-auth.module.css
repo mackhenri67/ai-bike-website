@@ -485,3 +485,131 @@
   height: 25px;
   flex: 0 0 25px;
 }
+
+/* Privileged account detected on the customer sign-in page. */
+.accountModalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.accountModal {
+  width: 100%;
+  max-width: 440px;
+  padding: 30px;
+  border: 1px solid rgba(209, 213, 219, 0.8);
+  border-radius: 14px;
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
+  text-align: center;
+}
+
+.accountModalIcon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff7d6;
+  color: #8a6800;
+}
+
+.accountModalIcon svg {
+  width: 25px;
+  height: 25px;
+}
+
+.accountModalTitle {
+  margin: 0;
+  color: #111827;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 750;
+}
+
+.accountModalText {
+  margin: 10px 0 0;
+  color: #5b6472;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.accountModalError {
+  margin: 12px 0 0;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.accountModalActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.accountModalPrimary,
+.accountModalSecondary {
+  min-height: 46px;
+  width: 100%;
+  padding: 11px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.accountModalPrimary {
+  border: 1px solid #d3aa19;
+  background: #e6bd32;
+  color: #161616;
+}
+
+.accountModalPrimary:hover {
+  background: #d8ad1c;
+}
+
+.accountModalSecondary {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+}
+
+.accountModalSecondary:hover:not(:disabled) {
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.accountModalSecondary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.accountModalPrimary:focus-visible,
+.accountModalSecondary:focus-visible {
+  outline: 3px solid rgba(230, 189, 50, 0.35);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .accountModal {
+    padding: 24px 20px;
+  }
+}
+
