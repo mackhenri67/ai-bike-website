@@ -36,6 +36,7 @@ export default function RegistrationsManager({ initialRegistrations, error: init
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return registrations.filter((reg) => {
+      if (activeTab !== "returns" && reg.gcash_refund_pending) return false;
       if (activeTab === "returns" && !reg.gcash_refund_pending) return false;
       if (activeTab === "pending" && reg.gcash_refund_pending) return false;
       if (activeTab === "completed" && reg.attendance_status !== "completed") return false;
