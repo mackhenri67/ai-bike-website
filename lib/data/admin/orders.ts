@@ -50,13 +50,35 @@ async function withPendingGcashRefunds(
   const { data } = await admin.from("order_gcash_refund_details")
     .select("order_id,refund_receipt_path")
     .in("order_id", orders.map((order) => order.id));
-  const pendingIds = new Set((data ?? [])
+  const pendingDetailIds = new Set((data ?? [])
     .filter((row) => !row.refund_receipt_path)
     .map((row) => row.order_id));
-  return orders.map((order) => ({
-    ...order,
-    gcash_refund_pending: pendingIds.has(order.id),
-  }));
+
+  return orders.map((order) => {
+    const rawPayment = order.gcash_payments;
+    const payments = Array.isArray(rawPayment)
+      ? rawPayment
+      : rawPayment
+        ? [rawPayment]
+        : [];
+    const hasVerifiedPayment =
+      order.payment_status === "paid" ||
+      order.payment_status === "refunded" ||
+      payments.some((payment) => payment.status === "paid");
+
+    return {
+      ...order,
+      // Only a cancelled, paid GCash order with un-settled customer details
+      // belongs in the settlement queue. Pending/rejected proofs must be
+      // reviewed separately and must never be presented as refundable.
+      gcash_refund_pending:
+        order.status === "cancelled" &&
+        order.payment_method === "gcash" &&
+        Number(order.total) > 0 &&
+        hasVerifiedPayment &&
+        pendingDetailIds.has(order.id),
+    };
+  });
 }
 
 export async function listOrders(): Promise<QueryResult<OrderRow[]>> {
