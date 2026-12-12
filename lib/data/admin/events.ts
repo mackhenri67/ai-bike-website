@@ -72,19 +72,50 @@ export async function listAllRegistrations(): Promise<QueryResult<EventRegistrat
     ? await admin.from("event_registrations").select("id,attendance_status,completed_at,completed_by").in("id", rows.map((row) => row.id))
     : { data: [], error: null };
   const attendanceById = new Map((attendanceResult.data ?? []).map((row) => [row.id, row]));
+  const refundRows = rows.length
+    ? await admin.from("event_gcash_refund_details").select("registration_id,refund_receipt_path,submitted_at").in("registration_id", rows.map((row) => row.id))
+    : { data: [], error: null };
+  const refundById = new Map((refundRows.data ?? []).map((row) => [row.registration_id, row]));
   return {
     data: await Promise.all(rows.map(async (row) => {
       const attendance = attendanceById.get(row.id);
+      const refund = refundById.get(row.id);
+      const refundPending = Boolean(refund && !refund.refund_receipt_path) &&
+        !["rejected", "failed", "refunded"].includes(String(row.payment_status).toLowerCase());
       return {
         ...await signedRegistration(row),
         attendance_status: attendance?.attendance_status ?? "not_checked_in",
         completed_at: attendance?.completed_at ?? null,
         completed_by: attendance?.completed_by ?? null,
+        gcash_refund_pending: refundPending,
+        gcash_refund_submitted_at: refundPending ? refund?.submitted_at ?? null : null,
+        gcash_refund_queue_error: Boolean(refundRows.error),
       };
     })),
     error: null,
   };
 }
+/** Active event registrations needing payment review or GCash refund settlement. */
+export async function listNewEventRegistrationIds(): Promise<QueryResult<string[]>> {
+  const admin = getAdminClient();
+  if (!admin) return { data: null, error: missingServiceRoleMessage() };
+  const [pending, refunds] = await Promise.all([
+    admin.from("event_registrations").select("id").eq("status", "registered").eq("payment_status", "pending"),
+    admin.from("event_gcash_refund_details").select("registration_id").is("refund_receipt_path", null),
+  ]);
+  if (pending.error) return { data: null, error: toFriendlyDbError(pending.error) };
+  const ids = new Set<string>((pending.data ?? []).map((row) => row.id as string));
+  if (!refunds.error) {
+    const refundIds = [...new Set((refunds.data ?? []).map((row) => row.registration_id as string))];
+    if (refundIds.length) {
+      const eligible = await admin.from("event_registrations").select("id")
+        .in("id", refundIds).eq("status", "registered").in("payment_status", ["pending", "paid"]);
+      for (const row of eligible.data ?? []) ids.add(row.id as string);
+    }
+  }
+  return { data: [...ids], error: null };
+}
+
 export async function getRegistrationByCode(code: string): Promise<QueryResult<EventRegistrationRow | null>> {
   const admin = getAdminClient(); if (!admin) return { data: null, error: missingServiceRoleMessage() };
   const { data, error } = await admin.from("event_registrations").select(REGISTRATION_SELECT).eq("registration_code", code).maybeSingle();
