@@ -136,9 +136,9 @@ export default async function ProductsPage({ searchParams }: Props) {
     query ? getCatalogProducts({ query }) : Promise.resolve(null),
   ]);
 
-  // When a search term is present the server-side name/description search is
-  // authoritative; otherwise every active product in the catalog is the base
-  // collection for counts and the grid.
+  // When a search term is present the server-side product-name search is
+  // authoritative; descriptions are not used for matching. Otherwise every
+  // active product in the catalog is the base collection for counts and grid.
   const baseList = query ? (searchList ?? []) : (fullList ?? []);
 
   // --- Category counts (dynamic, from the actual product rows) --------------
