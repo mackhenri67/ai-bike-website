@@ -730,3 +730,6 @@
     break-inside:avoid;
   }
 }
+
+/* Account at-a-glance cards navigate to their respective detail pages. */
+.orderItemNameLink,.eventGlanceTitleLink{color:inherit;text-decoration:none;cursor:pointer}.orderItemNameLink:hover,.eventGlanceTitleLink:hover{color:#8a6b00;text-decoration:underline}.eventGlanceCard{cursor:pointer}
