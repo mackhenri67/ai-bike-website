@@ -323,7 +323,7 @@ export default function StaffAccountsManager({
 
             <div className={styles.confirmAccount}>
               <span className={styles.confirmAvatar} aria-hidden="true">
-                {accessStatusAccount.name.split(/\\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase()}
+                {accessStatusAccount.name.split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase()}
               </span>
               <span className={styles.confirmAccountDetails}>
                 <strong>{accessStatusAccount.name}</strong>
@@ -410,7 +410,7 @@ export default function StaffAccountsManager({
 
             <div className={styles.confirmAccount}>
               <span className={styles.confirmAvatar} aria-hidden="true">
-                {deletingAccount.name.split(/\\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase()}
+                {deletingAccount.name.split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase()}
               </span>
               <span className={styles.confirmAccountDetails}>
                 <strong>{deletingAccount.name}</strong>
