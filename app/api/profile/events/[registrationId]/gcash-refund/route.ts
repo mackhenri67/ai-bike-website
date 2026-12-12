@@ -33,7 +33,7 @@ async function context(request: Request, id: string) {
     .select("id,registration_code,customer_id,amount_paid,status,payment_method,payment_status,proof_screenshot_url")
     .eq("id", id).maybeSingle();
   if (error || !registration || registration.customer_id !== customer.id) throw new Error("Registration not found.");
-  const paymentSubmitted = registration.payment_status === "paid" ||
+  const paymentSubmitted = registration.payment_status === "paid" || registration.payment_status === "refunded" ||
     (registration.payment_status === "pending" && Boolean(registration.proof_screenshot_url));
   if (!["registered", "cancelled"].includes(registration.status) || registration.payment_method !== "gcash" || Number(registration.amount_paid) <= 0 || !paymentSubmitted) {
     throw new Error("GCash refund details are available only for registrations with a submitted or verified GCash payment.");
@@ -72,6 +72,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ reg
   try {
     const { registrationId } = await params;
     const { admin, customer, registration } = await context(request, registrationId);
+    if (registration.payment_status === "refunded") return fail("This GCash refund has already been completed.", 409);
     if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return fail("Send the GCash details using the form.", 415);
     const form = await request.formData();
     const gcashName = String(form.get("gcashName") ?? "").trim();
