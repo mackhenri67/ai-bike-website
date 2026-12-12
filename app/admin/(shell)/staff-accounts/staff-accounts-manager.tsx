@@ -80,6 +80,7 @@ export default function StaffAccountsManager({
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState<StaffAccountSummary | null>(null);
+  const [accessStatusAccount, setAccessStatusAccount] = useState<StaffAccountSummary | null>(null);
 
   useEffect(() => {
     if (state.success) {
@@ -98,13 +99,14 @@ export default function StaffAccountsManager({
   }, [createModalOpen, isCreating]);
 
   function toggleAccount(account: StaffAccountSummary) {
+    setStatusError(null);
+    setAccessStatusAccount(account);
+  }
+
+  function confirmAccessStatusChange() {
+    if (!accessStatusAccount) return;
+    const account = accessStatusAccount;
     const nextActive = !account.active;
-    const confirmed = window.confirm(
-      nextActive
-        ? `Reactivate ${account.name}'s staff access?`
-        : `Deactivate ${account.name}'s staff access? They will no longer be able to sign in to the staff workspace.`
-    );
-    if (!confirmed) return;
     setStatusError(null);
     setPendingId(account.id);
     startTransition(async () => {
@@ -114,9 +116,39 @@ export default function StaffAccountsManager({
         setStatusError(result.error);
         return;
       }
+      setAccessStatusAccount(null);
       router.refresh();
     });
   }
+
+  function confirmDeleteAccount() {
+    if (!deletingAccount) return;
+    const account = deletingAccount;
+    setStatusError(null);
+    setPendingId(account.id);
+    startTransition(async () => {
+      const result = await deleteStaffAccountAction(account.id);
+      setPendingId(null);
+      if (result.error) {
+        setStatusError(result.error);
+        return;
+      }
+      setDeletingAccount(null);
+      router.refresh();
+    });
+  }
+
+  useEffect(() => {
+    if (!accessStatusAccount && !deletingAccount) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isPending) {
+        setAccessStatusAccount(null);
+        setDeletingAccount(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [accessStatusAccount, deletingAccount, isPending]);
 
   return (
     <div className={styles.grid}>
@@ -238,6 +270,58 @@ export default function StaffAccountsManager({
           </div>
         ) : null}
       </section>
+
+      {accessStatusAccount ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isPending) setAccessStatusAccount(null);
+          }}
+        >
+          <section className={styles.createModal} role="dialog" aria-modal="true" aria-labelledby="staff-access-title">
+            <header className={styles.modalHeader}>
+              <div>
+                <span className={styles.modalEyebrow}>TEAM ACCESS</span>
+                <h2 id="staff-access-title">
+                  {accessStatusAccount.active ? "Disable staff access?" : "Reactivate staff access?"}
+                </h2>
+                <p>
+                  {accessStatusAccount.active
+                    ? `This will prevent ${accessStatusAccount.name} (${accessStatusAccount.email}) from signing in to the staff workspace. Their account and activity history will remain available, and you can reactivate access later.`
+                    : `${accessStatusAccount.name} (${accessStatusAccount.email}) will be able to sign in to the staff workspace again.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.modalClose}
+                onClick={() => setAccessStatusAccount(null)}
+                disabled={isPending}
+                aria-label="Close staff access confirmation"
+              >×</button>
+            </header>
+            {statusError ? <p className={styles.modalError} role="alert">{statusError}</p> : null}
+            <div className={styles.deleteModalActions}>
+              <button
+                type="button"
+                className={styles.cancelCreateButton}
+                onClick={() => setAccessStatusAccount(null)}
+                disabled={isPending}
+              >Cancel</button>
+              <button
+                type="button"
+                className={accessStatusAccount.active ? styles.disableConfirmButton : styles.reactivateConfirmButton}
+                onClick={confirmAccessStatusChange}
+                disabled={isPending}
+              >
+                {isPending
+                  ? "Saving…"
+                  : accessStatusAccount.active ? "Disable Account" : "Reactivate Account"}
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
 
       {deletingAccount ? (
         <div
