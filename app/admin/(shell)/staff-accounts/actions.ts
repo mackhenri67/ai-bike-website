@@ -59,6 +59,38 @@ export async function createStaffAccountAction(
   return { error: null, success: `Staff account created for ${fullName}.` };
 }
 
+export async function deleteStaffAccountAction(
+  userId: string,
+): Promise<{ error: string | null }> {
+  const actor = await requireAdmin();
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    return { error: "Invalid staff account." };
+  }
+  if (actor.id === userId) {
+    return { error: "You cannot delete your own account." };
+  }
+
+  const admin = getAdminClient();
+  if (!admin) return { error: "Staff account management is unavailable." };
+
+  const { data, error } = await admin.auth.admin.getUserById(userId);
+  if (error || !data.user || data.user.app_metadata?.role !== "staff") {
+    return { error: "That staff account could not be found." };
+  }
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+  if (deleteError) {
+    console.error("[staff] account deletion failed:", deleteError.message);
+    return { error: "The staff account could not be deleted. Please try again." };
+  }
+
+  revalidatePath("/admin/customers");
+  revalidatePath("/admin/staff-accounts");
+  revalidatePath("/admin/dashboard");
+  return { error: null };
+}
+
 export async function toggleStaffAccountStatusAction(
   userId: string,
   active: boolean,
