@@ -113,7 +113,7 @@ export async function listNewEventRegistrationIds(): Promise<QueryResult<string[
     const refundIds = [...refundIdSet];
     if (refundIds.length) {
       const eligible = await admin.from("event_registrations").select("id")
-        .in("id", refundIds).eq("status", "registered").in("payment_status", ["pending", "paid"]);
+        .in("id", refundIds).in("status", ["registered", "cancelled"]).in("payment_status", ["pending", "paid"]);
       for (const row of eligible.data ?? []) ids.add("refund:" + String(row.id));
     }
   }
