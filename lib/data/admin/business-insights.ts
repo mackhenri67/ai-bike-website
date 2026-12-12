@@ -6,7 +6,7 @@ export type ProductInsight = { id: string; name: string; quantitySold: number; r
 export type EventInsight = { id: string; title: string; registrations: number; revenue: number; categoryBreakdown: { name: string; count: number }[] };
 export type ReplenishmentInsight = { id: string; name: string; availableStock: number; quantitySold: number; stockStatus: "warning" | "low" | "out" | "healthy"; estimatedDaysOfStock: number | null; targetStock: number | null; suggestedQuantity: number | null };
 export type SalesPerformanceTotals = { orders: number; productSales: number; customBuildOrders: number; customBuildSales: number; laborRevenue: number; ticketSales: number; totalSales: number };
-export type BusinessRecommendation = { id: string; level: "urgent" | "review" | "opportunity"; category: "Inventory" | "Events"; title: string; detail: string; evidence: string; href: string };
+export type BusinessRecommendation = { id: string; level: "urgent" | "review" | "opportunity"; category: "Sales" | "Events"; title: string; detail: string; evidence: string; href: string };
 
 export type BusinessInsightsData = {
   products: ProductInsight[];
@@ -175,53 +175,80 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     };
 
     const recommendations: BusinessRecommendation[] = [];
-    for (const product of replenishment.filter((item) => item.stockStatus === "out").slice(0, 2)) {
+    const declinePercent = (current: number, previous: number) =>
+      previous > 0 ? Math.max(0, ((previous - current) / previous) * 100) : 0;
+
+    const totalSalesDecline = declinePercent(
+      salesPerformance.current.totalSales,
+      salesPerformance.previous.totalSales,
+    );
+
+    if (totalSalesDecline >= 15) {
       recommendations.push({
-        id: "out-of-stock-" + product.id, level: "urgent", category: "Inventory",
-        title: "Review an unavailable product",
-        detail: product.quantitySold > 0
-          ? product.name + " sold " + product.quantitySold + " units in the last 30 days. Estimated replenishment: " + product.suggestedQuantity + " units for about 45 days of coverage."
-          : product.name + " has no available stock and no recorded sales in the last 30 days. Check demand before placing a replenishment order.",
-        evidence: "0 available · " + product.quantitySold + " sold in 30 days", href: "/admin/products",
+        id: "sales-trend-review",
+        level: totalSalesDecline >= 30 ? "urgent" : "review",
+        category: "Sales",
+        title: "Review the recent sales slowdown",
+        detail:
+          "Recorded sales are down " + Math.round(totalSalesDecline) +
+          "% compared with the previous 30 days. Review the revenue breakdown to identify whether retail, custom builds, labor, or ticket sales is driving the change before adjusting promotions or purchasing plans.",
+        evidence:
+          "₱" + Math.round(salesPerformance.current.totalSales).toLocaleString("en-PH") +
+          " this period · ₱" + Math.round(salesPerformance.previous.totalSales).toLocaleString("en-PH") +
+          " in the previous period",
+        href: "/admin/dashboard#dashboard-revenue-analytics",
       });
+    } else {
+      const productSalesDecline = declinePercent(
+        salesPerformance.current.productSales,
+        salesPerformance.previous.productSales,
+      );
+      const buildSalesDecline = declinePercent(
+        salesPerformance.current.customBuildSales,
+        salesPerformance.previous.customBuildSales,
+      );
+
+      if (productSalesDecline >= 20 || buildSalesDecline >= 20) {
+        const productIsPrimary = productSalesDecline >= buildSalesDecline;
+        const channel = productIsPrimary ? "retail product sales" : "custom-build sales";
+        const decline = productIsPrimary ? productSalesDecline : buildSalesDecline;
+        recommendations.push({
+          id: "sales-channel-review",
+          level: decline >= 35 ? "urgent" : "review",
+          category: "Sales",
+          title: productIsPrimary ? "Review retail product demand" : "Review custom-build demand",
+          detail:
+            channel.charAt(0).toUpperCase() + channel.slice(1) + " are down " +
+            Math.round(decline) +
+            "% against the previous 30 days. Review customer enquiries, pricing, and promotion performance before making changes to the product range or build packages.",
+          evidence:
+            "₱" + Math.round(productIsPrimary ? salesPerformance.current.productSales : salesPerformance.current.customBuildSales).toLocaleString("en-PH") +
+            " this period · ₱" + Math.round(productIsPrimary ? salesPerformance.previous.productSales : salesPerformance.previous.customBuildSales).toLocaleString("en-PH") +
+            " in the previous period",
+          href: "/admin/dashboard#dashboard-revenue-analytics",
+        });
+      }
     }
-    for (const product of replenishment.filter((item) => item.stockStatus === "low" || (item.stockStatus === "warning" && item.estimatedDaysOfStock !== null && item.estimatedDaysOfStock <= 30)).slice(0, 3)) {
+
+    const eventRegistrationDecline = declinePercent(
+      eventComparison.currentRegistrations,
+      eventComparison.previousRegistrations,
+    );
+    if (eventRegistrationDecline >= 15) {
       recommendations.push({
-        id: "replenish-" + product.id, level: "review", category: "Inventory", title: "Review replenishment quantity",
-        detail: product.name + " has " + product.availableStock + " available units and sold " + product.quantitySold + " in the last 30 days. " +
-          (product.suggestedQuantity === null ? "There is not enough recent sales history to estimate an order quantity." : "Suggested top-up: " + product.suggestedQuantity + " units to reach an estimated 45-day stock target."),
-        evidence: product.availableStock + " available · " + product.quantitySold + " sold in 30 days", href: "/admin/products",
+        id: "event-engagement-review",
+        level: eventRegistrationDecline >= 30 ? "urgent" : "review",
+        category: "Events",
+        title: "Reassess event engagement",
+        detail:
+          "Paid registrations are down " + Math.round(eventRegistrationDecline) +
+          "% compared with the previous 30 days. Review event timing, discipline mix, and rider outreach when planning the next community calendar.",
+        evidence:
+          eventComparison.currentRegistrations + " paid registrations this period · " +
+          eventComparison.previousRegistrations + " in the previous period",
+        href: "/admin/events",
       });
     }
-    for (const product of slowMoving.filter((item) => item.availableStock >= 10).slice(0, 2)) {
-      recommendations.push({
-        id: "slow-stock-" + product.id, level: "opportunity", category: "Inventory", title: "Review slow-moving inventory",
-        detail: product.name + " has " + product.availableStock + " available units but " +
-          (product.quantitySold === 0
-            ? "recorded no sales"
-            : "recorded " + product.quantitySold + " sale" + (product.quantitySold === 1 ? "" : "s")) +
-          " in the last 30 days. Consider reviewing purchasing, display, or promotion.",
-        evidence: product.availableStock + " available · " + product.quantitySold + " sold in 30 days", href: "/admin/products",
-      });
-    }
-    for (const event of upcomingEvents) {
-      const daysUntil = Math.ceil((new Date(event.eventDate).getTime() - nowDate.getTime()) / 86_400_000);
-      if (event.capacity <= 0 || daysUntil < 0 || daysUntil > 30) continue;
-      const fillPercent = Math.round((Math.max(0, event.slotsBooked) / event.capacity) * 100);
-      if (fillPercent < 40) recommendations.push({
-        id: "event-promotion-" + event.id, level: daysUntil <= 7 ? "review" : "opportunity", category: "Events",
-        title: "Review event promotion",
-        detail: event.title + " has " + event.slotsBooked + " of " + event.capacity + " slots booked and is " + daysUntil + " days away. Consider reviewing its promotion and registration outreach.",
-        evidence: fillPercent + "% capacity filled · " + daysUntil + " days until event", href: "/admin/events",
-      });
-      else if (fillPercent >= 85 && daysUntil <= 14) recommendations.push({
-        id: "event-capacity-" + event.id, level: "review", category: "Events", title: "Review remaining event capacity",
-        detail: event.title + " is approaching its registration limit. Review remaining slots and registration settings.",
-        evidence: fillPercent + "% capacity filled · " + Math.max(0, event.capacity - event.slotsBooked) + " slots remaining", href: "/admin/events",
-      });
-    }
-    const recommendationRank = { urgent: 0, review: 1, opportunity: 2 };
-    recommendations.sort((a, b) => recommendationRank[a.level] - recommendationRank[b.level]);
     return {
       products: topProducts, slowMoving,
       inventory: { warningStock: warningStockProducts.length, lowStock: lowStockProducts.length, outOfStock: outOfStockProducts.length, fastSellingLowStock, replenishment },
