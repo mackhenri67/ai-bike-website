@@ -169,7 +169,7 @@ export default function StaffAccountsManager({
 
         {state.success ? <p className={styles.successNotice} role="status">{state.success}</p> : null}
         {loadError ? <p className={styles.error} role="alert">{loadError}</p> : null}
-        {statusError ? <p className={styles.error} role="alert">{statusError}</p> : null}
+        {statusError && !accessStatusAccount && !deletingAccount ? <p className={styles.error} role="alert">{statusError}</p> : null}
 
         {!loadError && accounts.length === 0 ? (
           <div className={styles.empty}>
@@ -279,46 +279,91 @@ export default function StaffAccountsManager({
             if (event.target === event.currentTarget && !isPending) setAccessStatusAccount(null);
           }}
         >
-          <section className={styles.createModal} role="dialog" aria-modal="true" aria-labelledby="staff-access-title">
-            <header className={styles.modalHeader}>
-              <div>
-                <span className={styles.modalEyebrow}>TEAM ACCESS</span>
+          <section
+            className={`${styles.confirmModal} ${accessStatusAccount.active ? styles.confirmDisable : styles.confirmReactivate}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="staff-access-title"
+            aria-describedby="staff-access-description"
+          >
+            <header className={styles.confirmHeader}>
+              <div className={styles.confirmIcon} aria-hidden="true">
+                {accessStatusAccount.active ? (
+                  <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6l-7-3Z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="10" cy="7" r="4" />
+                    <path d="m17 11 2 2 4-4" />
+                  </svg>
+                )}
+              </div>
+              <div className={styles.confirmTitleGroup}>
+                <span className={styles.confirmEyebrow}>STAFF ACCOUNT</span>
                 <h2 id="staff-access-title">
                   {accessStatusAccount.active ? "Disable staff access?" : "Reactivate staff access?"}
                 </h2>
-                <p>
+                <p id="staff-access-description">
                   {accessStatusAccount.active
-                    ? `This will prevent ${accessStatusAccount.name} (${accessStatusAccount.email}) from signing in to the staff workspace. Their account and activity history will remain available, and you can reactivate access later.`
-                    : `${accessStatusAccount.name} (${accessStatusAccount.email}) will be able to sign in to the staff workspace again.`}
+                    ? "This staff member will no longer be able to enter the LNR staff workspace."
+                    : "Restore this staff member’s ability to sign in to the LNR staff workspace."}
                 </p>
               </div>
               <button
                 type="button"
-                className={styles.modalClose}
+                className={styles.confirmClose}
                 onClick={() => setAccessStatusAccount(null)}
                 disabled={isPending}
-                aria-label="Close staff access confirmation"
+                aria-label="Close confirmation"
               >×</button>
             </header>
-            {statusError ? <p className={styles.modalError} role="alert">{statusError}</p> : null}
-            <div className={styles.deleteModalActions}>
+
+            <div className={styles.confirmAccount}>
+              <span className={styles.confirmAvatar} aria-hidden="true">
+                {accessStatusAccount.name.split(/\\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase()}
+              </span>
+              <span className={styles.confirmAccountDetails}>
+                <strong>{accessStatusAccount.name}</strong>
+                <span>{accessStatusAccount.email}</span>
+              </span>
+              <span className={accessStatusAccount.active ? styles.confirmActiveStatus : styles.confirmDisabledStatus}>
+                {accessStatusAccount.active ? "Active" : "Disabled"}
+              </span>
+            </div>
+
+            <div className={styles.confirmInfo}>
+              <span className={styles.confirmInfoMark} aria-hidden="true">i</span>
+              <p>
+                {accessStatusAccount.active
+                  ? "Their account and activity history will be kept. You can restore access at any time."
+                  : "Their existing account and activity history will remain unchanged."}
+              </p>
+            </div>
+
+            {statusError ? <p className={styles.confirmError} role="alert">{statusError}</p> : null}
+
+            <footer className={styles.confirmFooter}>
               <button
                 type="button"
-                className={styles.cancelCreateButton}
+                className={styles.confirmCancel}
                 onClick={() => setAccessStatusAccount(null)}
                 disabled={isPending}
+                autoFocus
               >Cancel</button>
               <button
                 type="button"
-                className={accessStatusAccount.active ? styles.disableConfirmButton : styles.reactivateConfirmButton}
+                className={accessStatusAccount.active ? styles.confirmDangerAction : styles.confirmSuccessAction}
                 onClick={confirmAccessStatusChange}
                 disabled={isPending}
               >
                 {isPending
                   ? "Saving…"
-                  : accessStatusAccount.active ? "Disable Account" : "Reactivate Account"}
+                  : accessStatusAccount.active ? "Disable access" : "Reactivate access"}
               </button>
-            </div>
+            </footer>
           </section>
         </div>
       ) : null}
@@ -331,21 +376,73 @@ export default function StaffAccountsManager({
             if (event.target === event.currentTarget && !isPending) setDeletingAccount(null);
           }}
         >
-          <section className={styles.createModal} role="dialog" aria-modal="true" aria-labelledby="delete-staff-title">
-            <header className={styles.modalHeader}>
-              <div>
-                <span className={styles.modalEyebrow}>PERMANENT ACCOUNT REMOVAL</span>
-                <h2 id="delete-staff-title">Delete staff account?</h2>
-                <p>This permanently deletes <strong>{deletingAccount.name}</strong> ({deletingAccount.email}) from the authentication system. They will no longer be able to sign in. This cannot be undone.</p>
+          <section
+            className={`${styles.confirmModal} ${styles.confirmDelete}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-staff-title"
+            aria-describedby="delete-staff-description"
+          >
+            <header className={styles.confirmHeader}>
+              <div className={styles.confirmIcon} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  <path d="M10 11v6M14 11v6" />
+                </svg>
               </div>
-              <button type="button" className={styles.modalClose} onClick={() => setDeletingAccount(null)} disabled={isPending} aria-label="Close delete staff account window">×</button>
+              <div className={styles.confirmTitleGroup}>
+                <span className={styles.confirmEyebrow}>PERMANENT ACTION</span>
+                <h2 id="delete-staff-title">Delete staff account?</h2>
+                <p id="delete-staff-description">
+                  This permanently removes the staff login. This action cannot be undone.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.confirmClose}
+                onClick={() => setDeletingAccount(null)}
+                disabled={isPending}
+                aria-label="Close confirmation"
+              >×</button>
             </header>
-            <div className={styles.deleteModalActions}>
-              <button type="button" className={styles.cancelCreateButton} onClick={() => setDeletingAccount(null)} disabled={isPending}>Cancel</button>
-              <button type="button" className={styles.deleteConfirmButton} onClick={confirmDeleteAccount} disabled={isPending}>
-                {isPending ? "Deleting…" : "Delete Account"}
-              </button>
+
+            <div className={styles.confirmAccount}>
+              <span className={styles.confirmAvatar} aria-hidden="true">
+                {deletingAccount.name.split(/\\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase()}
+              </span>
+              <span className={styles.confirmAccountDetails}>
+                <strong>{deletingAccount.name}</strong>
+                <span>{deletingAccount.email}</span>
+              </span>
+              <span className={styles.confirmDeleteStatus}>Staff</span>
             </div>
+
+            <div className={styles.confirmDeleteWarning}>
+              <span className={styles.confirmWarningMark} aria-hidden="true">!</span>
+              <p>The staff member will lose access immediately. You will not be able to restore this login.</p>
+            </div>
+
+            {statusError ? <p className={styles.confirmError} role="alert">{statusError}</p> : null}
+
+            <footer className={styles.confirmFooter}>
+              <button
+                type="button"
+                className={styles.confirmCancel}
+                onClick={() => setDeletingAccount(null)}
+                disabled={isPending}
+                autoFocus
+              >Keep account</button>
+              <button
+                type="button"
+                className={styles.confirmDangerAction}
+                onClick={confirmDeleteAccount}
+                disabled={isPending}
+              >
+                {isPending ? "Deleting…" : "Delete permanently"}
+              </button>
+            </footer>
           </section>
         </div>
       ) : null}
