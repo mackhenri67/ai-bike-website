@@ -37,3 +37,6 @@
 .assistantWelcome p:first-of-type{font-weight:700;margin-top:7px}
 .assistantWelcome p{margin:5px 0 7px}
 .assistantWelcome small{display:block;margin-top:8px;color:#777;font-size:11px;line-height:1.5}
+
+.assistantNotice button{display:inline-block;margin-left:8px;padding:4px 9px;border:1px solid #b89920;border-radius:6px;background:#fffdf1;color:#594500;font:inherit;font-weight:700;cursor:pointer}
+.assistantNotice button:disabled{opacity:.55;cursor:default}
