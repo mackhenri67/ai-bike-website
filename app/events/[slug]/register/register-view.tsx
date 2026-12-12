@@ -8,6 +8,9 @@ export default function RegisterView({ event, email, fullName }: { event: EventR
   const [state, formAction, pending] = useActionState(registerForEventAction, { error: null });
   const categories = event.registration_categories?.length ? event.registration_categories : [{ name: "General Admission", price: Number(event.price) || 0 }];
   const [selectedCategory, setSelectedCategory] = useState(categories[0].name);
+  const [riderName, setRiderName] = useState(fullName ?? "");
+  const [emergencyName, setEmergencyName] = useState("");
+  const [emergencyPhone, setEmergencyPhone] = useState("");
   const earlyBirdActive = Boolean(event.early_bird_enabled)
     && (event.early_bird_registration_limit == null || Number(event.early_bird_registrations_used ?? event.slots_booked ?? 0) < event.early_bird_registration_limit)
     && (!event.early_bird_deadline || Date.now() < new Date(event.early_bird_deadline).getTime());
@@ -21,11 +24,11 @@ export default function RegisterView({ event, email, fullName }: { event: EventR
     <div className={styles.layout}>
       <section className={styles.card}>
         <h2 className={styles.heading}>Rider details</h2>
-        <label className={styles.field}><span className={styles.label}>Full name *</span><input name="rider_name" className={styles.input} placeholder="Juan Dela Cruz" defaultValue={fullName} autoComplete="name" maxLength={150} required /></label>
+        <label className={styles.field}><span className={styles.label}>Full name *</span><input name="rider_name" className={styles.input} placeholder="Juan Dela Cruz" value={riderName} onChange={(event) => setRiderName(event.target.value)} autoComplete="name" maxLength={150} required /></label>
         <label className={styles.field}><span className={styles.label}>Account email</span><input className={styles.input} value={email ?? ""} readOnly aria-describedby="account-email-note" /><small id="account-email-note" className={styles.note}>This registration uses your signed-in account contact details.</small></label>
         <label className={styles.field}><span className={styles.label}>Registration category *</span><select name="category" className={styles.input} value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} required>{categories.map((item) => { const regular=Number(item.price)||0; const early=item.early_bird_price==null?null:Number(item.early_bird_price); const discount=earlyBirdActive&&early!==null&&Number.isFinite(early)&&early<regular; return <option key={item.name} value={item.name}>{item.name} — {money(discount?early:regular)}{discount?` (Early bird; regular ${money(regular)})`:""}</option>; })}</select></label>
-        <label className={styles.field}><span className={styles.label}>Emergency contact name *</span><input name="emergency_contact_name" className={styles.input} placeholder="Contact person's full name" maxLength={120} autoComplete="off" required /></label>
-        <label className={styles.field}><span className={styles.label}>Emergency contact phone number *</span><input name="emergency_contact_phone" className={styles.input} type="tel" placeholder="09XX XXX XXXX" maxLength={30} autoComplete="tel" required /></label>
+        <label className={styles.field}><span className={styles.label}>Emergency contact name *</span><input name="emergency_contact_name" className={styles.input} placeholder="Contact person's full name" value={emergencyName} onChange={(event) => setEmergencyName(event.target.value)} maxLength={120} autoComplete="off" required /></label>
+        <label className={styles.field}><span className={styles.label}>Emergency contact phone number *</span><input name="emergency_contact_phone" className={styles.input} type="tel" placeholder="09XX XXX XXXX" value={emergencyPhone} onChange={(event) => setEmergencyPhone(event.target.value)} maxLength={30} autoComplete="tel" required /></label>
       </section>
       <aside className={styles.summary} aria-label="Order summary"><h2 className={styles.summaryLabel}>Order summary</h2><h3>{event.title}</h3><p>{new Date(event.event_date).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", dateStyle: "full" })}</p><dl><div><dt>Category</dt><dd>{selectedCategory}</dd></div><div><dt>Registration fee</dt><dd>{money(Number(selectedFee) || 0)}{hasEarlyBirdFee?<small className={styles.earlyBirdOriginal}>Regular fee: {money(regularFee)}</small>:null}</dd></div><div className={styles.total}><dt>Total</dt><dd>{money(Number(selectedFee) || 0)}</dd></div></dl></aside>
     </div>
