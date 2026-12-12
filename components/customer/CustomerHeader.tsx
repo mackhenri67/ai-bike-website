@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -29,10 +29,12 @@ const NAV_LINKS = [
  * uppercase nav links, a product search field, cart (with badge) and the
  * account icon. On narrow screens the links collapse into a hamburger menu.
  */
-export default function CustomerHeader() {
+export default function CustomerHeader({ initialQuery = "" }: { initialQuery?: string }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+
+  useEffect(() => setQuery(initialQuery), [initialQuery]);
   const { badgeCount } = useCart();
 
   const closeMenu = () => setMenuOpen(false);
@@ -40,7 +42,7 @@ export default function CustomerHeader() {
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const q = query.trim();
-    router.push(q ? `/products?q=${encodeURIComponent(q)}` : "/products");
+    router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
   };
 
   return (
@@ -80,10 +82,10 @@ export default function CustomerHeader() {
           <input
             type="text"
             className={styles.searchInput}
-            placeholder="Search for a product ..."
+            placeholder="Search products and events ..."
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Search for a product"
+            aria-label="Search products and events"
           />
         </form>
 
