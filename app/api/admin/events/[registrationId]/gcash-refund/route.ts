@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/auth/roles";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { paymentProofUrl } from "@/lib/storage/proofs";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,14 +23,20 @@ async function adminContext(request: Request, id: string) {
   const admin = getAdminClient();
   if (!admin) throw new Error("The shop service is unavailable.");
   const { data: registration, error } = await admin.from("event_registrations")
-    .select("id,registration_code,customer_name,amount_paid,status,payment_method,payment_status").eq("id", id).maybeSingle();
+    .select("id,registration_code,customer_name,amount_paid,status,payment_method,payment_status,proof_screenshot_url,payment_sender_name,payment_phone_number,reference_number,rejection_reason,attendance_status").eq("id", id).maybeSingle();
   if (error || !registration) throw new Error("Registration not found.");
-  if (registration.status !== "cancelled" || registration.payment_method !== "gcash" || Number(registration.amount_paid) <= 0 || !["paid", "refunded"].includes(registration.payment_status)) {
-    throw new Error("This registration does not have a refundable paid GCash cancellation.");
+  const { data: refund, error: refundError } = await admin.from("event_gcash_refund_details")
+    .select("refund_receipt_path").eq("registration_id", registration.id).maybeSingle();
+  if (refundError) throw new Error("GCash refund details are not set up yet. Apply migration 0052_gcash_cancellation_refunds.sql.");
+  if (!refund || refund.refund_receipt_path) throw new Error("This registration has no unsettled customer GCash refund request.");
+  if (!["registered", "cancelled"].includes(registration.status) || registration.payment_method !== "gcash" ||
+      Number(registration.amount_paid) <= 0 || registration.attendance_status === "completed" ||
+      ["rejected", "failed"].includes(registration.payment_status)) {
+    throw new Error("This registration is not eligible for GCash refund processing.");
   }
   return { user, admin, registration };
 }
-async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>>, registration: { id: string; customer_name: string; payment_status: string }) {
+async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>>, registration: { id: string; customer_name: string; payment_status: string; payment_sender_name: string | null; payment_phone_number: string | null; reference_number: string | null; proof_screenshot_url: string | null; rejection_reason: string | null }) {
   const { data, error } = await admin.from("event_gcash_refund_details")
     .select("gcash_name,gcash_number,gcash_qr_path,refund_receipt_path,submitted_at,receipt_uploaded_at")
     .eq("registration_id", registration.id).maybeSingle();
@@ -39,7 +46,16 @@ async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>
     data.gcash_qr_path ? admin.storage.from(BUCKET).createSignedUrl(data.gcash_qr_path, 300) : Promise.resolve({ data: null, error: null }),
     data.refund_receipt_path ? admin.storage.from(BUCKET).createSignedUrl(data.refund_receipt_path, 300) : Promise.resolve({ data: null, error: null }),
   ]);
-  return { customerName: registration.customer_name, paymentStatus: registration.payment_status, details: {
+  return { customerName: registration.customer_name, paymentStatus: registration.payment_status,
+    paymentProof: registration.proof_screenshot_url ? {
+      senderName: registration.payment_sender_name,
+      phoneNumber: registration.payment_phone_number,
+      referenceNumber: registration.reference_number,
+      screenshotUrl: await paymentProofUrl(registration.proof_screenshot_url),
+      status: registration.payment_status,
+      rejectionReason: registration.rejection_reason,
+    } : null,
+    details: {
     gcashName: data.gcash_name, gcashNumber: data.gcash_number,
     qrUrl: qr.data?.signedUrl ?? null, receiptUrl: receipt.data?.signedUrl ?? null,
     submittedAt: data.submitted_at, receiptUploadedAt: data.receipt_uploaded_at,
@@ -59,6 +75,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ reg
   let uploadedPath: string | null = null;
   try {
     const { registrationId } = await params; const { user, admin, registration } = await adminContext(request, registrationId);
+    if (!["paid", "refunded"].includes(registration.payment_status)) return fail("Approve the submitted GCash payment before uploading the refund receipt.", 409);
     if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return fail("Choose a refund receipt image.", 415);
     const form = await request.formData(); const file = form.get("file");
     if (!(file instanceof File) || file.size < 1) return fail("Choose a refund receipt screenshot.");
@@ -71,25 +88,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ reg
     const { error: uploadError } = await admin.storage.from(BUCKET).upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type.toLowerCase(), upsert: false, cacheControl: "0" });
     if (uploadError) return fail("The refund receipt could not be uploaded. Please try again.", 503);
     uploadedPath = path;
-    const { error: updateDetailsError } = await admin.from("event_gcash_refund_details").update({
-      refund_receipt_path: path, receipt_uploaded_at: new Date().toISOString(), receipt_uploaded_by: user.id, updated_at: new Date().toISOString(),
-    }).eq("registration_id", registration.id);
-    if (updateDetailsError) {
-      await admin.storage.from(BUCKET).remove([path]);
-      return fail("The refund receipt could not be attached to this registration.", 503);
-    }
-    const { data: updated, error: paymentError } = await admin.from("event_registrations")
-      .update({ payment_status: "refunded", updated_at: new Date().toISOString() })
-      .eq("id", registration.id).eq("status", "cancelled").eq("payment_method", "gcash")
-      .select("id").maybeSingle();
-    if (paymentError || !updated) {
-      await admin.from("event_gcash_refund_details").update({
-        refund_receipt_path: existing.refund_receipt_path ?? null, receipt_uploaded_at: null, receipt_uploaded_by: null,
-      }).eq("registration_id", registration.id);
+    const { error: settleError } = await admin.rpc("lnr_complete_event_gcash_refund", {
+      p_registration: registration.id, p_admin: user.id, p_receipt_path: path,
+    });
+    if (settleError) {
       await admin.storage.from(BUCKET).remove([path]); uploadedPath = null;
-      return fail("The payment status could not be updated. The refund receipt was not recorded.", 503);
+      return fail(settleError.message || "The refund could not be marked as completed.", 409);
     }
-    if (existing.refund_receipt_path) await admin.storage.from(BUCKET).remove([existing.refund_receipt_path]);
     uploadedPath = null;
     revalidatePath("/admin/events"); revalidatePath("/profile"); revalidatePath(`/profile/events/${registration.id}`);
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
