@@ -540,7 +540,7 @@ export default function LocationPicker({
 
       <div className={styles.field}>
         <label htmlFor="loc-address" className={styles.label}>
-          Delivery address:
+          Street Name, Building, House No.:
         </label>
 
         <textarea
@@ -548,7 +548,7 @@ export default function LocationPicker({
           name="address-display"
           className={styles.textarea}
           rows={3}
-          placeholder="Street, barangay, city, province"
+          placeholder="House / building number, street name, barangay, city, province"
           value={address}
           onChange={(event) => setAddress(event.target.value)}
           required
