@@ -99,8 +99,8 @@ export async function listAllRegistrations(): Promise<QueryResult<EventRegistrat
 export async function listNewEventRegistrationIds(): Promise<QueryResult<string[]>> {
   const admin = getAdminClient();
   if (!admin) return { data: null, error: missingServiceRoleMessage() };
-  const [pending, refunds] = await Promise.all([
-    admin.from("event_registrations").select("id").eq("status", "registered").eq("payment_status", "pending"),
+  const [registrations, refunds] = await Promise.all([
+    admin.from("event_registrations").select("id").eq("status", "registered").neq("attendance_status", "completed"),
     admin.from("event_gcash_refund_details").select("registration_id").is("refund_receipt_path", null),
   ]);
   if (pending.error) return { data: null, error: toFriendlyDbError(pending.error) };
