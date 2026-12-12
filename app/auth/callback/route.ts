@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient, createAdminSessionClient } from "@/lib/supabase/server";
 import { getPrivilegedAccountForUser } from "@/lib/auth/privileged-account";
+import { clearSessionCookies } from "@/lib/auth/clear-session-cookies";
 import { sanitizeNext } from "@/lib/navigation";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
 import { getCustomerDefaultLocation } from "@/lib/data/customer/locations";
@@ -56,9 +57,10 @@ export async function GET(request: Request) {
 
       if (privilegedAccount) {
         // A privileged identity must never be left in the customer session.
-        await client.auth.signOut({ scope: "local" });
-
+        // Do not sign out before transferring: Supabase local sign-out revokes
+        // the refresh token that the admin client still needs to establish.
         if (!privilegedAccount.active) {
+          await client.auth.signOut({ scope: "local" });
           const adminClient = await createAdminSessionClient();
           await adminClient?.auth.signOut({ scope: "local" });
           return NextResponse.redirect(new URL("/login?account=staff-disabled", url.origin));
@@ -72,6 +74,7 @@ export async function GET(request: Request) {
               refresh_token: data.session.refresh_token,
             });
             if (!sessionError) {
+              await clearSessionCookies("customer");
               const account = privilegedAccount.accountType;
               return NextResponse.redirect(new URL(`/login?account=${account}`, url.origin));
             }
@@ -80,6 +83,7 @@ export async function GET(request: Request) {
           }
         }
 
+        await client.auth.signOut({ scope: "local" });
         return NextResponse.redirect(new URL("/login?confirmation=failed", url.origin));
       }
 
