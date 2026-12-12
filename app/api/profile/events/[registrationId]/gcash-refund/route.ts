@@ -30,11 +30,13 @@ async function context(request: Request, id: string) {
     .eq("auth_user_id", user.id).eq("status", "active").maybeSingle();
   if (customerError || !customer) throw new Error("An active customer account is required.");
   const { data: registration, error } = await admin.from("event_registrations")
-    .select("id,registration_code,customer_id,amount_paid,status,payment_method,payment_status")
+    .select("id,registration_code,customer_id,amount_paid,status,payment_method,payment_status,proof_screenshot_url")
     .eq("id", id).maybeSingle();
   if (error || !registration || registration.customer_id !== customer.id) throw new Error("Registration not found.");
-  if (registration.status !== "cancelled" || registration.payment_method !== "gcash" || Number(registration.amount_paid) <= 0 || !["paid", "refunded"].includes(registration.payment_status)) {
-    throw new Error("GCash refund details are available only for cancelled registrations with a completed GCash payment.");
+  const paymentSubmitted = registration.payment_status === "paid" ||
+    (registration.payment_status === "pending" && Boolean(registration.proof_screenshot_url));
+  if (!["registered", "cancelled"].includes(registration.status) || registration.payment_method !== "gcash" || Number(registration.amount_paid) <= 0 || !paymentSubmitted) {
+    throw new Error("GCash refund details are available only for registrations with a submitted or verified GCash payment.");
   }
   return { admin, customer, registration };
 }
@@ -58,7 +60,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ regi
   try {
     const { registrationId } = await params;
     const { admin, registration } = await context(request, registrationId);
-    return NextResponse.json({ details: await detailsPayload(admin, registration.id) }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ details: await detailsPayload(admin, registration.id), cancellationRequired: registration.status !== "cancelled" }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Refund details could not be loaded.";
     const status = message.includes("sign in") ? 401 : message.includes("not found") ? 404 : message.includes("not allowed") || message.includes("customer account") || message.includes("Use a customer") ? 403 : message.includes("set up") ? 503 : 400;
