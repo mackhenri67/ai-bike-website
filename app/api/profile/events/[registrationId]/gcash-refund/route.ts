@@ -130,7 +130,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ reg
         return fail("Your GCash refund details could not be saved. Please try again.", 503);
       }
     }
-    revalidatePath("/profile"); revalidatePath("/admin/registrations"); revalidatePath("/admin/events"); revalidatePath(`/profile/events/${registration.id}`);
+    revalidatePath("/profile"); revalidatePath("/my-events"); revalidatePath("/admin/registrations"); revalidatePath("/admin/events"); revalidatePath(`/profile/events/${registration.id}`);
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (uploadedPath) { const admin = getAdminClient(); if (admin) await admin.storage.from(BUCKET).remove([uploadedPath]); }
