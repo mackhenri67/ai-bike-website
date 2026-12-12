@@ -31,6 +31,9 @@ export default function LoginForm({ next, initialAccountNotice = null }: LoginFo
     INITIAL_FORGOT
   );
   const [showForgot, setShowForgot] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [forgotEmail, setForgotEmail] = useState("");
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [accountNotice, setAccountNotice] = useState<AccountNotice | null>(initialAccountNotice);
@@ -41,6 +44,7 @@ export default function LoginForm({ next, initialAccountNotice = null }: LoginFo
 
   useEffect(() => {
     if (loginState.accountType) {
+      setPassword("");
       setAccountNotice(loginState.accountType);
       setNoticeDismissed(false);
       setNoticeError(null);
@@ -61,6 +65,9 @@ export default function LoginForm({ next, initialAccountNotice = null }: LoginFo
       }
       setAccountNotice(null);
       setNoticeDismissed(true);
+      setEmail("");
+      setPassword("");
+      setForgotEmail("");
       setFormKey((current) => current + 1);
     });
   }
@@ -112,6 +119,8 @@ export default function LoginForm({ next, initialAccountNotice = null }: LoginFo
             required
             className={styles.input}
             autoFocus
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
           />
         </div>
 
@@ -128,6 +137,8 @@ export default function LoginForm({ next, initialAccountNotice = null }: LoginFo
             required
             minLength={8}
             className={styles.input}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
           />
         </div>
 
@@ -156,6 +167,8 @@ export default function LoginForm({ next, initialAccountNotice = null }: LoginFo
                 autoComplete="email"
                 placeholder="you@example.com"
                 className={styles.input}
+                value={forgotEmail}
+                onChange={(event) => setForgotEmail(event.target.value)}
               />
               <button
                 type="submit"
