@@ -79,32 +79,30 @@ export async function getProductReviewPageData(
 
   const { data: reviewEligibleOrders } = await admin
     .from("orders")
-    .select("id,created_at,status,payment_status")
+    .select("id,created_at,status,payment_status,custom_build_id")
     .eq("customer_id", customerId)
-    .or("status.eq.completed,and(status.eq.cancelled,payment_status.eq.refunded)")
+    .eq("status", "completed")
+    .is("custom_build_id", null)
+    .neq("payment_status", "refunded")
     .order("created_at", { ascending: false })
     .limit(100);
 
   const orderIds = (reviewEligibleOrders ?? []).map((order) => order.id);
   let eligibleOrderId: string | null = null;
   if (orderIds.length) {
-    const { data: returnRows, error: returnError } = await admin
-      .from("return_requests")
-      .select("order_id,status")
-      .eq("customer_id", customerId);
-    const ordersWithReturnRequests = new Set((returnRows ?? [])
+    const { data: matchingItems } = await admin.from("order_items")
+      .select("id,order_id").eq("product_id", productId).in("order_id", orderIds);
+    const itemIds = (matchingItems ?? []).map((item) => item.id);
+    const { data: returnRows, error: returnError } = itemIds.length
+      ? await admin.from("return_requests").select("order_item_id,status")
+          .eq("customer_id", customerId).in("order_item_id", itemIds)
+      : { data: [], error: null };
+    const blockedItemIds = new Set((returnRows ?? [])
       .filter((request) => ["pending", "approved", "return_selected", "received", "refunded"].includes(request.status))
-      .map((request) => request.order_id));
-    const { data: matchingItems } = returnError
-      ? { data: null }
-      : await admin
-          .from("order_items")
-          .select("order_id")
-          .eq("product_id", productId)
-          .in("order_id", orderIds.filter((id) => !ordersWithReturnRequests.has(id)));
-    const matchingOrderIds = new Set((matchingItems ?? []).map((item) => item.order_id));
-    eligibleOrderId = returnError
-      ? null
+      .map((request) => request.order_item_id));
+    const matchingOrderIds = new Set((matchingItems ?? [])
+      .filter((item) => !blockedItemIds.has(item.id)).map((item) => item.order_id));
+    eligibleOrderId = returnError ? null
       : (reviewEligibleOrders ?? []).find((order) => matchingOrderIds.has(order.id))?.id ?? null;
   }
 
