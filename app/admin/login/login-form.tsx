@@ -30,6 +30,9 @@ export default function LoginForm({
     INITIAL_FORGOT
   );
   const [showForgot, setShowForgot] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [forgotEmail, setForgotEmail] = useState("");
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(initialGoogleError);
 
@@ -80,6 +83,8 @@ export default function LoginForm({
             required
             className={styles.input}
             autoFocus
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
           />
         </div>
 
@@ -96,6 +101,8 @@ export default function LoginForm({
             required
             minLength={8}
             className={styles.input}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
           />
         </div>
 
@@ -128,6 +135,8 @@ export default function LoginForm({
                 autoComplete="email"
                 placeholder="you@example.com"
                 className={styles.input}
+                value={forgotEmail}
+                onChange={(event) => setForgotEmail(event.target.value)}
               />
               <button
                 type="submit"
