@@ -67,11 +67,6 @@ async function withPendingGcashRefunds(
       : rawPayment
         ? [rawPayment]
         : [];
-    const hasVerifiedPayment =
-      order.payment_status === "paid" ||
-      order.payment_status === "refunded" ||
-      payments.some((payment) => payment.status === "paid");
-
     return {
       ...order,
       // A submitted GCash refund stays in Returns / Refunds while payment
@@ -171,9 +166,13 @@ export async function listNewOrderIds(): Promise<QueryResult<string[]>> {
     admin.from("order_gcash_refund_details").select("order_id").is("refund_receipt_path", null),
   ]);
   if (pendingResult.error) return { data: null, error: toFriendlyDbError(pendingResult.error) };
-  const ids = new Set<string>((pendingResult.data ?? []).map((row) => "order:" + String(row.id)));
+  const refundIdSet = new Set<string>((refundResult.data ?? []).map((row) => row.order_id as string));
+  const ids = new Set<string>((pendingResult.data ?? [])
+    .map((row) => row.id as string)
+    .filter((id) => !refundIdSet.has(id))
+    .map((id) => "order:" + id));
   if (!refundResult.error) {
-    const refundIds = [...new Set((refundResult.data ?? []).map((row) => row.order_id as string))];
+    const refundIds = [...refundIdSet];
     if (refundIds.length) {
       const related = await admin.from("orders").select("id,status,payment_method,payment_status")
         .in("id", refundIds).in("status", ["pending", "cancelled"]).eq("payment_method", "gcash");
