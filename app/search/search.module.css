@@ -68,8 +68,8 @@
   text-underline-offset: 3px;
 }
 
-.sectionHeading + :global(*) {
-  margin-top: 0;
+.eventGrid {
+  margin-top: 20px;
 }
 
 @media (max-width: 640px) {
