@@ -8,11 +8,11 @@ import { canCancelEventRegistration, isPaidEventTicketAwaitingCheckIn } from "@/
 import styles from "./RegistrationsManager.module.css";
 import { CloseIcon, SearchIcon } from "./icons";
 
-type TabId = "all" | RegistrationPaymentStatus | "completed";
+type TabId = "all" | RegistrationPaymentStatus | "completed" | "returns";
 const TABS: { id: TabId; label: string }[] = [
   { id: "all", label: "All" }, { id: "pending", label: "Pending" },
   { id: "paid", label: "Paid" }, { id: "rejected", label: "Rejected" },
-  { id: "completed", label: "Completed" },
+  { id: "completed", label: "Completed" }, { id: "returns", label: "Refunds" },
 ];
 const PAYMENT_LABELS: Record<RegistrationPaymentStatus, string> = {
   pending: "Pending Verification", paid: "Paid", rejected: "Rejected", failed: "Failed", refunded: "Refunded",
@@ -36,9 +36,11 @@ export default function RegistrationsManager({ initialRegistrations, error: init
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return registrations.filter((reg) => {
+      if (activeTab === "returns" && !reg.gcash_refund_pending) return false;
+      if (activeTab === "pending" && reg.gcash_refund_pending) return false;
       if (activeTab === "completed" && reg.attendance_status !== "completed") return false;
       if (activeTab === "paid" && !isPaidEventTicketAwaitingCheckIn(reg)) return false;
-      if (activeTab !== "all" && activeTab !== "completed" && activeTab !== "paid" && reg.payment_status !== activeTab) return false;
+      if (activeTab !== "all" && activeTab !== "returns" && activeTab !== "completed" && activeTab !== "paid" && reg.payment_status !== activeTab) return false;
       if (!q) return true;
       return reg.registration_code.toLowerCase().includes(q) || reg.rider_name.toLowerCase().includes(q) ||
         (reg.event?.title ?? "").toLowerCase().includes(q) || (reg.emergency_contact_name ?? "").toLowerCase().includes(q) ||
@@ -54,7 +56,10 @@ export default function RegistrationsManager({ initialRegistrations, error: init
     if (result.error) { setActionError(result.error); setBusy(false); return; }
     const reviewedId = reviewing.id;
     setRegistrations((current) => current.map((reg) => reg.id === reviewedId ? {
-      ...reg, payment_status: decision === "paid" ? "paid" : "rejected", rejection_reason: decision === "rejected" ? rejectReason || null : null,
+      ...reg, payment_status: decision === "paid" ? "paid" : "rejected",
+      status: decision === "rejected" && reg.gcash_refund_pending ? "cancelled" : reg.status,
+      gcash_refund_pending: decision === "rejected" ? false : reg.gcash_refund_pending,
+      rejection_reason: decision === "rejected" ? rejectReason || null : null,
     } : reg));
     setBusy(false); closeReview();
   };
@@ -102,15 +107,15 @@ export default function RegistrationsManager({ initialRegistrations, error: init
           {(reg.emergency_contact_name || reg.emergency_contact_phone) ? <p className={styles.emergencyContact}>Emergency contact: {reg.emergency_contact_name || "—"}<br />Phone: {reg.emergency_contact_phone || "—"}</p> : reg.emergency_contact ? <p className={styles.emergencyContact}>Emergency: {reg.emergency_contact}</p> : null}
         </td>
         <td>{formatPeso(Number(reg.amount_paid) || 0)}</td>
-        <td><span className={`${styles.payBadge} ${styles[`pay_${reg.payment_status}`]}`}>{PAYMENT_LABELS[reg.payment_status]}</span></td>
-        <td><span className={`${styles.attendanceBadge} ${reg.attendance_status === "completed" ? styles.attendanceCompleted : styles.attendancePending}`}>{reg.status === "cancelled" ? "Cancelled" : reg.attendance_status === "completed" ? "Completed" : "Not checked in"}</span></td>
+        <td><span className={`${styles.payBadge} ${styles[`pay_${reg.payment_status}`]}`}>{reg.gcash_refund_pending ? "Refund requested" : PAYMENT_LABELS[reg.payment_status]}</span></td>
+        <td><span className={`${styles.attendanceBadge} ${reg.gcash_refund_pending ? styles.attendancePending : reg.attendance_status === "completed" ? styles.attendanceCompleted : styles.attendancePending}`}>{reg.gcash_refund_pending ? "Refund pending" : reg.status === "cancelled" ? "Cancelled" : reg.attendance_status === "completed" ? "Completed" : "Not checked in"}</span></td>
         <td><div className={styles.actionsCell}><RecordPreviewButton kind="signup" record={reg} />
           <button type="button" className={styles.viewButton} onClick={() => openReview(reg)}>{reg.payment_status === "paid" ? "View" : "Review Payment"}</button>
           {isPaidEventTicketAwaitingCheckIn(reg) && reg.event?.status !== "cancelled" ? (
             <button type="button" className={styles.attendButton} onClick={() => { setActionError(null); setCheckingIn(reg); }}>Manual check-in</button>
           ) : null}
           {canCancelEventRegistration(reg) ? <button type="button" className={styles.cancelButton} onClick={() => void handleStatus(reg, "cancelled")}>Cancel</button> : null}
-          {canManageRefunds && reg.status === "cancelled" && reg.payment_method === "gcash" && Number(reg.amount_paid) > 0 && ["paid", "refunded"].includes(reg.payment_status) ?
+          {canManageRefunds && reg.gcash_refund_pending ?
             <GcashRefundManager type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
         </div></td>
       </tr>)}</tbody></table></div>}
