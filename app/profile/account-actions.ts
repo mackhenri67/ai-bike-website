@@ -47,7 +47,7 @@ export async function cancelAccountItem(kind: "order" | "event", id: string): Pr
     }
   } else {
     const { data: registration, error: registrationError } = await admin.from("event_registrations")
-      .select("id,registration_code,amount_paid,payment_method,payment_status,status,attendance_status")
+      .select("id,registration_code,amount_paid,payment_method,payment_status,status,attendance_status,proof_screenshot_url")
       .eq("id", id).eq("customer_id", customer.id).maybeSingle();
     if (registrationError || !registration) {
       return { error: "The event registration could not be verified. It has not been cancelled. Please try again.", refundFollowUp: null };
@@ -58,8 +58,12 @@ export async function cancelAccountItem(kind: "order" | "event", id: string): Pr
     if (registration.status === "cancelled") {
       return { error: "This event registration is already cancelled.", refundFollowUp: null };
     }
-    if (registration.payment_method === "gcash" && Number(registration.amount_paid) > 0 && registration.payment_status === "paid") {
+    const hasSubmittedGcashPayment = registration.payment_status === "paid" ||
+      (registration.payment_status === "pending" && Boolean(registration.proof_screenshot_url));
+    if (registration.payment_method === "gcash" && Number(registration.amount_paid) > 0 && hasSubmittedGcashPayment) {
       refundFollowUp = { type: "event", id: registration.id, reference: registration.registration_code };
+      // Keep the registration active in Returns / Refunds until settlement.
+      return { error: null, refundFollowUp };
     }
   }
 
