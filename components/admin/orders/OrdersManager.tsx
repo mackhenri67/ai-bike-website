@@ -326,9 +326,10 @@ export default function OrdersManager({
           ...order,
           // A cancelled order stays cancelled after payment verification;
           // approval only makes it eligible for the refund settlement queue.
-          status: decision === "paid" && order.status === "pending" ? "shipping" : order.status,
-          fulfillmentStage: decision === "paid" && order.status === "pending" ? (order.source.custom_build_id ? "parts_preparation" : "to_pack") : order.fulfillmentStage,
+          status: decision === "paid" && order.status === "pending" && !order.source.gcash_refund_pending ? "shipping" : order.status,
+          fulfillmentStage: decision === "paid" && order.status === "pending" && !order.source.gcash_refund_pending ? (order.source.custom_build_id ? "parts_preparation" : "to_pack") : order.fulfillmentStage,
           paymentStatus: decision,
+          source: { ...order.source, payment_status: decision, gcash_refund_pending: decision === "rejected" ? false : order.source.gcash_refund_pending },
           gcashPayment: order.gcashPayment
             ? {
                 ...order.gcashPayment,
