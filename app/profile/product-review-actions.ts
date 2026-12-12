@@ -51,10 +51,12 @@ export async function submitProductReview(formData: FormData): Promise<ProductRe
   // Returns are item-specific: a request for one product must not block
   // ratings for other delivered items in the same order.
   const { data: returnRequests, error: returnRequestError } = await admin.from("return_requests")
-    .select("status").eq("order_id", orderId).eq("order_item_id", purchasedItem.id).eq("customer_id", customer.id);
+    .select("status,order_item_id").eq("order_id", orderId).eq("customer_id", customer.id);
   if (returnRequestError) return { error: "We could not verify this item's return/refund status. Please try again.", success: false };
-  if ((returnRequests ?? []).some((request) => isReturnRequestBlockingRating(request.status)))
-    return { error: "This product cannot be rated while its return/refund request is active or has been refunded.", success: false };
+  if ((returnRequests ?? []).some((request) =>
+    isReturnRequestBlockingRating(request.status) &&
+    (request.order_item_id === null || request.order_item_id === purchasedItem.id)
+  )) return { error: "This product cannot be rated because it has an active or completed return/refund request.", success: false };
 
   const { data: existing, error: existingError } = await admin.from("customer_product_reviews")
     .select("id,status,image_path").eq("customer_id", customer.id).eq("product_id", productId).maybeSingle();
