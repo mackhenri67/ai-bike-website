@@ -5,16 +5,38 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { sanitizeNext } from "@/lib/navigation";
 import { upsertCustomerLocation } from "@/lib/data/customer/locations";
+import { findPrivilegedAccountByEmail } from "@/lib/auth/privileged-account";
 
 export type SignUpState = {
   error: string | null;
   /** True when email confirmation is enabled and the user must click a link. */
   needsEmailConfirmation: boolean;
   message: string | null;
+  accountType?: "administrator" | "staff";
+  accountDisabled?: boolean;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_ACCEPTED_GPS_ACCURACY_METERS = 150;
+
+async function existingEmailState(email: string): Promise<SignUpState> {
+  const privileged = await findPrivilegedAccountByEmail(email);
+  if (privileged) {
+    return {
+      error: null,
+      needsEmailConfirmation: false,
+      message: null,
+      accountType: privileged.accountType,
+      accountDisabled: !privileged.active,
+    };
+  }
+
+  return {
+    error: "An account with this email already exists. Please log in instead.",
+    needsEmailConfirmation: false,
+    message: null,
+  };
+}
 
 /**
  * Server Action: creates a customer account and saves their delivery
@@ -129,22 +151,27 @@ export async function customerSignUp(
     },
   });
 
-  if (error) {
-    console.error("[auth] customer signUp failed:", error.code, error.message);
-
-    if (
+  const duplicateEmailError = Boolean(
+    error && (
       error.code === "user_already_exists" ||
       error.code === "email_taken" ||
-      /already registered/i.test(error.message)
-    ) {
-      return {
-        error:
-          "An account with this email already exists. Please log in instead.",
-        needsEmailConfirmation: false,
-        message: null,
-      };
-    }
+      /already registered|already exists/i.test(error.message)
+    )
+  );
+  // Supabase can return a masked existing-user response with an empty
+  // identities array when email confirmation is enabled. Treat it as a
+  // duplicate before creating any customer directory row.
+  const maskedDuplicate = Boolean(
+    !error && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0
+  );
 
+  if (duplicateEmailError || maskedDuplicate) {
+    if (error) console.error("[auth] customer signUp found an existing email:", error.code);
+    return existingEmailState(email);
+  }
+
+  if (error) {
+    console.error("[auth] customer signUp failed:", error.code, error.message);
     return {
       error: error.message,
       needsEmailConfirmation: false,
