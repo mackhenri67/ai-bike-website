@@ -49,6 +49,8 @@ export type OrderRow = {
   status: OrderStatus; payment_reference: string | null; notes: string | null; created_at: string; updated_at: string;
   /** Submitted GCash cancellation refund with no admin settlement receipt yet. */
   gcash_refund_pending?: boolean;
+  /** Timestamp when the customer submitted their GCash refund destination details. */
+  gcash_refund_submitted_at?: string | null;
   order_items?: OrderItemRow[]; gcash_payments?: GcashPaymentRow | GcashPaymentRow[] | null;
 };
 export type GcashPaymentRow = {
