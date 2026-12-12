@@ -1,3 +1,5 @@
+import { RECOMMENDATION_BUDGET_PENDING_MARKER } from "./recommendation-flow";
+
 export type ChatProductCard = {
   id: string;
   slug: string;
@@ -12,15 +14,16 @@ export function parseProductCardMessage(body: string): {
   text: string;
   products: ChatProductCard[];
 } {
-  const start = body.lastIndexOf(MARKER);
-  if (start < 0) return { text: body, products: [] };
+  const visibleBody = body.replaceAll(RECOMMENDATION_BUDGET_PENDING_MARKER, "").trim();
+  const start = visibleBody.lastIndexOf(MARKER);
+  if (start < 0) return { text: visibleBody, products: [] };
 
-  const cleanText = body.slice(0, start).trim();
+  const cleanText = visibleBody.slice(0, start).trim();
   const end = body.indexOf("]]", start + MARKER.length);
   if (end < 0) return { text: cleanText, products: [] };
 
   try {
-    const value: unknown = JSON.parse(body.slice(start + MARKER.length, end));
+    const value: unknown = JSON.parse(visibleBody.slice(start + MARKER.length, end));
     if (!value || typeof value !== "object" || !("products" in value) || !Array.isArray(value.products)) {
       return { text: cleanText, products: [] };
     }
@@ -54,6 +57,7 @@ export function parseProductCardMessage(body: string): {
 }
 
 export function stripProductCardPayload(body: string): string {
-  const start = body.lastIndexOf(MARKER);
-  return start < 0 ? body : body.slice(0, start).trim();
+  const visibleBody = body.replaceAll(RECOMMENDATION_BUDGET_PENDING_MARKER, "").trim();
+  const start = visibleBody.lastIndexOf(MARKER);
+  return start < 0 ? visibleBody : visibleBody.slice(0, start).trim();
 }
