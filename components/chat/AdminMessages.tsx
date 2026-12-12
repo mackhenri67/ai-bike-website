@@ -11,6 +11,7 @@ import CustomerBuildReviewsManager from "@/components/admin/customers/CustomerBu
 import type { AdminBuildReview } from "@/lib/data/customer/build-reviews";
 import { Trash2Icon as TrashIcon } from "@/components/admin/icons";
 import { chatFetch, useChatThread } from "./useChatThread";
+import { stripProductCardPayload } from "@/lib/chat/product-cards";
 import styles from "./AdminMessages.module.css";
 
 function merge(old: ChatConversation[], next: ChatConversation[]) {
@@ -163,7 +164,7 @@ export default function AdminMessages({
           {!loaded && !error ? <p className={styles.empty}>Loading conversations…</p> : null}
           {loaded && !inbox.conversations.length ? <p className={styles.empty}>{query ? "No matching conversations." : "Customers appear here when they send their first message."}</p> : null}
           {inbox.conversations.map(item => <button key={item.id} type="button" className={`${styles.listItem} ${selected?.id === item.id ? styles.active : ""}`} aria-pressed={selected?.id === item.id} onClick={() => setSelected(item)}>
-            <span className={styles.avatar}>{item.customer_name.slice(0, 1).toUpperCase()}</span><span className={styles.preview}><strong>{item.customer_name}</strong><span>{item.last_automated ? "Away reply: " : item.last_sender === "admin" ? "You: " : ""}{item.last_message}</span><time dateTime={item.last_message_at}>{new Date(item.last_message_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></span>
+            <span className={styles.avatar}>{item.customer_name.slice(0, 1).toUpperCase()}</span><span className={styles.preview}><strong>{item.customer_name}</strong><span>{item.last_automated ? "Away reply: " : item.last_sender === "admin" ? "You: " : ""}{stripProductCardPayload(item.last_message)}</span><time dateTime={item.last_message_at}>{new Date(item.last_message_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></span>
             {item.unread_count > 0 ? <span className={styles.unread} aria-label={`${item.unread_count} unread messages`}>{item.unread_count > 99 ? "99+" : item.unread_count}</span> : null}
           </button>)}
           {inbox.has_more ? <button type="button" className={styles.loadMore} onClick={() => void more()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more conversations"}</button> : null}
