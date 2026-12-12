@@ -4,6 +4,7 @@ import { Fragment, useActionState, useEffect, useState, useTransition } from "re
 import { useRouter } from "next/navigation";
 import {
   createStaffAccountAction,
+  deleteStaffAccountAction,
   toggleStaffAccountStatusAction,
   type StaffCreateState,
 } from "./actions";
@@ -78,6 +79,7 @@ export default function StaffAccountsManager({
   const [statusError, setStatusError] = useState<string | null>(null);
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState<StaffAccountSummary | null>(null);
 
   useEffect(() => {
     if (state.success) {
@@ -170,14 +172,31 @@ export default function StaffAccountsManager({
                         </button>
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className={account.active ? styles.disableButton : styles.enableButton}
-                          disabled={isPending && pendingId === account.id}
-                          onClick={() => toggleAccount(account)}
-                        >
-                          {isPending && pendingId === account.id ? "Saving…" : account.active ? "Disable" : "Reactivate"}
-                        </button>
+                        <div className={styles.accessActions}>
+                          <button
+                            type="button"
+                            className={account.active ? styles.disableButton : styles.enableButton}
+                            disabled={isPending}
+                            onClick={() => toggleAccount(account)}
+                          >
+                            {isPending && pendingId === account.id ? "Saving…" : account.active ? "Disable" : "Reactivate"}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.deleteIconButton}
+                            disabled={isPending}
+                            onClick={() => setDeletingAccount(account)}
+                            aria-label={`Delete ${account.name}'s staff account`}
+                            title="Delete staff account"
+                          >
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M3 6h18" />
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                              <path d="M10 11v6M14 11v6" />
+                            </svg>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                     {expandedActivityId === account.id ? (
@@ -219,6 +238,33 @@ export default function StaffAccountsManager({
           </div>
         ) : null}
       </section>
+
+      {deletingAccount ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isPending) setDeletingAccount(null);
+          }}
+        >
+          <section className={styles.createModal} role="dialog" aria-modal="true" aria-labelledby="delete-staff-title">
+            <header className={styles.modalHeader}>
+              <div>
+                <span className={styles.modalEyebrow}>PERMANENT ACCOUNT REMOVAL</span>
+                <h2 id="delete-staff-title">Delete staff account?</h2>
+                <p>This permanently deletes <strong>{deletingAccount.name}</strong> ({deletingAccount.email}) from the authentication system. They will no longer be able to sign in. This cannot be undone.</p>
+              </div>
+              <button type="button" className={styles.modalClose} onClick={() => setDeletingAccount(null)} disabled={isPending} aria-label="Close delete staff account window">×</button>
+            </header>
+            <div className={styles.deleteModalActions}>
+              <button type="button" className={styles.cancelCreateButton} onClick={() => setDeletingAccount(null)} disabled={isPending}>Cancel</button>
+              <button type="button" className={styles.deleteConfirmButton} onClick={confirmDeleteAccount} disabled={isPending}>
+                {isPending ? "Deleting…" : "Delete Account"}
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
 
       {createModalOpen ? (
         <div
