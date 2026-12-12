@@ -1259,45 +1259,6 @@
   }
 }
 
-/* Transparent riding intent and body-fit summary. */
-.intentSummary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px 10px;
-  margin-top: 13px;
-}
-
-.intentLabel {
-  color: #6b7280;
-  font-size: 11px;
-}
-
-.intentSummary > strong {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #edf5ef;
-  color: #315d43;
-  font-size: 11px;
-  font-weight: 750;
-  text-transform: capitalize;
-}
-
-.intentTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.intentTags span {
-  padding: 4px 7px;
-  border: 1px solid #e5e7eb;
-  border-radius: 999px;
-  color: #6b7280;
-  font-size: 9px;
-  text-transform: capitalize;
-}
-
 .fitSummary {
   display: flex;
   flex-wrap: wrap;
