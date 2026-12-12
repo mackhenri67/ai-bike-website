@@ -14,9 +14,11 @@ type LocationFormProps = {
   } | null;
   /** Sanitized in-app path to continue to after saving. */
   next: string;
+  customerName: string;
+  customerPhone: string;
 };
 
-export default function LocationForm({ initial, next }: LocationFormProps) {
+export default function LocationForm({ initial, next, customerName, customerPhone }: LocationFormProps) {
   const [state, formAction, isSaving] = useActionState(saveCustomerLocation, {
     error: null,
   });
@@ -25,7 +27,7 @@ export default function LocationForm({ initial, next }: LocationFormProps) {
   return (
     <form action={formAction} noValidate className={styles.form}>
       <input type="hidden" name="next" value={next} />
-      <LocationPicker initial={initial} onPendingChange={setLocationPending} />
+      <LocationPicker initial={initial} customerName={customerName} customerPhone={customerPhone} onPendingChange={setLocationPending} />
 
       {state.error ? (
         <p role="alert" className={styles.error}>
