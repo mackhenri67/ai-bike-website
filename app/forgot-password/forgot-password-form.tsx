@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { customerForgotPassword, type ForgotState } from "../login/actions";
 import styles from "@/app/customer-auth.module.css";
 
 const INITIAL: ForgotState = { status: "idle", message: null };
 
 export default function ForgotPasswordForm() {
+  const [email, setEmail] = useState("");
   const [state, formAction, isSending] = useActionState(
     customerForgotPassword,
     INITIAL
@@ -40,6 +41,8 @@ export default function ForgotPasswordForm() {
           required
           className={styles.input}
           autoFocus
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
         />
       </div>
 
