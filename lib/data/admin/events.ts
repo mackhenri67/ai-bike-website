@@ -132,7 +132,7 @@ export async function updateRegistrationStatus(registrationId: string, status: E
   if (status === "cancelled") {
     const { data: registration, error: lookupError } = await admin
       .from("event_registrations")
-      .select("status,attendance_status")
+      .select("status,attendance_status,payment_status")
       .eq("id", registrationId)
       .maybeSingle();
     if (lookupError) return { data: null, error: toFriendlyDbError(lookupError) };
