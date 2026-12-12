@@ -124,7 +124,7 @@ export async function getMyEventRegistrationById(
   if (admin) {
     const refund = await admin.from("event_gcash_refund_details")
       .select("refund_receipt_path").eq("registration_id", registration.id).maybeSingle();
-    registration.gcash_refund_pending = !refund.error && Boolean(refund.data) && !refund.data.refund_receipt_path &&
+    registration.gcash_refund_pending = !refund.error && Boolean(refund.data && !refund.data.refund_receipt_path) &&
       !["rejected", "failed", "refunded"].includes(String(registration.payment_status).toLowerCase());
     const attendance = await admin.from("event_registrations")
       .select("attendance_status,completed_at,completed_by")
