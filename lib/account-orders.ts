@@ -10,7 +10,7 @@ export function filterAccountOrders(orders:OrderRow[],filter:AccountOrderFilter,
   const matchesFilter=filter==="all"||
    (filter==="returns"?returned.has(order.id)||order.gcash_refund_pending===true:
     filter==="cancelled"?order.status==="cancelled"&&!order.gcash_refund_pending:
-    order.status===filter);
+    !order.gcash_refund_pending && order.status===filter);
   const matchesQuery=!term||order.order_number.toLowerCase().includes(term)||order.order_items?.some(item=>item.product_name.toLowerCase().includes(term));
   return matchesFilter&&matchesQuery;
  });
@@ -111,11 +111,12 @@ export function canCancelEventRegistration(
 
 /** A paid event ticket remains in Paid until admin QR or manual check-in is recorded. */
 export function isPaidEventTicketAwaitingCheckIn(
-  registration: Pick<EventRegistrationRow, "status" | "payment_status" | "attendance_status">,
+  registration: Pick<EventRegistrationRow, "status" | "payment_status" | "attendance_status" | "gcash_refund_pending">,
 ): boolean {
   return registration.status === "registered"
     && registration.payment_status === "paid"
-    && registration.attendance_status !== "completed";
+    && registration.attendance_status !== "completed"
+    && registration.gcash_refund_pending !== true;
 }
 
 /** Event announcements are visible only to paid, active registrations while the event is still ongoing/upcoming. */
