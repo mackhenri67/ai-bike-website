@@ -301,7 +301,7 @@ function FulfillmentPanel({ order }: { order: OrderRow }) {
       </div>
       <div className={styles.fulfillmentGrid}>
         <div className={styles.addressBlock}>
-          <p className={styles.addressLabel}>{pickup ? "PICKUP LOCATION" : "DELIVERY ADDRESS"}</p>
+          <p className={styles.addressLabel}>{pickup ? "PICKUP LOCATION" : "STREET NAME, BUILDING, HOUSE NO."}</p>
           <strong>{order.customer_name || "Customer"}</strong>
           <p className={styles.addressText}>{address}</p>
           {order.customer_phone ? <p className={styles.addressMeta}>{order.customer_phone}</p> : null}
