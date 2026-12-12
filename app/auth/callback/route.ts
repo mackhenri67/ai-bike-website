@@ -38,7 +38,32 @@ export async function GET(request: Request) {
   const client = await createClient();
   if (code && client) {
     const { data, error } = await client.auth.exchangeCodeForSession(code);
-    if (!error && data.user && !isAdminOrStaff(data.user)) {
+
+    if (!error && data.user && isAdminOrStaff(data.user)) {
+      // Google sign-in started from the customer page. Move an active privileged
+      // identity into the dedicated admin/staff cookie before showing the prompt.
+      await client.auth.signOut({ scope: "local" });
+
+      if ((isAdmin(data.user) || isStaff(data.user)) && data.session) {
+        const adminClient = await createAdminSessionClient();
+        if (adminClient) {
+          const { error: sessionError } = await adminClient.auth.setSession({
+            access_token: data.session.access_token,
+            refresh_token: data.session.refresh_token,
+          });
+          if (!sessionError) {
+            const account = isAdmin(data.user) ? "administrator" : "staff";
+            return NextResponse.redirect(new URL(`/login?account=${account}`, url.origin));
+          }
+          console.error("[auth] could not transfer Google privileged login:", sessionError.message);
+          await adminClient.auth.signOut({ scope: "local" });
+        }
+      }
+
+      return NextResponse.redirect(new URL("/login?confirmation=failed", url.origin));
+    }
+
+    if (!error && data.user) {
       const customer = await getOrCreateCustomer(data.user);
       const location = customer ? await getCustomerDefaultLocation(customer.id) : null;
       const destination =
@@ -48,6 +73,8 @@ export async function GET(request: Request) {
 
     if (data.user && isAdminOrStaff(data.user)) {
       await client.auth.signOut({ scope: "local" });
+      const adminClient = await createAdminSessionClient();
+      await adminClient?.auth.signOut({ scope: "local" });
     }
   }
 
