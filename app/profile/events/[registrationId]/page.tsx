@@ -117,10 +117,12 @@ export default async function CustomerEventDetailsPage({
   const headingStatus = registration.gcash_refund_pending ? "GCash refund in progress" : isEventCancelled ? "Event cancelled" : status;
   const isPaymentRejected = registration.payment_status === "rejected" || registration.payment_status === "failed";
   const isRefunded = registration.payment_status === "refunded";
-  const statusStyle = isCancelled || isEventCancelled
-    ? styles.cancelledPill
-    : isPaymentRejected
-      ? styles.rejectedPill
+  const statusStyle = registration.gcash_refund_pending
+    ? styles.pendingPill
+    : isCancelled || isEventCancelled
+      ? styles.cancelledPill
+      : isPaymentRejected
+        ? styles.rejectedPill
       : isRefunded
         ? styles.refundedPill
         : isPaid
