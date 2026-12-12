@@ -445,11 +445,11 @@ export default function OrdersManager({
                             View Payment
                           </button>
                         )}
-                        {canManageRefunds && order.status === "cancelled" && order.paymentMethod === "GCash" && Number(order.total) > 0 && ["paid", "refunded"].includes(order.paymentStatus) ? (
+                        {canManageRefunds && (order.source.gcash_refund_pending || (order.status === "cancelled" && order.paymentMethod === "GCash" && Number(order.total) > 0 && ["paid", "refunded"].includes(order.paymentStatus))) ? (
                           <GcashRefundManager type="order" resourceId={order.dbId} reference={order.id}/>
                         ) : null}
                       </div>
-                      {order.status === "pending" && (
+                      {order.status === "pending" && !order.source.gcash_refund_pending && (
                         <div className={styles.actionStatusRow}>
                           {order.paymentMethod !== "GCash" && (
                             <button
