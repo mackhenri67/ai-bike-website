@@ -77,3 +77,72 @@
 .reactivateConfirmButton:hover:not(:disabled){background:#176b3d}
 .disableConfirmButton:disabled,.reactivateConfirmButton:disabled{opacity:.6;cursor:wait}
 @media(max-width:650px){.modalError{margin:12px 18px 0}}
+
+
+/* Focused confirmation dialogs for staff access and permanent deletion. */
+.confirmModal{position:relative;width:min(100%,500px);max-height:calc(100dvh - 40px);overflow-y:auto;border:1px solid #e2e7dc;border-radius:18px;background:#fff;box-shadow:0 28px 90px rgba(18,27,16,.28);animation:confirmModalIn .18s ease-out}
+.confirmModal:before{position:absolute;inset:0 0 auto;height:4px;content:"";background:#e4c34e}
+.confirmDisable:before{background:#d45a52}
+.confirmReactivate:before{background:#3c9a67}
+.confirmDelete:before{background:#c6423a}
+@keyframes confirmModalIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.confirmHeader{display:flex;align-items:flex-start;gap:15px;padding:28px 26px 22px}
+.confirmIcon{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:#f3f4ef;color:#55614e}
+.confirmDisable .confirmIcon,.confirmDelete .confirmIcon{background:#fff0ee;color:#b83d35}
+.confirmReactivate .confirmIcon{background:#eaf7ef;color:#25804b}
+.confirmTitleGroup{min-width:0;flex:1;padding-top:1px}
+.confirmEyebrow{display:block;margin:0 0 6px;color:#8b927f;font-size:9px;font-weight:800;letter-spacing:.14em}
+.confirmTitleGroup h2{margin:0;color:#263126;font-size:20px;font-weight:750;line-height:1.25;letter-spacing:-.035em}
+.confirmTitleGroup p{margin:8px 0 0;color:#687365;font-size:12px;line-height:1.6}
+.confirmClose{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;margin:-4px -4px 0 0;border:1px solid #e7ebe4;border-radius:9px;background:#fff;color:#687365;font-size:22px;line-height:1;cursor:pointer;transition:background .15s,border-color .15s}
+.confirmClose:hover:not(:disabled){border-color:#d9dfd4;background:#f5f7f2}
+.confirmClose:disabled{opacity:.5;cursor:wait}
+.confirmAccount{display:flex;align-items:center;gap:12px;margin:0 26px;padding:14px;border:1px solid #e8ece5;border-radius:13px;background:#fafbf8}
+.confirmAvatar{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border:1px solid #eadfae;border-radius:50%;background:#f8f0d2;color:#5b4c1e;font-size:12px;font-weight:800}
+.confirmAccountDetails{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}
+.confirmAccountDetails strong{overflow:hidden;color:#2b3529;font-size:12px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+.confirmAccountDetails>span{overflow:hidden;color:#7e8879;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.confirmActiveStatus,.confirmDisabledStatus,.confirmDeleteStatus{flex:0 0 auto;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.01em}
+.confirmActiveStatus{background:#eaf7ee;color:#247848}
+.confirmDisabledStatus{background:#f0f2ee;color:#66705f}
+.confirmDeleteStatus{background:#f0f2ee;color:#66705f}
+.confirmInfo,.confirmDeleteWarning{display:flex;align-items:flex-start;gap:10px;margin:14px 26px 0;padding:12px 13px;border:1px solid #e8ece5;border-radius:11px;background:#f8faf6}
+.confirmInfoMark,.confirmWarningMark{display:grid;place-items:center;width:18px;height:18px;flex:0 0 18px;border-radius:50%;font-size:11px;font-weight:800}
+.confirmInfoMark{background:#e6ecdf;color:#57684b}
+.confirmWarningMark{background:#f9dfdc;color:#a6362e}
+.confirmInfo p,.confirmDeleteWarning p{margin:0;color:#687365;font-size:11px;line-height:1.55}
+.confirmDeleteWarning{border-color:#f1d5d2;background:#fff7f6}
+.confirmDeleteWarning p{color:#8e4d48}
+.confirmError{margin:13px 26px 0;padding:10px 12px;border:1px solid #f0c9c5;border-radius:9px;background:#fff6f5;color:#a62f28;font-size:11px;line-height:1.5}
+.confirmFooter{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;padding:16px 26px 22px;border-top:1px solid #edf0e9;background:#fcfdfa}
+.confirmCancel,.confirmDangerAction,.confirmSuccessAction{min-height:42px;padding:0 15px;border-radius:9px;font-size:11px;font-weight:750;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.confirmCancel{border:1px solid #dfe5da;background:#fff;color:#53604e}
+.confirmCancel:hover:not(:disabled){border-color:#cbd4c4;background:#f6f8f3}
+.confirmDangerAction{border:1px solid #b83d35;background:#b83d35;color:#fff}
+.confirmDangerAction:hover:not(:disabled){border-color:#a12f29;background:#a12f29}
+.confirmSuccessAction{border:1px solid #287e4c;background:#287e4c;color:#fff}
+.confirmSuccessAction:hover:not(:disabled){border-color:#216b40;background:#216b40}
+.confirmCancel:disabled,.confirmDangerAction:disabled,.confirmSuccessAction:disabled{opacity:.6;cursor:wait}
+.confirmCancel:focus-visible,.confirmDangerAction:focus-visible,.confirmSuccessAction:focus-visible,.confirmClose:focus-visible{outline:3px solid rgba(213,184,65,.35);outline-offset:2px}
+@media(max-width:560px){
+  .modalBackdrop{padding:14px}
+  .confirmModal{width:100%;max-height:calc(100dvh - 28px);border-radius:15px}
+  .confirmHeader{gap:12px;padding:24px 18px 18px}
+  .confirmIcon{width:42px;height:42px;flex-basis:42px;border-radius:12px}
+  .confirmTitleGroup h2{font-size:18px}
+  .confirmTitleGroup p{font-size:11px}
+  .confirmAccount{gap:9px;margin:0 18px;padding:11px}
+  .confirmInfo,.confirmDeleteWarning{margin:12px 18px 0}
+  .confirmError{margin:12px 18px 0}
+  .confirmFooter{gap:8px;padding:14px 18px 18px}
+  .confirmCancel,.confirmDangerAction,.confirmSuccessAction{flex:1;padding:0 10px}
+}
+@media(max-width:380px){
+  .confirmHeader{gap:9px;padding-right:15px;padding-left:15px}
+  .confirmClose{width:29px;height:29px;flex-basis:29px}
+  .confirmAccount{margin-right:15px;margin-left:15px}
+  .confirmInfo,.confirmDeleteWarning,.confirmError{margin-right:15px;margin-left:15px}
+  .confirmFooter{padding-right:15px;padding-left:15px}
+  .confirmActiveStatus,.confirmDisabledStatus,.confirmDeleteStatus{display:none}
+}
+@media(prefers-reduced-motion:reduce){.confirmModal{animation:none}}
