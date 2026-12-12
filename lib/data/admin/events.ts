@@ -103,9 +103,9 @@ export async function listNewEventRegistrationIds(): Promise<QueryResult<string[
     admin.from("event_registrations").select("id").eq("status", "registered").neq("attendance_status", "completed"),
     admin.from("event_gcash_refund_details").select("registration_id").is("refund_receipt_path", null),
   ]);
-  if (pending.error) return { data: null, error: toFriendlyDbError(pending.error) };
+  if (registrations.error) return { data: null, error: toFriendlyDbError(registrations.error) };
   const refundIdSet = new Set<string>((refunds.data ?? []).map((row) => row.registration_id as string));
-  const ids = new Set<string>((pending.data ?? [])
+  const ids = new Set<string>((registrations.data ?? [])
     .map((row) => row.id as string)
     .filter((id) => !refundIdSet.has(id))
     .map((id) => "signup:" + id));
