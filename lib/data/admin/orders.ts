@@ -74,14 +74,14 @@ async function withPendingGcashRefunds(
 
     return {
       ...order,
-      // Only a cancelled, paid GCash order with un-settled customer details
-      // belongs in the settlement queue. Pending/rejected proofs must be
-      // reviewed separately and must never be presented as refundable.
+      // A submitted GCash refund stays in Returns / Refunds while payment
+      // verification or transfer settlement is pending. Rejected proofs are
+      // not refundable and therefore leave this temporary queue.
       gcash_refund_pending:
-        order.status === "cancelled" &&
-        order.payment_method === "gcash" &&
-        Number(order.total) > 0 &&
-        hasVerifiedPayment &&
+        (order.status === "pending" || order.status === "cancelled") &&
+        order.payment_method === "gcash" && Number(order.total) > 0 &&
+        !["rejected", "failed"].includes(String(order.payment_status).toLowerCase()) &&
+        !payments.some((payment) => payment.status === "rejected") &&
         pendingRefundSubmissions.has(order.id),
       gcash_refund_submitted_at: pendingRefundSubmissions.get(order.id) ?? null,
     };
@@ -166,18 +166,14 @@ export async function listNewOrderIds(): Promise<QueryResult<string[]>> {
   const admin = getAdminClient();
   if (!admin) return { data: null, error: missingServiceRoleMessage() };
 
-  const { data, error } = await admin
-    .from("orders")
-    .select("id")
-    .eq("status", "pending");
-
-  if (error) return { data: null, error: toFriendlyDbError(error) };
-
-  const ids = (data as { id: string }[] | null)
-    ?.map((row) => row.id)
-    .filter((id): id is string => typeof id === "string");
-
-  return { data: ids ?? [], error: null };
+  const [pendingResult, refundResult] = await Promise.all([
+    admin.from("orders").select("id").eq("status", "pending"),
+    admin.from("order_gcash_refund_details").select("order_id").is("refund_receipt_path", null),
+  ]);
+  if (pendingResult.error) return { data: null, error: toFriendlyDbError(pendingResult.error) };
+  const ids = new Set<string>((pendingResult.data ?? []).map((row) => row.id as string));
+  if (!refundResult.error) for (const row of refundResult.data ?? []) ids.add(row.order_id as string);
+  return { data: [...ids], error: null };
 }
 
 /**
