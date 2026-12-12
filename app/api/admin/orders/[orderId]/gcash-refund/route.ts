@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/auth/roles";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { paymentProofUrl } from "@/lib/storage/proofs";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -29,16 +30,21 @@ async function adminContext(request: Request, orderId: string) {
     .select("id,order_number,customer_name,total,status,payment_method,payment_status")
     .eq("id", orderId).maybeSingle();
   if (error || !order) throw new Error("Order not found.");
-  const { data: payment } = await admin.from("gcash_payments")
-    .select("status").eq("order_id", order.id).maybeSingle();
-  const hasVerifiedGcashPayment = ["paid", "refunded"].includes(order.payment_status) || payment?.status === "paid";
-  if (order.status !== "cancelled" || order.payment_method !== "gcash" || Number(order.total) <= 0 || !hasVerifiedGcashPayment) {
-    throw new Error("This order does not have a refundable paid GCash cancellation.");
+  const { data: payment, error: paymentError } = await admin.from("gcash_payments")
+    .select("sender_name,phone_number,reference_number,screenshot_url,status,rejection_reason").eq("order_id", order.id).maybeSingle();
+  if (paymentError) throw new Error("GCash payment information could not be loaded.");
+  const { data: refund, error: refundError } = await admin.from("order_gcash_refund_details")
+    .select("refund_receipt_path").eq("order_id", order.id).maybeSingle();
+  if (refundError) throw new Error("GCash refund details are not set up yet. Apply migration 0052_gcash_cancellation_refunds.sql.");
+  if (!refund || refund.refund_receipt_path) throw new Error("This order has no unsettled customer GCash refund request.");
+  if (!["pending", "cancelled"].includes(order.status) || order.payment_method !== "gcash" || Number(order.total) <= 0 ||
+      ["rejected", "failed"].includes(order.payment_status) || payment?.status === "rejected") {
+    throw new Error("This order is not eligible for GCash refund processing.");
   }
   const paymentStatus = order.payment_status === "refunded" ? "refunded" : payment?.status === "paid" ? "paid" : order.payment_status;
-  return { user, admin, order, paymentStatus };
+  return { user, admin, order, paymentStatus, payment };
 }
-async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>>, order: { id: string; customer_name: string; payment_status: string }) {
+async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>>, order: { id: string; customer_name: string; payment_status: string }, payment: { sender_name: string; phone_number: string; reference_number: string | null; screenshot_url: string; status: string; rejection_reason: string | null } | null) {
   const { data, error } = await admin.from("order_gcash_refund_details")
     .select("gcash_name,gcash_number,gcash_qr_path,refund_receipt_path,submitted_at,receipt_uploaded_at")
     .eq("order_id", order.id).maybeSingle();
@@ -51,6 +57,14 @@ async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>
   return {
     customerName: order.customer_name,
     paymentStatus: order.payment_status,
+    paymentProof: payment ? {
+      senderName: payment.sender_name,
+      phoneNumber: payment.phone_number,
+      referenceNumber: payment.reference_number,
+      screenshotUrl: await paymentProofUrl(payment.screenshot_url),
+      status: payment.status,
+      rejectionReason: payment.rejection_reason,
+    } : null,
     details: {
       gcashName: data.gcash_name,
       gcashNumber: data.gcash_number,
@@ -65,8 +79,8 @@ async function buildPayload(admin: NonNullable<ReturnType<typeof getAdminClient>
 export async function GET(request: Request, { params }: { params: Promise<{ orderId: string }> }) {
   try {
     const { orderId } = await params;
-    const { admin, order, paymentStatus } = await adminContext(request, orderId);
-    return NextResponse.json(await buildPayload(admin, { ...order, payment_status: paymentStatus }), { headers: { "Cache-Control": "private, no-store" } });
+    const { admin, order, paymentStatus, payment } = await adminContext(request, orderId);
+    return NextResponse.json(await buildPayload(admin, { ...order, payment_status: paymentStatus }, payment), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Refund details could not be loaded.";
     const status = message.includes("Administrator") ? 403 : message.includes("not found") ? 404 : message.includes("set up") || message.includes("unavailable") ? 503 : message.includes("not allowed") ? 403 : 400;
@@ -78,7 +92,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
   let uploadedPath: string | null = null;
   try {
     const { orderId } = await params;
-    const { user, admin, order } = await adminContext(request, orderId);
+    const { user, admin, order, paymentStatus } = await adminContext(request, orderId);
+    if (!["paid", "refunded"].includes(paymentStatus)) return fail("Approve the submitted GCash payment before uploading the refund receipt.", 409);
     if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return fail("Choose a refund receipt image.", 415);
     const form = await request.formData();
     const file = form.get("file");
@@ -96,32 +111,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
     if (uploadError) return fail("The refund receipt could not be uploaded. Please try again.", 503);
     uploadedPath = path;
 
-    const { error: detailsError } = await admin.from("order_gcash_refund_details").update({
-      refund_receipt_path: path,
-      receipt_uploaded_at: new Date().toISOString(),
-      receipt_uploaded_by: user.id,
-      updated_at: new Date().toISOString(),
-    }).eq("order_id", order.id);
-    if (detailsError) {
-      await admin.storage.from(BUCKET).remove([path]);
-      return fail("The refund receipt could not be attached to the order.", 503);
-    }
-
-    const { data: updatedOrder, error: orderError } = await admin.from("orders")
-      .update({ payment_status: "refunded", updated_at: new Date().toISOString() })
-      .eq("id", order.id).eq("status", "cancelled").eq("payment_method", "gcash")
-      .select("id").maybeSingle();
-    if (orderError || !updatedOrder) {
-      await admin.from("order_gcash_refund_details").update({
-        refund_receipt_path: existing.refund_receipt_path ?? null,
-        receipt_uploaded_at: null,
-        receipt_uploaded_by: null,
-      }).eq("order_id", order.id);
+    const { error: settleError } = await admin.rpc("lnr_complete_order_gcash_refund", {
+      p_order: order.id, p_admin: user.id, p_receipt_path: path,
+    });
+    if (settleError) {
       await admin.storage.from(BUCKET).remove([path]);
       uploadedPath = null;
-      return fail("The payment status could not be updated. The refund receipt was not recorded.", 503);
+      return fail(settleError.message || "The refund could not be marked as completed.", 409);
     }
-    if (existing.refund_receipt_path) await admin.storage.from(BUCKET).remove([existing.refund_receipt_path]);
     uploadedPath = null;
     revalidatePath("/admin/orders");
     revalidatePath("/profile");
