@@ -42,7 +42,7 @@ export default function GcashCancellationRefundQueue({
         <div>
           <h2>GCash refunds awaiting settlement</h2>
           <p>
-            This section is independent of the return-request status filter below. It lists cancelled, verified-paid GCash orders with customer refund details submitted and no settlement receipt yet. ({pending.length} awaiting settlement).
+            This combined queue is independent of the All / Custom Bikes selector and the return-request status filter below. It lists every cancelled, verified-paid GCash order with customer refund details submitted and no settlement receipt yet. ({pending.length} awaiting settlement).
           </p>
         </div>
       </div>
