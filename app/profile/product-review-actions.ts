@@ -36,24 +36,25 @@ export async function submitProductReview(formData: FormData): Promise<ProductRe
   if (!product) return { error: "This product is no longer available for review.", success: false };
 
   const { data: order, error: orderError } = await admin.from("orders")
-    .select("id,customer_id,status,payment_status").eq("id", orderId).eq("customer_id", customer.id).maybeSingle();
+    .select("id,customer_id,status,payment_status,custom_build_id").eq("id", orderId).eq("customer_id", customer.id).maybeSingle();
   if (orderError || !order || !canReviewOrderProducts({
     status: order.status,
     payment_status: order.payment_status,
     gcash_refund_pending: false,
   })) return { error: "You can review this product after delivery or once its refund has been completed.", success: false };
 
-  // Any in-progress return/refund request blocks ratings. Rejected and
-  // customer-cancelled requests are terminal and allow ratings again.
-  const { data: returnRequests, error: returnRequestError } = await admin.from("return_requests")
-    .select("status").eq("order_id", orderId).eq("customer_id", customer.id);
-  if (returnRequestError) return { error: "We could not verify the order's return/refund status. Please try again.", success: false };
-  if ((returnRequests ?? []).some((request) => isReturnRequestBlockingRating(request.status)))
-    return { error: "Product ratings are unavailable while this order has an active return/refund request.", success: false };
-
+  if (order.custom_build_id) return { error: "Custom bike builds use the separate build review form.", success: false };
   const { data: purchasedItem, error: itemError } = await admin.from("order_items")
     .select("id").eq("order_id", orderId).eq("product_id", productId).limit(1).maybeSingle();
   if (itemError || !purchasedItem) return { error: "This product was not found in the completed order.", success: false };
+
+  // Returns are item-specific: a request for one product must not block
+  // ratings for other delivered items in the same order.
+  const { data: returnRequests, error: returnRequestError } = await admin.from("return_requests")
+    .select("status").eq("order_id", orderId).eq("order_item_id", purchasedItem.id).eq("customer_id", customer.id);
+  if (returnRequestError) return { error: "We could not verify this item's return/refund status. Please try again.", success: false };
+  if ((returnRequests ?? []).some((request) => isReturnRequestBlockingRating(request.status)))
+    return { error: "This product cannot be rated while its return/refund request is active or has been refunded.", success: false };
 
   const { data: existing, error: existingError } = await admin.from("customer_product_reviews")
     .select("id,status,image_path").eq("customer_id", customer.id).eq("product_id", productId).maybeSingle();
