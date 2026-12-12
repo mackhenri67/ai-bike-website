@@ -1,20 +1,4 @@
-.openButton{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:38px;
-  padding:8px 13px;
-  border:1px solid #d8bd55;
-  border-radius:9px;
-  background:#fff9e8;
-  color:#5d4a0c;
-  font:inherit;
-  font-size:13px;
-  font-weight:700;
-  cursor:pointer;
-  white-space:nowrap;
-  transition:background .16s ease,border-color .16s ease,transform .16s ease;
-}
+
 .openButton:hover{background:#fff0bf;border-color:#c7a83d}
 .openButton:focus-visible,.close:focus-visible,.secondaryButton:focus-visible,.saveButton:focus-visible{
   outline:3px solid #e6cf79;
