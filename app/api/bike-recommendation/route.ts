@@ -939,6 +939,12 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
             role: "user",
             content: JSON.stringify({
               riderRequest: prompt,
+              interpretedIntent: {
+                ridingStyle: intent.ridingStyle,
+                priorities: intent.priorities,
+                selectionMode: intent.selectionMode,
+                pricePreference: intent.pricePreference,
+              },
               riderProfile: riderFit,
               budgetPHP: budget,
               currency: "PHP",
