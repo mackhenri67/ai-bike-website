@@ -819,11 +819,13 @@ export default function OrdersManager({
                       {rejecting ? (
                         <button
                           type="button"
-                          className={styles.rejectPaymentButton}
-                          disabled={reviewing}
-                          onClick={() => void handleReview("rejected")}
+                          className={styles.modalCancelButton}
+                          onClick={() => {
+                            setRejecting(false);
+                            setRejectReason("");
+                          }}
                         >
-                          {reviewing ? "Saving…" : "Confirm Rejection"}
+                          Back
                         </button>
                       ) : (
                         <button
@@ -837,13 +839,11 @@ export default function OrdersManager({
                       {rejecting ? (
                         <button
                           type="button"
-                          className={styles.modalCancelButton}
-                          onClick={() => {
-                            setRejecting(false);
-                            setRejectReason("");
-                          }}
+                          className={styles.rejectPaymentButton}
+                          disabled={reviewing}
+                          onClick={() => void handleReview("rejected")}
                         >
-                          Back
+                          {reviewing ? "Saving…" : "Confirm Rejection"}
                         </button>
                       ) : null}
                     </div>
