@@ -108,15 +108,7 @@ export default async function CustomerEventDetailsPage({
   const status = registration.gcash_refund_pending ? "GCash refund in progress" : statusLabel(registration.status, registration.payment_status);
   const isCancelled = registration.status === "cancelled" && registration.gcash_refund_pending !== true;
   const isEventCancelled = event?.status === "cancelled";
-  const isCancellationState = isCancelled || isEventCancelled;
   const isPaid = registration.payment_status === "paid";
-  const hasSubmittedPayment = isPaid
-    || registration.payment_status === "refunded"
-    || (registration.payment_status === "pending" && Boolean(registration.proof_screenshot_url));
-  const canShowGcashRefundDetails = registration.payment_method === "gcash"
-    && Number(registration.amount_paid) > 0
-    && hasSubmittedPayment
-    && isCancellationState;
   const amount = Number(registration.amount_paid || 0).toLocaleString("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
