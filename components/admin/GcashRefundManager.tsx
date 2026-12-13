@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CloseIcon } from "@/components/admin/orders/icons";
 import { useRouter } from "next/navigation";
 import { reviewGcashPaymentAction } from "@/app/admin/(shell)/orders/actions";
 import { reviewRegistrationAction } from "@/app/admin/(shell)/registrations/actions";
@@ -235,26 +236,26 @@ export default function GcashRefundManager({ type, resourceId, reference }: {
           </section>
         </div>
       ) : null}
+      {/* Enlarged customer QR — mirrors the payment screenshot lightbox. */}
       {open && qrExpanded && data?.details?.qrUrl ? (
         <div
-          className={styles.qrLightbox}
+          className={styles.enlargeOverlay}
+          onClick={() => setQrExpanded(false)}
           role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setQrExpanded(false);
-          }}
         >
-          <section className={styles.qrLightboxDialog} role="dialog" aria-modal="true" aria-label="Enlarged customer GCash QR code">
-            <button
-              type="button"
-              className={styles.qrLightboxClose}
-              onClick={() => setQrExpanded(false)}
-              aria-label="Close enlarged QR code"
-            >
-              ×
-            </button>
-            <img src={data.details.qrUrl} alt="Enlarged customer GCash QR code" />
-            <p>Customer GCash QR code · Scan to verify the refund destination</p>
-          </section>
+          <button
+            type="button"
+            className={styles.enlargeClose}
+            onClick={() => setQrExpanded(false)}
+            aria-label="Close enlarged QR code"
+          >
+            <CloseIcon size={22} />
+          </button>
+          <img
+            src={data.details.qrUrl}
+            alt="Enlarged customer GCash QR code"
+            className={styles.enlargedImage}
+          />
         </div>
       ) : null}
     </>
