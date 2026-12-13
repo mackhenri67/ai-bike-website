@@ -15,7 +15,7 @@ type CompactVariant = {
 export function compactAiCatalogue(
   steps: BuilderStep[],
   prompt: string,
-  maxBytes = 18_000,
+  maxBytes = 8_000,
   additionalTerms: string[] = [],
 ) {
   const terms = [...new Set([
@@ -64,7 +64,6 @@ export function compactAiCatalogue(
       price: product.price,
       specs: includeSpecs ? JSON.stringify(product.specs ?? {}).slice(0, 280) : "",
       variants,
-      searchable,
     };
   };
 
@@ -128,8 +127,5 @@ export function compactAiCatalogue(
     }
   }
 
-  return catalogue.map((step) => ({
-    ...step,
-    products: step.products.map(({ searchable: _searchable, ...product }) => product),
-  }));
+  return catalogue;
 }
