@@ -9,6 +9,8 @@ import { listProducts } from "@/lib/data/admin/products";
 import ProductsManager from "@/components/admin/products/ProductsManager";
 import styles from "./page.module.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Products | LnR Cycle Center",
 };
