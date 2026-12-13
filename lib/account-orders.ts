@@ -16,7 +16,7 @@ export function filterAccountOrders(orders:OrderRow[],filter:AccountOrderFilter,
  });
 }
 
-export const ACCOUNT_EVENT_FILTERS=[["all","All"],["pending","Pending"],["paid","Paid"],["completed","Completed"],["returns","Returns / refunds"],["cancelled","Cancelled"]] as const;
+export const ACCOUNT_EVENT_FILTERS=[["all","All"],["pending","Pending"],["paid","Paid"],["completed","Completed"],["returns","Refunds"],["cancelled","Cancelled"]] as const;
 export type AccountEventFilter=typeof ACCOUNT_EVENT_FILTERS[number][0];
 export function filterAccountEvents<T extends Pick<EventRegistrationRow,"status"|"payment_status"|"attendance_status"|"gcash_refund_pending">>(registrations:T[],filter:AccountEventFilter):T[]{
  return registrations.filter(reg=>{
