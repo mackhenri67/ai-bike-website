@@ -864,8 +864,6 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     const riderFitInput: Partial<BikeRiderFit> = { heightCm, inseamCm };
     const riderFit = resolveBikeRiderFit(prompt, riderFitInput);
 
-    const apiKey = process.env.GROQ_API_KEY?.trim();
-
     signal.throwIfAborted();
     const catalogueResult = await getBikeBuilderSteps();
     signal.throwIfAborted();
