@@ -87,9 +87,32 @@ test('Groq request uses strict schema and database prices', async () => {
   assert.equal(result.body.recommendationSource, 'ai');
   assert.notEqual(result.body.explanation, 'Suitable');
 });
-test('Groq timeout returns structured timeout', async () => {
+test('provider timeout falls back to a complete catalogue build', async () => {
   const result = await route({ generate: async () => { const error = new Error(); error.name = 'TimeoutError'; throw error; } }).POST(request());
-  assert.equal(result.status, 504); assert.equal(result.body.code, 'AI_TIMEOUT');
+  assert.equal(result.status, 200);
+  assert.equal(result.body.recommendationSource, 'catalogue_fallback');
+  assert.equal(result.body.selections[0].productId, 'frame');
+});
+test('overall request deadline still returns a structured timeout', async () => {
+  const timedRoute = compile('app/api/bike-recommendation/route.ts', {
+    '@/lib/ai-catalogue': compile('lib/ai-catalogue.ts'),
+    '@/lib/product-options': productOptions,
+    '@/lib/builder-options': builderOptions,
+    '@/lib/bike-compatibility': bikeCompatibility,
+    '@/lib/bike-intent': bikeIntent,
+    '@/lib/ai-request-deadline': {
+      ...deadline,
+      withAiDeadline: work => deadline.withAiDeadline(work, 10)
+    },
+    'next/server': { NextResponse: { json: (body, options) => ({ body, ...options }) } },
+    '@/lib/supabase/server': { getUser: async () => ({ id: 'test' }) },
+    '@/lib/data/customer/bike-builder': {
+      getBikeBuilderSteps: async () => ({ data: [{ stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'frame', name: 'Frame', stock: 1, price: 500, variants: [] }] }] })
+    },
+  }, async () => new Promise(() => {}));
+  const result = await timedRoute.POST(request());
+  assert.equal(result.status, 504);
+  assert.equal(result.body.code, 'AI_TIMEOUT');
 });
 for (const upstream of [400, 401, 429, 413]) {
   test(`Groq ${upstream} falls back to a complete compatibility-checked catalogue build`, async () => {
