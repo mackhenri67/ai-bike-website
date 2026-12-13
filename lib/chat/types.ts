@@ -12,6 +12,7 @@ export type ChatThread = {
   messages: ChatMessage[];
   has_more: boolean;
   unread_count: number;
+  human_support_requested_at?: string | null;
 };
 export type ChatConversation = {
   id: string;
@@ -22,6 +23,7 @@ export type ChatConversation = {
   last_automated?: boolean;
   last_message_at: string;
   unread_count: number;
+  human_support_requested_at?: string | null;
 };
 export type ChatInbox = { conversations: ChatConversation[]; has_more: boolean; unread_count: number };
 export type ChatSent = { conversation_id: string; message: ChatMessage };
