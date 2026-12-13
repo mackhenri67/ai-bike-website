@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-type StatIconName = "processing" | "inventory" | "sales" | "events" | "messages";
+type StatIconName = "processing" | "inventory" | "sales" | "events" | "messages" | "customers";
 
 function StatIcon({ name }: { name: StatIconName }) {
   return (
@@ -48,6 +48,12 @@ function StatIcon({ name }: { name: StatIconName }) {
         <>
           <path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Z" />
           <path d="m3.5 7.7 8.5 4.4 8.5-4.4M12 12.1V21" />
+        </>
+      ) : name === "customers" ? (
+        <>
+          <path d="M16 20v-1.5a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4V20" />
+          <circle cx="10" cy="7" r="4" />
+          <path d="M20 20v-1.5a4 4 0 0 0-3-3.87M16 3.2a4 4 0 0 1 0 7.6" />
         </>
       ) : name === "events" ? (
         <>
@@ -296,52 +302,91 @@ export default async function AdminDashboardPage() {
   });
 
   const adminClient = getAdminClient();
-  const [returnRequestsResult, cancelledOrderRefunds, cancelledSignupRefunds] = adminClient
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const [
+    returnRequestsResult,
+    cancelledOrderRefunds,
+    cancelledSignupRefunds,
+    pendingPaymentResult,
+    lifetimeOrdersResult,
+    lifetimeTicketsResult,
+    newSignupsResult,
+  ] = adminClient
     ? await Promise.all([
         adminClient.from("return_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "received"]),
         adminClient.from("orders").select("id", { count: "exact", head: true }).eq("status", "cancelled").eq("payment_method", "gcash").eq("payment_status", "paid"),
         adminClient.from("event_registrations").select("id", { count: "exact", head: true }).eq("status", "cancelled").eq("payment_method", "gcash").eq("payment_status", "paid"),
+        adminClient.from("gcash_payments").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        adminClient.from("orders").select("subtotal,discount,labor_cost").not("status", "eq", "cancelled"),
+        adminClient.from("event_registrations").select("amount_paid").eq("payment_status", "paid").eq("status", "registered"),
+        adminClient.from("customers").select("id", { count: "exact", head: true }).not("auth_user_id", "is", null).eq("status", "active").gte("created_at", thirtyDaysAgo),
       ])
-    : [null, null, null];
-  const refundCounts = [returnRequestsResult, cancelledOrderRefunds, cancelledSignupRefunds].filter((result) => result && !result.error);
-  const refundsCount = refundCounts.length
-    ? String(refundCounts.reduce((sum, result) => sum + (result?.count ?? 0), 0))
-    : "—";
+    : [null, null, null, null, null, null, null];
 
-  const statsCards = stats
-    ? [
-        {
-          label: "Pending Event Payments",
-          value: String(stats.pendingSignups),
-          icon: "events" as const,
-          href: "/admin/events?tab=signups",
-          foot: "Event registrations awaiting review",
-        },
-        {
-          label: "Stock Alerts",
-          value: businessInsights.error
-            ? "—"
-            : String(businessInsights.inventory.warningStock + businessInsights.inventory.lowStock + businessInsights.inventory.outOfStock),
-          icon: "inventory" as const,
-          href: "/admin/products",
-          foot: "Warning, low, or unavailable products",
-        },
-        {
-          label: "Today's Sales",
-          value: formatPeso(stats.todaySales),
-          icon: "sales" as const,
-          href: null,
-          foot: "Recorded sales today",
-        },
-        {
-          label: "Returns / Refunds",
-          value: refundsCount,
-          icon: "processing" as const,
-          href: "/admin/orders?tab=returns",
-          foot: "Requests requiring attention",
-        },
-      ]
-    : [];
+  const refundQueryResults = [returnRequestsResult, cancelledOrderRefunds, cancelledSignupRefunds];
+  const refundsCount = refundQueryResults.every((result) => result && !result.error)
+    ? refundQueryResults.reduce((sum, result) => sum + (result?.count ?? 0), 0)
+    : null;
+  const pendingPaymentCount = pendingPaymentResult && !pendingPaymentResult.error
+    ? pendingPaymentResult.count ?? 0
+    : null;
+  const newSignupsCount = newSignupsResult && !newSignupsResult.error
+    ? newSignupsResult.count ?? 0
+    : null;
+  const stockAlertsCount = businessInsights.error
+    ? null
+    : businessInsights.inventory.warningStock + businessInsights.inventory.lowStock + businessInsights.inventory.outOfStock;
+  const lifetimeSalesCount = lifetimeOrdersResult && !lifetimeOrdersResult.error && lifetimeTicketsResult && !lifetimeTicketsResult.error
+    ? ((lifetimeOrdersResult.data ?? []) as { subtotal: number; discount: number | null; labor_cost: number | null }[])
+        .reduce((sum, order) => sum + Math.max(0, Number(order.subtotal ?? 0) - Number(order.discount ?? 0)) + Number(order.labor_cost ?? 0), 0)
+      + ((lifetimeTicketsResult.data ?? []) as { amount_paid: number }[])
+        .reduce((sum, registration) => sum + Number(registration.amount_paid ?? 0), 0)
+    : null;
+
+  const overviewCards = [
+    {
+      label: "Total Sales",
+      value: lifetimeSalesCount === null ? "—" : formatPeso(lifetimeSalesCount),
+      icon: "sales" as const,
+      href: "/admin/dashboard#dashboard-revenue-analytics",
+      foot: "All recorded orders, labor, and paid tickets",
+      cardClass: styles.salesCard,
+    },
+    {
+      label: "New Sign Ups",
+      value: newSignupsCount === null ? "—" : String(newSignupsCount),
+      icon: "customers" as const,
+      href: "/admin/customers",
+      foot: "Customer accounts created in the last 30 days",
+      cardClass: styles.card,
+    },
+    {
+      label: "Returns / Refunds",
+      value: refundsCount === null ? "—" : String(refundsCount),
+      icon: "processing" as const,
+      href: "/admin/orders?tab=returns",
+      foot: "Requests and GCash refunds needing attention",
+      cardClass: styles.card,
+    },
+    {
+      label: "Products / Low Stock",
+      value: stockAlertsCount === null ? "—" : String(stockAlertsCount),
+      icon: "inventory" as const,
+      href: "/admin/products",
+      foot: "Warning, low, or out-of-stock products",
+      cardClass: styles.inventoryCard,
+    },
+  ];
+
+  const priorityTasks = [
+    { label: "New orders", detail: "Orders awaiting admin action", count: stats?.newOrders ?? null, unit: "orders", href: "/admin/orders?tab=pending" },
+    { label: "GCash verification", detail: "Payment submissions waiting for review", count: pendingPaymentCount, unit: "payments", href: "/admin/orders?tab=pending" },
+    { label: "Returns / refunds", detail: "Customer requests or transfers needing attention", count: refundsCount, unit: "requests", href: "/admin/orders?tab=returns" },
+    { label: "Event payment review", detail: "Registrations awaiting payment verification", count: stats?.pendingSignups ?? null, unit: "sign-ups", href: "/admin/events?tab=signups" },
+    { label: "Event questions", detail: "Customer questions without an admin reply", count: businessInsights.error ? null : businessInsights.pendingEventQuestions, unit: "questions", href: "/admin/messages?view=event-qa" },
+    { label: "Stock alerts", detail: "Warning, low, or out-of-stock products", count: stockAlertsCount, unit: "products", href: "/admin/products" },
+    { label: "Draft events", detail: "Events not yet published to customers", count: stats?.draftEvents ?? null, unit: "events", href: "/admin/events" },
+  ];
 
 
 
@@ -357,10 +402,7 @@ export default async function AdminDashboardPage() {
         </div>
         <div className={styles.headerMeta}>
           <span className={styles.dateBadge}>{todayLabel}</span>
-          <span className={styles.liveBadge}>
-            <span className={styles.liveDot} />
-            Live overview
-          </span>
+          <span className={styles.liveBadge}>Dashboard snapshot</span>
         </div>
       </header>
 
@@ -369,7 +411,10 @@ export default async function AdminDashboardPage() {
           <div>
             <h2 className={styles.sectionHeading}>At a glance</h2>
             <p className={styles.sectionDescription}>
-              Key numbers that help you keep the shop moving.
+              The five numbers most useful for checking the store at a glance.
+            </p>
+            <p className={styles.overviewFootnote}>
+              Most figures refresh when this page reloads. The New Orders count updates automatically.
             </p>
           </div>
           <Link href="/admin/orders" className={styles.textLink}>
@@ -378,34 +423,19 @@ export default async function AdminDashboardPage() {
         </div>
 
         <div className={styles.stats}>
-          {statsCards.length > 0 ? (
-            <>
-              <NewOrdersStatCard initialCount={stats?.newOrders ?? 0} />
-              {statsCards.map((stat) => {
-                const cardClass = stat.icon === "sales" ? styles.salesCard : `${styles.card} ${stat.icon === "inventory" ? styles.inventoryCard : styles.processingCard}`;
-                const content = (
-                  <>
-                    <div className={styles.cardTop}>
-                      <p className={styles.cardLabel}>{stat.label}</p>
-                      <span className={styles.cardIcon}>
-                        <StatIcon name={stat.icon} />
-                      </span>
-                    </div>
-                    <p className={styles.cardValue}>{stat.value}</p>
-                    <span className={styles.cardFoot}>{stat.foot}</span>
-                  </>
-                );
-                return stat.href
-                  ? <Link key={stat.label} href={stat.href} className={cardClass}>{content}</Link>
-                  : <article key={stat.label} className={cardClass}>{content}</article>;
-              })}
-            </>
-          ) : (
-            <article className={styles.errorCard}>
-              <strong>Dashboard metrics unavailable</strong>
-              <span>{statsResult.error ?? "Please refresh the page."}</span>
-            </article>
-          )}
+          <NewOrdersStatCard initialCount={stats?.newOrders ?? 0} />
+          {overviewCards.map((card) => (
+            <Link key={card.label} href={card.href} className={card.cardClass}>
+              <div className={styles.cardTop}>
+                <p className={styles.cardLabel}>{card.label}</p>
+                <span className={styles.cardIcon}>
+                  <StatIcon name={card.icon} />
+                </span>
+              </div>
+              <p className={styles.cardValue}>{card.value}</p>
+              <span className={styles.cardFoot}>{card.foot}</span>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -417,7 +447,7 @@ export default async function AdminDashboardPage() {
             <p className={styles.eyebrow}>ADMIN PRIORITIES</p>
             <h2 className={styles.sectionHeading}>Priority actions</h2>
             <p className={styles.sectionDescription}>
-              Focus on outstanding customer questions and events that still need publishing.
+              Review orders, payment checks, refunds, customer questions, inventory alerts, and unpublished events.
             </p>
           </div>
         </div>
@@ -429,7 +459,7 @@ export default async function AdminDashboardPage() {
                 <span className={styles.panelEyebrow}>PRIORITY CHECK</span>
                 <h3 className={styles.panelTitle}>Needs attention</h3>
                 <p className={styles.panelMeta}>
-                  Follow up on customer questions and unpublished events.
+                  Open items are highlighted; cleared items remain visible for a quick status check.
                 </p>
               </div>
               <span className={styles.headerIcon} aria-hidden="true">
@@ -440,26 +470,32 @@ export default async function AdminDashboardPage() {
               </span>
             </div>
 
-            <ul className={styles.attentionList}>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}>
-                  <strong>Event questions</strong>
-                  <small>Customer questions awaiting an LNR reply</small>
-                </span>
-                <Link href="/admin/messages?view=event-qa" className={`${styles.attentionCount} ${(businessInsights.pendingEventQuestions ?? 0) > 0 ? styles.attentionWarning : styles.attentionClear}`}>
-                  {businessInsights.pendingEventQuestions ?? "—"} <span>{businessInsights.pendingEventQuestions === 1 ? "question" : "questions"}</span>
-                </Link>
-              </li>
-              <li className={styles.attentionItem}>
-                <span className={styles.attentionCopy}>
-                  <strong>Draft events</strong>
-                  <small>Events not yet published to customers</small>
-                </span>
-                <Link href="/admin/events" className={`${styles.attentionCount} ${styles.attentionNeutral}`}>
-                  {stats?.draftEvents ?? 0} <span>events</span>
-                </Link>
-              </li>
-            </ul>
+            <div className={styles.priorityTasks}>
+              {priorityTasks.map((task) => {
+                const stateClass = task.count === null
+                  ? styles.attentionNeutral
+                  : task.count > 0
+                    ? styles.attentionWarning
+                    : styles.attentionClear;
+                const stateLabel = task.count === null
+                  ? "unavailable"
+                  : task.count === 0
+                    ? "clear"
+                    : task.unit;
+                return (
+                  <Link href={task.href} key={task.label} className={styles.priorityTask}>
+                    <span className={styles.priorityTaskCopy}>
+                      <strong>{task.label}</strong>
+                      <small>{task.detail}</small>
+                    </span>
+                    <span className={`${styles.attentionCount} ${stateClass}`}>
+                      {task.count === null ? "—" : task.count}
+                      <span>{stateLabel}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
           </article>
 
           <UpcomingEventCapacity data={businessInsights} />
