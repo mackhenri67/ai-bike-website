@@ -2,6 +2,7 @@ import "server-only";
 import { ChatError, chatActor, chatBody, chatRequest, chatUuid } from "@/lib/chat/server";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { STORE_INFO } from "@/components/customer/data";
 function parseRetryAfter(value: string | null): number | null {
   if (!value) return null;
   const seconds = Number(value);
@@ -73,6 +74,26 @@ export const maxDuration = 30;
 type HistoryMessage = { sender_role: "customer" | "admin"; body: string; client_id: string };
 const PRODUCT_SIGNALS = /\b(product|products|bike|bicycle|road|mountain|gravel|helmet|frame|fork|handlebar|stem|wheel|rim|tire|tyre|tube|brake|groupset|gear|shifter|derailleur|chain|cassette|crank|pedal|saddle|seatpost|shoe|jersey|glove|bottle|pump|light|accessor\w*|accesor\w*|price|cost|budget|stock|available|availability|size|sizing|colour|color|variant|option|spec|specs|specification|brand|model|recommend|suggest|best|buy|compare)\b/i;
 const SUPPORT_SIGNALS = /\b(order|payment|gcash|refund|return|cancel|delivery|shipping|tracking|event|ticket|registration|account|login|password|repair|booking)\b/i;
+const STORE_HOURS_SIGNALS = /\b(?:hours?|operating hours?|business hours?|opening hours?|closing hours?|what time.*(?:open|close)|when.*(?:open|close)|are you open|are you closed|open today|open now)\b/i;
+const STORE_LOCATION_SIGNALS = /\b(?:where are you|where is (?:the )?(?:shop|store|lnr)|location|address|directions?|map|navigate|how do i get to (?:the )?(?:shop|store))\b/i;
+
+function answerStoreInformation(question: string): string | null {
+  const asksHours = STORE_HOURS_SIGNALS.test(question);
+  const asksLocation = STORE_LOCATION_SIGNALS.test(question);
+  if (!asksHours && !asksLocation) return null;
+  const address = \`\${STORE_INFO.addressLine1} \${STORE_INFO.addressLine2}\`;
+  const parts: string[] = [];
+  if (asksLocation) {
+    parts.push(\`LNR Cycle Center is located at \${address}. You can open directions here: \${STORE_INFO.directionsUrl}\`);
+  }
+  if (asksHours) {
+    const asksSpecificDay = /\b(today|tomorrow|now|currently|right now|weekday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(question);
+    parts.push(asksSpecificDay
+      ? \`Our listed store hours are \${STORE_INFO.hours}. The published store information does not specify which days these hours apply to, so I can't confirm whether the shop is open on a particular day. Please contact \${STORE_INFO.email} to confirm before visiting.\`
+      : \`Our listed store hours are \${STORE_INFO.hours}. The published information does not list separate weekday and weekend schedules. For a specific visit date, please confirm with \${STORE_INFO.email}.\`);
+  }
+  return parts.join("\\n\\n");
+}
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -166,6 +187,13 @@ export async function POST(request: Request) {
       .eq("client_id", clientId).eq("is_automated", true).maybeSingle();
     if (previousReply) return { handled: true, duplicate: true };
 
+    const { data: handoffState, error: handoffError } = await admin.from("chat_conversations")
+      .select("human_support_requested_at").eq("id", conversationId).eq("customer_id", customer.id).maybeSingle();
+    if (handoffError && !["42703", "PGRST204"].includes(handoffError.code)) {
+      console.error("[chat-assistant] Could not read human handoff state:", handoffError.code);
+    }
+    if (handoffState?.human_support_requested_at) return { handled: true, humanSupportActive: true };
+
     const { data: recentRows, error: historyError } = await admin.from("chat_messages")
       .select("sender_role, body, client_id").eq("conversation_id", conversationId)
       .order("id", { ascending: false }).limit(10);
@@ -175,6 +203,29 @@ export async function POST(request: Request) {
     const historyText = customerHistory.join("\n");
     const supportOnlyQuestion = SUPPORT_SIGNALS.test(question) && !PRODUCT_SIGNALS.test(question);
     if (supportOnlyQuestion) return { handled: false, reason: "human_support" };
+
+    const storeAnswer = answerStoreInformation(question);
+    if (storeAnswer) {
+      const { count, error: rateError } = await admin.from("chat_messages").select("id", { count: "exact", head: true })
+        .eq("conversation_id", conversationId).is("sender_user_id", null).eq("is_automated", true)
+        .gte("created_at", new Date(Date.now() - 60_000).toISOString());
+      if (rateError) console.error("[chat-assistant] Store FAQ rate check failed:", rateError.code);
+      else if ((count ?? 0) >= 5) return { handled: false, reason: "rate_limited" };
+
+      const { data: storeReply, error: storeReplyError } = await admin.from("chat_messages").insert({
+        conversation_id: conversationId, sender_user_id: null, sender_role: "admin",
+        body: storeAnswer, client_id: clientId, is_automated: true,
+      }).select("id, created_at").single();
+      if (storeReplyError || !storeReply) {
+        console.error("[chat-assistant] Could not save store FAQ reply:", storeReplyError?.code);
+        throw new ChatError("The store information could not be sent. Your message is still with the shop.", 503);
+      }
+      const { error: storeUpdateError } = await admin.from("chat_conversations")
+        .update({ last_message_id: storeReply.id, last_message_at: storeReply.created_at })
+        .eq("id", conversationId).eq("customer_id", customer.id);
+      if (storeUpdateError) console.error("[chat-assistant] Store FAQ conversation update failed:", storeUpdateError.code);
+      return { handled: true };
+    }
 
     // Ask at most one useful follow-up. Broad accessory requests are narrowed
     // by riding preference; more specific recommendations can still ask budget.
