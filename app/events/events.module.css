@@ -65,3 +65,5 @@
 @media(max-width:700px){.explorer{padding-bottom:38px}.explorerHeading{align-items:flex-start}.toolbar{grid-template-columns:1fr 1fr}.searchBox{grid-column:1/-1}.grid{gap:13px}.cardTitle{font-size:15px;min-height:39px}.body{padding:13px}.cardPrice strong{font-size:17px}.viewEvent{font-size:9px}}
 @media(max-width:470px){.tabs{margin-bottom:20px}.tab,.activeTab{flex:1;padding:0 9px;font-size:11px}.explorerHeading{gap:8px}.explorerHeading h2{font-size:20px}.explorerHeading p:not(.sectionEyebrow){font-size:11px}.resultCount{min-width:auto;padding:7px 9px;font-size:10px}.toolbar{grid-template-columns:1fr;padding:9px}.searchBox{grid-column:auto}.grid{grid-template-columns:1fr;gap:13px}.imageWrap{aspect-ratio:16/8}.body{padding:15px 16px}.cardTitle{min-height:auto;font-size:17px}.cardMeta{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.card,.image,.viewEvent span{transition:none}}
+
+.emptyLink{display:inline-flex;align-items:center;gap:7px;margin-top:15px;padding:9px 13px;border:1px solid #e2cf80;border-radius:7px;background:#fff9e5;color:#66520f;font-size:11px;font-weight:850;text-decoration:none}.emptyLink:hover{background:#fff3c9}
