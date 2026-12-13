@@ -180,8 +180,8 @@ export default function EventsExplorer({ events, showAll }: { events: EventListi
         <div className={styles.emptyState}>
           <span className={styles.emptyIcon} aria-hidden="true">⌕</span>
           <h3>{events.length ? "No events match your filters" : showAll ? "No published events yet" : "No upcoming events right now"}</h3>
-          <p>{events.length ? "Try another search or category to find an event." : showAll ? "Published events will appear here when they are available." : "Check All Events for previously published events."}</p>
-          {hasFilters ? <button type="button" onClick={clearFilters}>Clear filters</button> : null}
+          <p>{events.length ? "Try another search or category to find an event." : showAll ? "Published events will appear here when they are available." : "There are no events currently open for registration. You can still browse previously published events."}</p>
+          {hasFilters ? <button type="button" onClick={clearFilters}>Clear filters</button> : !showAll ? <Link className={styles.emptyLink} href="/events?view=all">Browse all events <span aria-hidden="true">→</span></Link> : null}
         </div>
       )}
     </section>
