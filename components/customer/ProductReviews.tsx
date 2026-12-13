@@ -108,7 +108,7 @@ function ReviewForm({ productId, orderId, existingReview, onDraftStateChange }: 
         accept="image/jpeg,image/png,image/webp"
         disabled={busy}
         aria-label="Product review photo"
-        onClick={event => event.stopPropagation()}
+        onClick={event => { event.stopPropagation(); onDraftStateChange?.(true); }}
         onChange={event => {
           event.stopPropagation();
           const file = event.target.files?.[0] ?? null;
