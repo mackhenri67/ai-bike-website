@@ -46,7 +46,7 @@ function route({ user = async () => ({ id: 'test' }), catalogue, accessories, ge
     assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
     assert.equal(options.headers.Authorization, 'Bearer test-only');
     if (generate) return generate(JSON.parse(options.body), options);
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', intent: { ridingStyle: 'road', priorities: ['performance'], selectionMode: 'balanced', pricePreference: 'none' }, selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections: [{ stepNumber: 1, productId: 'frame', variantOptions: [] }] }) } }] }) };
   });
 }
 function request(prompt = 'Road bicycle', budget = 1000, riderFit = undefined) {
@@ -71,14 +71,15 @@ test('Groq request uses strict schema and database prices', async () => {
   const result = await route({ generate: async (params, options) => {
     assert.equal(params.model, 'openai/gpt-oss-20b');
     assert.equal(params.response_format.json_schema.strict, true);
-    assert.ok(params.response_format.json_schema.schema.required.includes('intent'));
+    assert.deepEqual(Array.from(params.response_format.json_schema.schema.required), ['selections']);
+    assert.deepEqual(Array.from(Object.keys(params.response_format.json_schema.schema.properties)), ['selections']);
     const strictSchema = JSON.stringify(params.response_format.json_schema.schema);
     assert.ok(!strictSchema.includes('"maxItems"'), 'Strict Groq schema must not contain unsupported maxItems constraints');
     assert.ok(strictSchema.includes('"additionalProperties":false'));
     assert.equal(params.reasoning_effort, 'low');
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(JSON.parse(params.messages[1].content).catalogue[0].products[0].id, 'frame');
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ status: 'ok', explanation: 'Suitable', intent: { ridingStyle: 'road', priorities: ['performance'], selectionMode: 'balanced', pricePreference: 'none' }, selections: [{ stepNumber: 1, productId: 'frame', reason: 'Fits request', variantOptions: [] }] }) } }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections: [{ stepNumber: 1, productId: 'frame', variantOptions: [] }] }) } }] }) };
   } }).POST(request());
   assert.equal(result.status, 200);
   assert.equal(result.body.total, 500);
@@ -89,25 +90,30 @@ test('Groq timeout returns structured timeout', async () => {
   const result = await route({ generate: async () => { const error = new Error(); error.name = 'TimeoutError'; throw error; } }).POST(request());
   assert.equal(result.status, 504); assert.equal(result.body.code, 'AI_TIMEOUT');
 });
-for (const [upstream, expected, code] of [[401, 503, 'AI_CREDENTIALS_INVALID'], [429, 429, undefined], [400, 503, 'AI_MODEL_OR_REQUEST_INVALID']]) {
-  test(`Groq ${upstream} returns safe error without retries`, async () => {
+for (const upstream of [400, 401, 429, 413]) {
+  test(`Groq ${upstream} falls back to a complete compatibility-checked catalogue build`, async () => {
     let calls = 0;
     const result = await route({ generate: async () => { calls++; return { ok: false, status: upstream }; } }).POST(request());
-    assert.equal(result.status, expected); assert.equal(calls, 1);
-    if (code) assert.equal(result.body.code, code);
+    assert.equal(result.status, 200);
+    assert.equal(calls, 1);
+    assert.equal(result.body.recommendationSource, 'catalogue_fallback');
+    assert.equal(result.body.selections.length, 1);
+    assert.equal(result.body.selections[0].productId, 'frame');
     assert.ok(!JSON.stringify(result).includes('test-only'));
   });
 }
-test('malformed provider content is rejected', async () => {
+test('malformed provider content falls back to a complete catalogue build', async () => {
   const result = await route({ generate: async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'bad JSON' } }] }) }) }).POST(request());
-  assert.equal(result.status, 502);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.recommendationSource, 'catalogue_fallback');
+  assert.equal(result.body.selections[0].productId, 'frame');
 });
 test('authentication is still required', async () => {
   assert.equal((await route({ user: async () => null }).POST(request())).status, 401);
 });
 test('stock disappearing during generation is rejected', async () => {
   const result = await route({ catalogue: count => [{ stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'frame', name: 'Frame', stock: count === 1 ? 1 : 0, price: 500, variants: [] }] }] }).POST(request());
-  assert.equal(result.status, 502);
+  assert.equal(result.status, 422);
 });
 
 test('oversized upstream request returns a useful size error', async () => {
