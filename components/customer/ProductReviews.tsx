@@ -62,6 +62,7 @@ function ReviewForm({ productId, orderId, existingReview }: {
     {existingReview?.status === "rejected" && existingReview.admin_note
       ? <p className={styles.adminNote}>Shop note: {existingReview.admin_note}</p>
       : null}
+    {existingReview?.admin_reply ? <div className={styles.adminReply}><strong>Reply from LNR Cycle Center</strong><p>{existingReview.admin_reply}</p></div> : null}
     <fieldset className={reviewFormStyles.ratingField} disabled={busy}>
       <legend>Your rating</legend>
       <div className={reviewFormStyles.stars}>
@@ -104,6 +105,7 @@ export function ProductReviewPanel({
       <strong>Your product rating</strong>
       <Stars rating={review.rating}/>
       <p>{review.review_text}</p>
+            {review.admin_reply ? <div className={styles.adminReply}><strong>Reply from LNR Cycle Center</strong><p>{review.admin_reply}</p></div> : null}
       {review.image_url ? <img className={styles.reviewPhoto} src={review.image_url} alt="Customer-submitted product photo"/> : null}
     </div>;
   }
@@ -156,7 +158,8 @@ export default function ProductReviews({
         </div>
         <aside className={styles.reviewFormSide}>
           {ownReview?.status==="approved"
-            ? <div className={styles.ownReview}><strong>You have reviewed this product</strong><Stars rating={ownReview.rating}/><p>{ownReview.review_text}</p></div>
+            ? <div className={styles.ownReview}><strong>You have reviewed this product</strong><Stars rating={ownReview.rating}/><p>{ownReview.review_text}</p>
+      {ownReview.admin_reply ? <div className={styles.adminReply}><strong>Reply from LNR Cycle Center</strong><p>{ownReview.admin_reply}</p></div> : null}</div>
             : reviewOrderId
               ? <ReviewForm productId={productId} orderId={reviewOrderId} existingReview={ownReview}/>
               : <div className={styles.eligibility}>
