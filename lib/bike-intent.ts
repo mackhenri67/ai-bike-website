@@ -43,7 +43,7 @@ function explicitStyle(text: string): BikeRidingStyle | null {
     /\burban\b/,
   ])) return "commuting";
   if (hasAny(text, [/\bracing\b/, /\brace\b/, /\btime trial\b/, /\btriathlon\b/])) return "racing";
-  if (hasAny(text, [/\broad bike\b/, /\broad cycling\b/, /\broad riding\b/])) return "road";
+  if (hasAny(text, [/\broad bike\b/, /\broad bicycle\b/, /\broad cycling\b/, /\broad riding\b/])) return "road";
   if (hasAny(text, [/\btouring\b/, /\blong[- ]distance\b/])) return "touring";
   if (hasAny(text, [/\bfitness\b/, /\bexercise\b/, /\btraining\b/])) return "fitness";
   if (hasAny(text, [/\bcasual\b/, /\bleisure\b/, /\brecreational?\b/, /\brecreation\b/, /\bweekend ride\b/])) return "casual";
