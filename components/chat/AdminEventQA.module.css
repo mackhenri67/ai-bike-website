@@ -25,3 +25,17 @@
 .error,.success{margin:0;padding:11px 13px;border-radius:8px;font-size:12px;line-height:1.5}.error{border:1px solid #f1d4d4;background:#fff7f7;color:#a12929}.error button{margin-left:6px;border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer}.success{border:1px solid #cfe7d2;background:#f2faf3;color:#27613a}
 @media(max-width:700px){.toolbar{align-items:stretch;flex-direction:column;padding:17px}.filter{min-width:0}.summary{gap:12px;padding:11px 13px}.summaryItem{align-items:flex-start;flex-direction:column;gap:2px;font-size:10px}.question{padding:15px 14px}.questionHeader{align-items:flex-start}.removeQuestion{font-size:9px;padding:6px 7px}.questionBody{font-size:13px}.answer>p{margin-left:0}}
 @media(max-width:430px){.summary{justify-content:space-between;gap:7px}.summaryDivider{height:27px}.summaryItem{font-size:9px}.summaryNumber{font-size:14px}.questionHeader{gap:8px}.removeQuestion{font-size:0;min-width:30px;width:30px;padding:6px}.removeQuestion svg{width:14px;height:14px}.eventLine a{width:100%;margin-left:15px}}
+
+.deleteQuestionDialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(470px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:25px;border:1px solid #e5e9df;border-radius:15px;background:#fff;color:#263127;box-shadow:0 18px 65px #0003}
+.deleteQuestionDialog::backdrop{background:#10150f88;backdrop-filter:blur(3px)}
+.deleteQuestionDialog h3{margin:13px 0 8px;color:#242e23;font-size:18px;font-weight:750}
+.deleteQuestionDialog>p{margin:0 0 14px;color:#70796c;font-size:12px;line-height:1.65}
+.deleteQuestionDialog blockquote{margin:0 0 14px;padding:12px 13px;border-left:3px solid #d9c36f;border-radius:0 7px 7px 0;background:#faf9f2;color:#465040;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.deleteQuestionIcon{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#fff0ee;color:#b65f51}
+.deleteQuestionIcon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.deleteQuestionError{padding:9px 11px!important;border:1px solid #f0d1cd;border-radius:7px;background:#fff7f6;color:#a33d30!important}
+.deleteQuestionActions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:21px}
+.deleteQuestionActions button{min-height:38px;padding:8px 13px;border:1px solid #dfe5db;border-radius:8px;background:#fff;color:#455044;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.deleteQuestionActions button:disabled{opacity:.55;cursor:wait}
+.deleteQuestionActions .deleteQuestionConfirm{border-color:#b94f43;background:#b94f43;color:#fff}
+.deleteQuestionActions .deleteQuestionConfirm:hover:not(:disabled){background:#a84035}
