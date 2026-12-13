@@ -18,6 +18,19 @@ function MessageImage({ id, role, onLoad }: { id: string; role: "customer" | "ad
       </a>;
 }
 
+function MessageText({ value }: { value: string }) {
+  const parts = value.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <p>
+      {parts.map((part, index) =>
+        /^https?:\/\//.test(part)
+          ? <a key={index} href={part} target="_blank" rel="noreferrer">{part}</a>
+          : part
+      )}
+    </p>
+  );
+}
+
 function ProductRecommendationCard({ product }: { product: ChatProductCard }) {
   const [imageFailed, setImageFailed] = useState(false);
   const price = new Intl.NumberFormat("en-PH", {
@@ -70,6 +83,8 @@ export default function ChatThread({
   const [assistantThinking, setAssistantThinking] = useState(false);
   const [assistantNotice, setAssistantNotice] = useState<string | null>(null);
   const [assistantRetry, setAssistantRetry] = useState<{ conversationId: string; clientId: string; question: string } | null>(null);
+  const [supportBusy, setSupportBusy] = useState(false);
+  const [supportError, setSupportError] = useState<string | null>(null);
   const sendingRef = useRef(false);
   const attempt = useRef<{ body: string; image: string | null; id: string } | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
@@ -131,6 +146,21 @@ export default function ChatThread({
         : "The AI assistant could not respond. Your message was still sent to the shop.");
     } finally {
       setAssistantThinking(false);
+    }
+  };
+
+  const toggleHumanSupport = async () => {
+    if (supportBusy) return;
+    setSupportBusy(true);
+    setSupportError(null);
+    try {
+      await chat.setHumanSupportMode(!chat.humanSupportRequestedAt);
+      setAssistantNotice(null);
+      setAssistantRetry(null);
+    } catch (error) {
+      setSupportError(error instanceof Error ? error.message : "Your support preference could not be updated. Please try again.");
+    } finally {
+      setSupportBusy(false);
     }
   };
 
@@ -224,7 +254,7 @@ export default function ChatThread({
               {message.image ? <MessageImage id={message.image.id} role={role} onLoad={() => {
                 if (nearBottom.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
               }} /> : null}
-              {productMessage.text ? <p>{productMessage.text}</p> : null}
+              {productMessage.text ? <MessageText value={productMessage.text} /> : null}
               {productMessage.products.length ? (
                 <div className={styles.recommendations} aria-label="Recommended products">
                   <span className={styles.recommendationsLabel}>Recommended for you</span>
@@ -269,6 +299,38 @@ export default function ChatThread({
         </p>
       ) : null}
       <form onSubmit={submit} className={styles.composer}>
+        {role === "customer" && enableProductAssistant ? (
+          <div className={styles.humanSupportBar}>
+            <div className={styles.humanSupportCopy}>
+              {chat.humanSupportRequestedAt ? (
+                <>
+                  <strong>Human support requested</strong>
+                  <span>The AI assistant is paused. The LNR shop team will reply in this conversation.</span>
+                </>
+              ) : (
+                <span>Prefer help from the LNR shop team?</span>
+              )}
+            </div>
+            <button
+              type="button"
+              className={styles.humanSupportButton}
+              onClick={() => void toggleHumanSupport()}
+              disabled={supportBusy || sending || attachment.uploading}
+            >
+              {supportBusy
+                ? "Updating…"
+                : chat.humanSupportRequestedAt
+                  ? "Back to AI Assistant"
+                  : "Talk to a Human"}
+            </button>
+          </div>
+        ) : null}
+        {role === "admin" && chat.humanSupportRequestedAt ? (
+          <p className={styles.humanSupportAdminNote} role="status">
+            This customer requested human support. AI replies are paused until the customer switches back.
+          </p>
+        ) : null}
+        {supportError ? <p className={styles.humanSupportError} role="alert">{supportError}</p> : null}
         {attachment.preview ? (
           <div className={styles.attachment}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
