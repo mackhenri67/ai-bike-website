@@ -9,6 +9,7 @@ import ChatIcon from "./ChatIcon";
 import AdminEventQA from "./AdminEventQA";
 import CustomerBuildReviewsManager from "@/components/admin/customers/CustomerBuildReviewsManager";
 import type { AdminBuildReview } from "@/lib/data/customer/build-reviews";
+import type { AdminProductReview } from "@/lib/data/customer/product-reviews";
 import { Trash2Icon as TrashIcon } from "@/components/admin/icons";
 import { chatFetch, useChatThread } from "./useChatThread";
 import { stripProductCardPayload } from "@/lib/chat/product-cards";
@@ -31,16 +32,18 @@ export default function AdminMessages({
   awaySettingsError,
   canDeleteConversations = true,
   initialBuildReviews = [],
+  initialProductReviews = [],
 }: {
   initialAwaySettings: ChatAwaySettings;
   awaySettingsError: string | null;
   canDeleteConversations?: boolean;
   initialBuildReviews?: AdminBuildReview[];
+  initialProductReviews?: AdminProductReview[];
 }) {
   const searchParams = useSearchParams();
   const requestedView = searchParams.get("view");
-  const [view, setView] = useState<"inbox" | "event-qa" | "build-reviews">(
-    requestedView === "event-qa" || requestedView === "build-reviews" ? requestedView : "inbox"
+  const [view, setView] = useState<"inbox" | "event-qa" | "reviews">(
+    requestedView === "event-qa" || requestedView === "reviews" ? requestedView : "inbox"
   );
   const [search, setSearch] = useState("");
   const [awayEnabled, setAwayEnabled] = useState(initialAwaySettings.enabled);
@@ -54,7 +57,7 @@ export default function AdminMessages({
     if (awayState.saved && typeof awayState.enabled === "boolean") setAwaySavedEnabled(awayState.enabled);
   }, [awayState.saved, awayState.enabled]);
   useEffect(() => {
-    if (requestedView === "event-qa" || requestedView === "build-reviews") {
+    if (requestedView === "event-qa" || requestedView === "reviews") {
       setView(requestedView);
     }
   }, [requestedView]);
@@ -134,7 +137,7 @@ export default function AdminMessages({
     <div className={styles.heading}>
       <div>
         <h1 className={styles.title}>Messages</h1>
-        <p className={styles.subtitle}>Manage private customer conversations, public event discussions, and customer build reviews.</p>
+        <p className={styles.subtitle}>Manage customer conversations, event discussions, and customer reviews.</p>
       </div>
       <button
         type="button"
@@ -150,9 +153,9 @@ export default function AdminMessages({
     <div className={styles.viewTabs} role="tablist" aria-label="Message workspace">
       <button type="button" role="tab" aria-selected={view === "inbox"} className={view === "inbox" ? styles.viewTabActive : styles.viewTab} onClick={() => setView("inbox")}>Private Messages</button>
       <button type="button" role="tab" aria-selected={view === "event-qa"} className={view === "event-qa" ? styles.viewTabActive : styles.viewTab} onClick={() => setView("event-qa")}>Event Q&amp;A</button>
-      <button type="button" role="tab" aria-selected={view === "build-reviews"} className={view === "build-reviews" ? styles.viewTabActive : styles.viewTab} onClick={() => setView("build-reviews")}>Build Reviews</button>
+      <button type="button" role="tab" aria-selected={view === "reviews"} className={view === "reviews" ? styles.viewTabActive : styles.viewTab} onClick={() => setView("reviews")}>Reviews</button>
     </div>
-    {view === "build-reviews" ? <CustomerBuildReviewsManager initialReviews={initialBuildReviews} /> : view === "inbox" ? <>
+    {view === "reviews" ? <CustomerBuildReviewsManager initialReviews={initialBuildReviews} initialProductReviews={initialProductReviews} /> : view === "inbox" ? <>
     {notice?<p role="status">{notice}</p>:null}
     {error ? <p className={styles.error} role="status">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></p> : null}
     <div className={`${styles.inbox} ${selected ? styles.selected : ""}`}>
