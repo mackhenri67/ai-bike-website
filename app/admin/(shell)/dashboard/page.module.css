@@ -643,3 +643,35 @@
 @media(max-width:620px){.priorityTasks{grid-template-columns:1fr}.overviewFootnote{font-size:10px}}
 
 
+
+
+/* Distinct, deeper color identities for the admin At a Glance metrics. */
+.signupCard{
+  border-color:#9eb5d3;
+  border-top-color:#315b8c;
+  background:#edf3fb;
+  box-shadow:0 4px 13px #315b8c12;
+}
+.signupCard .cardLabel{color:#24466e}
+.signupCard .cardIcon{
+  border-color:#b7c9e1;
+  background:#dce7f5;
+  color:#285687;
+}
+.signupCard .cardFoot{color:#526d8d}
+.card.signupCard:hover{border-color:#7898bd}
+
+.lowStockCard{
+  border-color:#d9a76e;
+  border-top-color:#a96012;
+  background:#fff3e3;
+  box-shadow:0 4px 13px #a9601212;
+}
+.lowStockCard .cardLabel{color:#78450f}
+.lowStockCard .cardIcon{
+  border-color:#e8c394;
+  background:#f6e1c3;
+  color:#96530f;
+}
+.lowStockCard .cardFoot{color:#89613a}
+.card.lowStockCard:hover{border-color:#c58948}
