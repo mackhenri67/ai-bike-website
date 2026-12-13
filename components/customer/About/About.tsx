@@ -112,7 +112,7 @@ export default function About() {
                   <circle cx="12" cy="10" r="3" />
                 </svg>
                 <span>
-                  Ziga Avenue, Barangay Basud,
+                  Karangahan Boulevard, Bonbon,
                   Tabaco City, Albay
                 </span>
               </li>
@@ -151,18 +151,8 @@ export default function About() {
                 </svg>
                 <span className={styles.hours}>
                   <span className={styles.hoursRow}>
-                    <span className={styles.hoursDay}>
-                      Monday – Friday
-                    </span>
-                    — 9:00 AM – 7:00 PM
-                  </span>
-                  <span className={styles.hoursRow}>
-                    <span className={styles.hoursDay}>Saturday</span>
-                    — 8:00 AM – 6:00 PM
-                  </span>
-                  <span className={styles.hoursRow}>
-                    <span className={styles.hoursDay}>Sunday</span>
-                    — 8:00 AM – 12:00 NN
+                    <span className={styles.hoursDay}>Store hours</span>
+                    — 10:00 AM – 5:00 PM
                   </span>
                 </span>
               </li>
