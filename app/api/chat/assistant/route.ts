@@ -366,7 +366,7 @@ export async function POST(request: Request) {
     const productContextRequested = PRODUCT_SIGNALS.test(question)
       || PRODUCT_SIGNALS.test(historyText)
       || isRecommendationRequest(historyText);
-    const eventContextRequested = EVENT_SIGNALS.test(question) || EVENT_SIGNALS.test(historyText);
+    // Reuse the event-context classification made before the human-support check.
     const [products, events] = await Promise.all([
       productContextRequested ? findProducts(admin, historyText) : Promise.resolve([]),
       eventContextRequested ? findPublishedEvents(admin, new URL(request.url).origin) : Promise.resolve([]),
