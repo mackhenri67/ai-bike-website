@@ -39,12 +39,11 @@ async function existingEmailState(email: string): Promise<SignUpState> {
 }
 
 /**
- * Server Action: creates a customer account and saves their delivery
- * location in one flow.
+ * Server Action: creates a customer account. A delivery location is saved
+ * only when the customer chooses to provide one during signup.
  *
  * When email confirmation is enabled Supabase returns a user without a
- * session; the customer row + saved location are still created so the
- * confirmation link leads straight to a ready account.
+ * session; the customer row and any supplied location are still created.
  */
 export async function customerSignUp(
   prevState: SignUpState | undefined,
@@ -64,9 +63,13 @@ export async function customerSignUp(
   const next = sanitizeNext(String(formData.get("next") ?? ""), "/profile");
 
   const label = String(formData.get("label") ?? "").trim() || null;
+  const landmark = String(formData.get("landmark") ?? "").trim() || null;
   const address = String(formData.get("address") ?? "").trim();
-  const latitude = Number(formData.get("latitude") ?? NaN);
-  const longitude = Number(formData.get("longitude") ?? NaN);
+  const rawLatitude = String(formData.get("latitude") ?? "").trim();
+  const rawLongitude = String(formData.get("longitude") ?? "").trim();
+  const latitude = rawLatitude ? Number(rawLatitude) : NaN;
+  const longitude = rawLongitude ? Number(rawLongitude) : NaN;
+  const hasLocation = Boolean(address || rawLatitude || rawLongitude || landmark);
   const rawLocationAccuracy = String(formData.get("locationAccuracy") ?? "").trim();
   const locationAccuracy = rawLocationAccuracy ? Number(rawLocationAccuracy) : null;
 
@@ -90,35 +93,29 @@ export async function customerSignUp(
       message: null,
     };
   }
-  if (!address) {
+  // Delivery details are optional at account creation. If the customer starts
+  // entering them here, require a complete, pinned address before saving it.
+  if (hasLocation && (!address || !rawLatitude || !rawLongitude ||
+      !Number.isFinite(latitude) || !Number.isFinite(longitude))) {
     return {
-      error: "Please set and confirm your delivery location.",
-      needsEmailConfirmation: false,
-      message: null,
-    };
-  }
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    return {
-      error: "Please set and confirm your delivery location.",
+      error: "Please set and confirm your delivery location, or leave it blank and add it when you check out.",
       needsEmailConfirmation: false,
       message: null,
     };
   }
 
-  // Match the saved-location update flow: a coarse browser/IP location must
-  // not be silently saved as the customer's exact delivery address. A pin
-  // placed manually on the map has an empty accuracy field and remains valid.
-  if (
-    locationAccuracy !== null &&
-    (!Number.isFinite(locationAccuracy) || locationAccuracy < 0)
-  ) {
+  // A coarse browser/IP location must not be silently saved as the customer's
+  // exact delivery address. Manually placed pins have an empty accuracy value.
+  if (hasLocation && locationAccuracy !== null &&
+      (!Number.isFinite(locationAccuracy) || locationAccuracy < 0)) {
     return {
       error: "The detected location accuracy is invalid. Please try locating again or place the pin manually.",
       needsEmailConfirmation: false,
       message: null,
     };
   }
-  if (locationAccuracy !== null && locationAccuracy > MAX_ACCEPTED_GPS_ACCURACY_METERS) {
+  if (hasLocation && locationAccuracy !== null &&
+      locationAccuracy > MAX_ACCEPTED_GPS_ACCURACY_METERS) {
     return {
       error: `Your device only found an approximate location (±${Math.round(locationAccuracy)} m). Please enable device Location Services and try again outdoors, or search for your address and place the pin on your exact delivery spot.`,
       needsEmailConfirmation: false,
@@ -219,18 +216,21 @@ export async function customerSignUp(
     };
   }
 
-  const locationResult = await upsertCustomerLocation(customer.data.id, {
-    label,
-    address,
-    latitude,
-    longitude,
-  });
-  if (locationResult.error) {
-    return {
-      error: locationResult.error,
-      needsEmailConfirmation: false,
-      message: null,
-    };
+  if (hasLocation) {
+    const locationResult = await upsertCustomerLocation(customer.data.id, {
+      label,
+      landmark,
+      address,
+      latitude,
+      longitude,
+    });
+    if (locationResult.error) {
+      return {
+        error: locationResult.error,
+        needsEmailConfirmation: false,
+        message: null,
+      };
+    }
   }
 
   if (data.session) {
@@ -240,7 +240,8 @@ export async function customerSignUp(
   return {
     error: null,
     needsEmailConfirmation: true,
-    message:
-      "Almost done! We've saved your details and delivery location. Confirm your email address, then sign in to continue to checkout.",
+    message: hasLocation
+      ? "Almost done! We've saved your account details and delivery location. Confirm your email address, then sign in to continue to checkout."
+      : "Almost done! We've saved your account details. Confirm your email address, then sign in. You can add your delivery location at checkout or from your profile.",
   };
 }
