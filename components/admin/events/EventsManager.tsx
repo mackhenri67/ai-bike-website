@@ -16,7 +16,7 @@ type EventForm = {
   title: string;
   slug: string;
   category: string;
-  customDiscipline: string;
+  customType: string;
   description: string;
   location: string;
   organizer: string;
@@ -42,14 +42,14 @@ const EVENT_SORT_OPTIONS: { value: EventSortOption; label: string }[] = [
 type EventsManagerProps = { embedded?: boolean; initialEvents: EventRow[]; error?: string | null; canManageEvents?: boolean };
 
 const EMPTY_FORM: EventForm = {
-  title: "", slug: "", category: "Fun Ride", customDiscipline: "", description: "", location: "",
+  title: "", slug: "", category: "Fun Ride", customType: "", description: "", location: "",
   organizer: "", eventDate: "", price: "0", capacity: "0", bannerImageUrl: "",
   status: "draft", earlyBirdEnabled: false, earlyBirdRegistrationLimit: "", earlyBirdDeadline: "", registrationCategories: [{ name: "General Admission", price: "0", earlyBirdPrice: "" }],
 };
 const STATUS_BADGE_CLASS: Record<EventStatus, string> = {
   draft: "badgeDraft", published: "badgePublished", cancelled: "badgeCancelled",
 };
-const CATEGORIES = ["Fun Ride", "Race", "Charity Ride", "Workshop", "Meetup"];
+const EVENT_TYPES = ["Fun Ride", "Race", "Charity Ride", "Workshop", "Meetup"];
 function slugify(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/-{2,}/g, "-");
 }
@@ -78,7 +78,7 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   const [announcementEvent, setAnnouncementEvent] = useState<EventRow | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [disciplineFilter, setDisciplineFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [sortBy, setSortBy] = useState<EventSortOption>("date-asc");
   const [announcementTitle, setAnnouncementTitle] = useState("Event update");
   const [announcementMessage, setAnnouncementMessage] = useState("");
@@ -89,16 +89,16 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   const fileRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const error = actionError ?? initialError ?? null;
-  const disciplines = useMemo(
-    () => Array.from(new Set(initialEvents.map((event) => event.category).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
-    [initialEvents],
-  );
+  const eventTypes = useMemo(() => {
+    const savedCustomTypes = initialEvents.map((event) => event.category.trim()).filter((type) => type && !EVENT_TYPES.includes(type));
+    return [...EVENT_TYPES, ...Array.from(new Set(savedCustomTypes)).sort((a, b) => a.localeCompare(b))];
+  }, [initialEvents]);
   const visibleEvents = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase();
     const filtered = initialEvents.filter((event) => {
       if (deletedEventIds.has(event.id)) return false;
       if (statusFilter !== "all" && event.status !== statusFilter) return false;
-      if (disciplineFilter !== "all" && event.category !== disciplineFilter) return false;
+      if (typeFilter !== "all" && event.category !== typeFilter) return false;
       if (!query) return true;
       return [event.title, event.location, event.category, event.slug]
         .filter(Boolean)
@@ -115,7 +115,7 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
         default: return a.event_date.localeCompare(b.event_date);
       }
     });
-  }, [initialEvents, deletedEventIds, searchQuery, statusFilter, disciplineFilter, sortBy]);
+  }, [initialEvents, deletedEventIds, searchQuery, statusFilter, typeFilter, sortBy]);
   const updateField = <K extends keyof EventForm>(key: K, value: EventForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const handleTitleChange = (value: string) => setForm((prev) => ({ ...prev, title: value, slug: slugEdited.current ? prev.slug : slugify(value) }));
 
@@ -128,10 +128,9 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   const openEdit = (event: EventRow) => {
     slugEdited.current = true;
     const categories = (event.registration_categories ?? []).map((item) => ({ name: item.name, price: String(item.price), earlyBirdPrice: item.early_bird_price == null ? "" : String(item.early_bird_price) }));
-    const isCustomDiscipline = !CATEGORIES.includes(event.category);
     setForm({
-      title: event.title, slug: event.slug, category: isCustomDiscipline ? "__custom__" : event.category,
-      customDiscipline: isCustomDiscipline ? event.category : "", description: event.description ?? "",
+      title: event.title, slug: event.slug, category: event.category,
+      customType: "", description: event.description ?? "",
       location: event.location, organizer: event.organizer ?? "", eventDate: event.event_date,
       price: String(event.price ?? 0), earlyBirdEnabled: Boolean(event.early_bird_enabled), earlyBirdRegistrationLimit: event.early_bird_registration_limit == null ? "" : String(event.early_bird_registration_limit), earlyBirdDeadline: toDateTimeLocal(event.early_bird_deadline), capacity: String(event.capacity ?? 0),
       bannerImageUrl: event.banner_image_url ?? "", status: event.status,
@@ -168,14 +167,14 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true); setFormError(null);
     const registrationCategories = form.registrationCategories.map((item) => ({ name: item.name.trim(), price: Number(item.price), early_bird_price: item.earlyBirdPrice.trim() === "" ? null : Number(item.earlyBirdPrice) }));
-    const discipline = form.category === "__custom__" ? form.customDiscipline.trim() : form.category;
-    if (!discipline) {
+    const eventType = form.category === "__custom__" ? form.customType.trim() : form.category;
+    if (!eventType) {
       setSaving(false);
-      setFormError("Enter a name for the custom discipline.");
+      setFormError("Enter a name for the custom type.");
       return;
     }
     const payload: EventInput = {
-      title: form.title.trim(), slug: form.slug.trim() || slugify(form.title), category: discipline,
+      title: form.title.trim(), slug: form.slug.trim() || slugify(form.title), category: eventType,
       description: form.description.trim() || null, location: form.location.trim(), organizer: form.organizer.trim() || null,
       event_date: form.eventDate, price: registrationCategories[0]?.price ?? (Number(form.price) || 0),
       capacity: Number(form.capacity) || 0, banner_image_url: form.bannerImageUrl || null,
@@ -253,10 +252,10 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
           </select>
         </label>
         <label className={styles.filterWrap}>
-          <span className={styles.visuallyHidden}>Filter by discipline</span>
-          <select className={styles.filterSelect} value={disciplineFilter} onChange={(event) => setDisciplineFilter(event.target.value)}>
-            <option value="all">All disciplines</option>
-            {disciplines.map((discipline) => <option key={discipline} value={discipline}>{discipline}</option>)}
+          <span className={styles.visuallyHidden}>Filter by type</span>
+          <select className={styles.filterSelect} value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+            <option value="all">All types</option>
+            {eventTypes.map((type) => <option key={type} value={type}>{type}</option>)}
           </select>
         </label>
         <label className={styles.sortWrap}>
@@ -268,7 +267,7 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
         <label className={styles.search}>
           <svg className={styles.searchIcon} viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
           <span className={styles.visuallyHidden}>Search events</span>
-          <input className={styles.searchInput} type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search events by name, location, or discipline..." />
+          <input className={styles.searchInput} type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search events by name, location, or type..." />
         </label>
       </div>
       <div className={styles.tableScroll}><table className={styles.table}>
@@ -291,11 +290,8 @@ export default function EventsManager({ initialEvents, embedded = false, error: 
       <div className={styles.modalHeader}><h2 className={styles.modalTitle}>{modal.mode === "edit" ? "Edit event" : "New event"}</h2><button type="button" className={styles.modalClose} onClick={closeModal} aria-label="Close"><CloseIcon size={20} /></button></div>
       <form className={styles.form} onSubmit={handleSave}>
         <label className={styles.label}><span>Event name</span><input className={styles.input} value={form.title} onChange={(e) => handleTitleChange(e.target.value)} placeholder="Sunday Family Fun Ride" required /></label>
-        <div className={styles.formRow}>
-          <label className={styles.label}><span>Slug</span><input className={styles.input} value={form.slug} onChange={(e) => { slugEdited.current = true; updateField("slug", e.target.value); }} placeholder="sunday-family-fun-ride" /></label>
-          <label className={styles.label}><span>Discipline</span><select className={styles.input} value={form.category} onChange={(e) => updateField("category", e.target.value)}>{CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}<option value="__custom__">+ Add custom discipline</option></select></label>
-        </div>
-        {form.category === "__custom__" ? <label className={styles.label}><span>Custom discipline name</span><input className={styles.input} value={form.customDiscipline} onChange={(e) => updateField("customDiscipline", e.target.value)} placeholder="Enter your own discipline" maxLength={80} required /></label> : null}
+        <label className={styles.label}><span>Type</span><select className={styles.input} value={form.category} onChange={(e) => updateField("category", e.target.value)}>{eventTypes.map((type) => <option key={type} value={type}>{type}</option>)}<option value="__custom__">+ Add custom type</option></select></label>
+        {form.category === "__custom__" ? <label className={styles.label}><span>Custom type name</span><input className={styles.input} value={form.customType} onChange={(e) => updateField("customType", e.target.value)} placeholder="Enter your own type" maxLength={80} required /></label> : null}
         <label className={styles.label}><span>Description</span><textarea className={styles.textarea} value={form.description} onChange={(e) => updateField("description", e.target.value)} rows={3} /></label>
         <div className={styles.formRow}>
           <label className={styles.label}><span>Date</span><input type="datetime-local" className={styles.input} value={form.eventDate} onChange={(e) => updateField("eventDate", e.target.value)} required /></label>
