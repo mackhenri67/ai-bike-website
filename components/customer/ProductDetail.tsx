@@ -56,10 +56,6 @@ export default function ProductDetail({
     : product.stock;
   const outOfStock =
     !product.available || availableStock <= 0 || quantity > availableStock || (product.hasVariants && !selectedVariant);
-  const categoryHref = product.categorySlug
-    ? `/products?category=${product.categorySlug}`
-    : "/products";
-
   const currentSelection = () => ({
     productId: product.id,
     slug: product.slug,
