@@ -446,7 +446,7 @@ export default function ProductFormModal({
                   className={styles.textarea}
                   value={form.tagline}
                   onChange={(e) => updateField("tagline", e.target.value)}
-                  placeholder={"e.g.\\nTrail-ready geometry\\nFlat pedal friendly"}
+                  placeholder={"e.g.\nTrail-ready geometry\nFlat pedal friendly"}
                   rows={3}
                 />
               </div>
@@ -458,7 +458,7 @@ export default function ProductFormModal({
                   className={styles.textarea}
                   value={form.specs}
                   onChange={(e) => updateField("specs", e.target.value)}
-                  placeholder={'e.g.\\nFrame: MET BLUEGRASS\\nWheel size: 29"\\nSeatpost diameter: 30.9mm\\nSteerer tube diameter: 1-1/8"\\nMax tire clearance: 2.4 in'}
+                  placeholder={'e.g.\nFrame: MET BLUEGRASS\nWheel size: 29"\nSeatpost diameter: 30.9mm\nSteerer tube diameter: 1-1/8"\nMax tire clearance: 2.4 in'}
                   rows={5}
                 />
                 <p className={styles.formHint}>
