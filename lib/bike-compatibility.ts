@@ -164,6 +164,8 @@ function makeCandidates(
   pricePriority: "cheapest" | "most_expensive" | null,
   intent: BikeBuildIntent,
   fit: BikeRiderFit,
+  preservePreferred = false,
+  favorPreferred = false,
 ): Candidate[] {
   const terms = promptTerms(prompt);
   const intentTerms = bikeIntentSearchTerms(intent);
@@ -174,13 +176,15 @@ function makeCandidates(
   const scoreProduct = (product: BuilderProduct) =>
     textMatchScore(productText(product), terms) * 4 +
     textMatchScore(productText(product), intentTerms) * 8 +
-    (product.id === preferred?.productId ? 3 : 0) +
+    (product.id === preferred?.productId ? (favorPreferred ? 1_000 : 3) : 0) +
     selectionTierScore(product, products, intent);
   const rankedProducts = [...products].sort((a, b) =>
     scoreProduct(b) - scoreProduct(a) || a.id.localeCompare(b.id),
   );
-  const selectedProducts = rankedProducts.slice(0, 18);
   const preferredProduct = products.find((product) => product.id === preferred?.productId);
+  const selectedProducts = preservePreferred
+    ? (preferredProduct ? [preferredProduct] : [])
+    : rankedProducts.slice(0, 18);
   const priceExtremeProduct = pricePriority
     ? [...products].sort((a, b) => pricePriority === "most_expensive"
         ? b.price - a.price || a.id.localeCompare(b.id)
@@ -217,9 +221,9 @@ function makeCandidates(
         const aPreferred = optionKey(aOptions) === optionKey(preferredOptions) && isPreferredProduct ? 1 : 0;
         const bPreferred = optionKey(bOptions) === optionKey(preferredOptions) && isPreferredProduct ? 1 : 0;
         let aFit = textMatchScore(Object.values(aOptions).join(" "), terms) * 3 +
-          textMatchScore(Object.values(aOptions).join(" "), intentTerms) * 6 + aPreferred * 3;
+          textMatchScore(Object.values(aOptions).join(" "), intentTerms) * 6 + aPreferred * (favorPreferred ? 1_000 : 3);
         let bFit = textMatchScore(Object.values(bOptions).join(" "), terms) * 3 +
-          textMatchScore(Object.values(bOptions).join(" "), intentTerms) * 6 + bPreferred * 3;
+          textMatchScore(Object.values(bOptions).join(" "), intentTerms) * 6 + bPreferred * (favorPreferred ? 1_000 : 3);
         if (step.stepNumber === 1 && height !== null) {
           const sizeKey = Object.keys(aOptions).find((key) => /size|frame/i.test(key));
           if (sizeKey) {
@@ -251,7 +255,9 @@ function makeCandidates(
         pickedVariants.push(variant);
         if (pickedVariants.length >= 8) break;
       }
-      const variants = pickedVariants.slice(0, 8);
+      let variants = preservePreferred
+        ? (preferredVariant ? [preferredVariant] : [])
+        : pickedVariants.slice(0, 8);
       // In ordinary recommendation mode, preserve the AI-selected variant.
       // Only add the price extreme when the customer explicitly requested price optimization.
       const priceExtremeVariant = pricePriority
@@ -259,13 +265,15 @@ function makeCandidates(
             ? b.price - a.price || a.id.localeCompare(b.id)
             : a.price - b.price || a.id.localeCompare(b.id))[0]
         : undefined;
-      const requiredVariants = pricePriority
-        ? [priceExtremeVariant, preferredVariant]
-        : [preferredVariant];
-      for (const requiredVariant of requiredVariants) {
-        if (requiredVariant && !variants.some((variant) => variant.id === requiredVariant.id)) {
-          if (variants.length < 8) variants.push(requiredVariant);
-          else variants[variants.length - 1] = requiredVariant;
+      if (!preservePreferred) {
+        const requiredVariants = pricePriority
+          ? [priceExtremeVariant, preferredVariant]
+          : [preferredVariant];
+        for (const requiredVariant of requiredVariants) {
+          if (requiredVariant && !variants.some((variant) => variant.id === requiredVariant.id)) {
+            if (variants.length < 8) variants.push(requiredVariant);
+            else variants[variants.length - 1] = requiredVariant;
+          }
         }
       }
       for (const variant of variants) {
@@ -282,7 +290,7 @@ function makeCandidates(
           stepNumber: step.stepNumber,
           product: selectedProduct,
           axisValues,
-          preference: basePreference + (isPreferredVariant ? 3 : 0),
+          preference: basePreference + (isPreferredVariant ? (favorPreferred ? 1_000 : 3) : 0),
           preferredProduct: isPreferredProduct,
           preferredVariant: isPreferredVariant,
           reason: isPreferredProduct
@@ -291,7 +299,9 @@ function makeCandidates(
         });
       }
     } else {
-      const axisValues = chooseAxisValues(step, product, prompt, terms, fit);
+      const axisValues = (preservePreferred || (favorPreferred && isPreferredProduct))
+        ? (preferred?.variantOptions ?? chooseAxisValues(step, product, prompt, terms, fit))
+        : chooseAxisValues(step, product, prompt, terms, fit);
       candidates.push({
         stepNumber: step.stepNumber,
         product,
@@ -690,6 +700,30 @@ function reportCompatibility(checks: BikeCompatibilityCheck[]): BikeBuildCompati
   return { status, matches: matches.length, conflicts: conflicts.length, unknowns: unknowns.length, checks, notice };
 }
 
+const BIKE_COMPATIBILITY_PEERS: Record<number, number[]> = {
+  1: [4, 5, 7, 8, 9],
+  2: [3, 4],
+  3: [2],
+  4: [1, 2],
+  5: [1, 6],
+  6: [5],
+  7: [1, 8, 9],
+  8: [1, 7],
+  9: [1, 7, 10],
+  10: [9],
+};
+
+/** Return changed categories and directly connected categories that may need
+ * adjustment so the rest of the customer's build can remain exactly as chosen. */
+export function bikeCompatibilityRelatedSteps(stepNumbers: Iterable<number>): Set<number> {
+  const related = new Set<number>();
+  for (const stepNumber of stepNumbers) {
+    related.add(stepNumber);
+    for (const peer of BIKE_COMPATIBILITY_PEERS[stepNumber] ?? []) related.add(peer);
+  }
+  return related;
+}
+
 export function resolveCompatibleBikeBuild(
   steps: BuilderStep[],
   preferred: Map<number, PreferredBikeSelection>,
@@ -698,6 +732,8 @@ export function resolveCompatibleBikeBuild(
   pricePriority: "cheapest" | "most_expensive" | null = null,
   intent: BikeBuildIntent = inferBikeIntent(prompt),
   suppliedFit?: Partial<BikeRiderFit> | null,
+  preserveStepNumbers: ReadonlySet<number> = new Set<number>(),
+  favorPreferred = false,
 ): {
   selections: ResolvedBikeSelection[];
   totalCents: number;
@@ -712,7 +748,16 @@ export function resolveCompatibleBikeBuild(
   }];
 
   for (const step of orderedSteps) {
-    const candidates = makeCandidates(step, preferred.get(step.stepNumber), prompt, effectivePricePriority, intent, fit);
+    const candidates = makeCandidates(
+      step,
+      preferred.get(step.stepNumber),
+      prompt,
+      effectivePricePriority,
+      intent,
+      fit,
+      preserveStepNumbers.has(step.stepNumber),
+      favorPreferred,
+    );
     if (!candidates.length) return null;
     const expanded: PartialBuild[] = [];
     for (const partial of beam) {

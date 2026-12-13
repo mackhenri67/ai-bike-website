@@ -137,6 +137,10 @@ export default function CustomBikeBuilder({
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiCompatibility, setAiCompatibility] = useState<AiCompatibilityReview | null>(null);
   const [aiFitReview, setAiFitReview] = useState<AiFitReview | null>(null);
+  const [aiOriginalPrompt, setAiOriginalPrompt] = useState("");
+  const [refinePrompt, setRefinePrompt] = useState("");
+  const [refineLoading, setRefineLoading] = useState(false);
+  const [refineError, setRefineError] = useState<string | null>(null);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -182,6 +186,9 @@ export default function CustomBikeBuilder({
     setAiCompatibility(null);
     setAiFitReview(null);
     setAiExplanation("");
+    setAiOriginalPrompt("");
+    setRefinePrompt("");
+    setRefineError(null);
     setAiError(null);
     setLoginRequired(false);
     setSelections(initial);
@@ -397,6 +404,9 @@ export default function CustomBikeBuilder({
           ? data.budget
           : null,
       );
+      setAiOriginalPrompt(riderPrompt);
+      setRefinePrompt("");
+      setRefineError(null);
       setAiGenerated(true);
 
       setCurrentStep(0);
@@ -411,6 +421,179 @@ export default function CustomBikeBuilder({
       );
     } finally {
       setAiLoading(false);
+    }
+  };
+
+  const refineAiBuild = async () => {
+    if (refineLoading || aiLoading) return;
+    const modification = refinePrompt.trim();
+    if (modification.length < 3 || modification.length > 2_000) {
+      setRefineError("Describe the change you want using 3 to 2,000 characters.");
+      return;
+    }
+    if (!aiOriginalPrompt || !orderedSteps.every((step) =>
+      hasChosenOptions(step, selections[step.stepNumber]),
+    )) {
+      setRefineError("Complete every part of your current build before asking AI to refine it.");
+      return;
+    }
+
+    const currentSelections = orderedSteps.map((step) => {
+      const selection = selections[step.stepNumber]!;
+      return {
+        stepNumber: step.stepNumber,
+        productId: selection.product.id,
+        axisValues: selection.axisValues,
+      };
+    });
+
+    setRefineError(null);
+    setLoginRequired(false);
+    setRefineLoading(true);
+    try {
+      const response = await fetch("/api/bike-recommendation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          mode: "refine",
+          prompt: modification,
+          originalPrompt: aiOriginalPrompt,
+          budget: aiBudget,
+          currentSelections,
+          riderFit: aiFitReview
+            ? { heightCm: aiFitReview.heightCm, inseamCm: aiFitReview.inseamCm }
+            : { heightCm: null, inseamCm: null },
+        }),
+      });
+      let data: unknown;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The AI refinement service is unavailable. Your current build has not been changed.");
+      }
+      if (!response.ok) {
+        setLoginRequired(response.status === 401);
+        let message = isRecord(data) && typeof data.error === "string"
+          ? data.error
+          : "The AI could not refine your current build.";
+        if (
+          response.status === 429 &&
+          isRecord(data) &&
+          typeof data.retryAfter === "number" &&
+          Number.isFinite(data.retryAfter) &&
+          data.retryAfter > 0
+        ) {
+          message += " Try again in " + Math.ceil(data.retryAfter) + " seconds.";
+        }
+        throw new Error(message);
+      }
+      if (
+        !isRecord(data) ||
+        !Array.isArray(data.selections) ||
+        data.selections.length !== orderedSteps.length
+      ) {
+        throw new Error("The AI did not return a complete refined build. Your current build has not been changed.");
+      }
+
+      const refined: Record<number, Selection> = {};
+      for (const choice of data.selections) {
+        if (
+          !isRecord(choice) ||
+          typeof choice.stepNumber !== "number" ||
+          !Number.isInteger(choice.stepNumber) ||
+          typeof choice.productId !== "string" ||
+          typeof choice.reason !== "string" ||
+          !isRecord(choice.axisValues) ||
+          Object.values(choice.axisValues).some((value) => typeof value !== "string") ||
+          !isAvailableProduct(choice.product) ||
+          choice.product.id !== choice.productId ||
+          refined[choice.stepNumber]
+        ) {
+          throw new Error("The AI returned an invalid part selection. Your current build has not been changed.");
+        }
+        const step = orderedSteps.find((item) => item.stepNumber === choice.stepNumber);
+        if (!step) {
+          throw new Error("The builder categories changed. Refresh the page before refining your build.");
+        }
+        refined[choice.stepNumber] = {
+          product: choice.product,
+          axisValues: choice.axisValues as Record<string, string>,
+          reason: choice.reason.trim().slice(0, 500),
+        };
+      }
+
+      const selectedTotalCents = Object.values(refined).reduce(
+        (sum, selection) => sum + Math.round(selection.product.price * 100),
+        0,
+      );
+      if (
+        typeof data.totalCents !== "number" ||
+        !Number.isSafeInteger(data.totalCents) ||
+        data.totalCents !== selectedTotalCents
+      ) {
+        throw new Error("The refined prices did not match the server total. Your current build has not been changed.");
+      }
+
+      if (Object.keys(refined).length !== orderedSteps.length ||
+        !orderedSteps.every((step) => Boolean(refined[step.stepNumber]))) {
+        throw new Error("The AI did not preserve a complete build. Your current selections have not been changed.");
+      }
+
+      const allowedCompatibilityStatuses = ["compatible", "best_match", "unverified"];
+      if (
+        !allowedCompatibilityStatuses.includes(String(data.compatibilityStatus)) ||
+        typeof data.compatibilityNotice !== "string" ||
+        !Array.isArray(data.compatibilityChecks)
+      ) {
+        throw new Error("The updated compatibility review could not be verified. Your current build has not been changed.");
+      }
+      const compatibilityChecks = data.compatibilityChecks.filter(
+        (check: unknown): check is AiCompatibilityReview["checks"][number] =>
+          isRecord(check) &&
+          typeof check.area === "string" &&
+          ["match", "mismatch", "unknown"].includes(String(check.status)) &&
+          typeof check.detail === "string",
+      );
+
+      setSelections(refined);
+      setAiExplanation(typeof data.explanation === "string" ? data.explanation.slice(0, 1_000) : "");
+      setAiCompatibility({
+        status: data.compatibilityStatus as AiCompatibilityReview["status"],
+        notice: data.compatibilityNotice,
+        checks: compatibilityChecks,
+      });
+      setAiBudget(
+        typeof data.budget === "number" && Number.isFinite(data.budget) && data.budget > 0
+          ? data.budget
+          : null,
+      );
+      const fitValue = isRecord(data.fitReview) ? data.fitReview : null;
+      const nextFitReview: AiFitReview | null =
+        fitValue &&
+        (fitValue.heightCm === null || (typeof fitValue.heightCm === "number" && Number.isFinite(fitValue.heightCm))) &&
+        (fitValue.inseamCm === null || (typeof fitValue.inseamCm === "number" && Number.isFinite(fitValue.inseamCm))) &&
+        (fitValue.frameSize === null || typeof fitValue.frameSize === "string") &&
+        typeof fitValue.notice === "string"
+          ? {
+              heightCm: fitValue.heightCm as number | null,
+              inseamCm: fitValue.inseamCm as number | null,
+              frameSize: fitValue.frameSize as string | null,
+              notice: fitValue.notice.slice(0, 500),
+            }
+          : null;
+      setAiFitReview(nextFitReview);
+      setAdded(false);
+      setRefinePrompt("");
+      setRefineError(null);
+    } catch (error) {
+      setRefineError(
+        error instanceof Error && !(error instanceof TypeError)
+          ? error.message
+          : "The AI could not be reached. Your current build has not been changed.",
+      );
+    } finally {
+      setRefineLoading(false);
     }
   };
 
@@ -994,15 +1177,49 @@ export default function CustomBikeBuilder({
           </section>
         ) : null}
 
-        {aiGenerated && aiFitReview ? (
-          <section className={styles.optionsCard} aria-label="Rider fit starting point">
-            <h2 className={styles.optionsTitle}>Rider fit starting point</h2>
-            <div className={styles.fitSummary}>
-              {aiFitReview.heightCm !== null ? <span>Height: <strong>{aiFitReview.heightCm} cm</strong></span> : null}
-              {aiFitReview.inseamCm !== null ? <span>Inseam: <strong>{aiFitReview.inseamCm} cm</strong></span> : null}
-              {aiFitReview.frameSize ? <span>Suggested frame size: <strong>{aiFitReview.frameSize}</strong></span> : null}
+        {aiGenerated ? (
+          <section className={`${styles.optionsCard} ${styles.refineCard}`} aria-label="Refine your AI-generated build" aria-busy={refineLoading}>
+            <h2 className={styles.optionsTitle}>Refine your build with AI</h2>
+            <p className={styles.aiDesc}>
+              Like most of your current build? Describe what you want to change. AI will keep the other selected parts unless a connected component needs an adjustment for compatibility.
+            </p>
+            <div className={styles.textarea}>
+              <textarea
+                className={styles.textareaInput}
+                placeholder="e.g. Replace the handlebar with a wider riser bar, but keep the rest of the build."
+                value={refinePrompt}
+                onChange={(event) => setRefinePrompt(event.target.value)}
+                aria-label="Describe how to refine your current bike build"
+                maxLength={2_000}
+                disabled={refineLoading}
+              />
             </div>
-            <p className={styles.aiDesc}>{aiFitReview.notice}</p>
+            <div className={styles.refineActions}>
+              <button
+                type="button"
+                className={styles.refineBtn}
+                onClick={refineAiBuild}
+                disabled={refineLoading || !buildComplete || refinePrompt.trim().length < 3}
+              >
+                {refineLoading ? "Updating your build…" : "Update my build"}
+              </button>
+            </div>
+            {refineLoading ? (
+              <p className={styles.aiDesc} role="status">
+                Checking replacement parts, current stock, rider fit, and compatibility. Your existing build remains unchanged until the updated build is verified.
+              </p>
+            ) : null}
+            {refineError ? (
+              <p className={styles.errorText} role="alert">
+                {refineError}
+                {loginRequired ? (
+                  <>
+                    {" "}
+                    <Link href="/login?next=%2Fcustom-bike-builder">Sign in to refine your build</Link>.
+                  </>
+                ) : null}
+              </p>
+            ) : null}
           </section>
         ) : null}
 
