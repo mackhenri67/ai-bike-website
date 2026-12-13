@@ -78,7 +78,7 @@ test('Groq request uses strict schema and database prices', async () => {
     assert.ok(strictSchema.includes('"additionalProperties":false'));
     assert.equal(params.reasoning_effort, 'low');
     assert.ok(params.max_completion_tokens >= 1_600, 'Leave enough room for all category selections');
-    assert.ok(!strictSchema.includes('variantOptions'), 'The model should choose products; live variations are resolved server-side');
+    assert.ok(strictSchema.includes('variantId'), 'The model should choose a listed variation ID when available');
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(JSON.parse(params.messages[1].content).catalogue[0].products[0].id, 'frame');
     return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections: [{ stepNumber: 1, productId: 'frame', variantId: '' }] }) } }] }) };
@@ -125,7 +125,7 @@ test('partial AI product selections are retained and missing categories are comp
       const offered = JSON.parse(params.messages[1].content).catalogue;
       assert.ok(offered.every(step => step.products.every(product => !Object.hasOwn(product, 'variants'))));
       return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({
-        selections: [{ stepNumber: 1, productId: 'frame' }]
+        selections: [{ stepNumber: 1, productId: 'frame', variantId: '' }]
       }) } }] }) };
     },
   }).POST(request('Road bike build', null));
@@ -144,7 +144,7 @@ test('AI-selected products are preserved when compatible instead of being replac
   const result = await route({
     catalogue: () => catalogue,
     generate: async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({
-      selections: [{ stepNumber: 1, productId: 'frame-ai' }]
+      selections: [{ stepNumber: 1, productId: 'frame-ai', variantId: '' }]
     }) } }] }) }),
   }).POST(request('Road bike, lightweight and fast', null));
   assert.equal(result.status, 200);
