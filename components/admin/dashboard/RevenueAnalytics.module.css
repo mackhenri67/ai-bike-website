@@ -554,13 +554,18 @@
 }
 
 
-/* Green is reserved for sales and revenue figures. */
-.analytics{border-top:3px solid #368553}
-.chartSummary{border-color:#d7e9dc;background:linear-gradient(110deg,#f5faf6 0%,#edf7f0 100%)}
-.summarySecondary{border-left-color:#d7e9dc}
-.summarySecondary strong{color:#28764d}
-.legendDot{background:#368553}
-.bar{background:linear-gradient(180deg,#69ad7c 0%,#28764d 100%);box-shadow:0 2px 5px #28764d20}
-.barPeak{background:linear-gradient(180deg,#8bc49a 0%,#236a43 100%);box-shadow:0 3px 8px #28764d26}
-.emptyChart{border-color:#d7e9dc;background:#f5faf6}
-.emptyChartMark{background:#e6f4ea;color:#27834d}
+/* Keep revenue analytics aligned with the LNR yellow store theme. */
+.analytics{border-top:3px solid #e5c034}
+.chartSummary{border-color:#f0e2ac;background:linear-gradient(110deg,#fffaf0 0%,#fff4cc 100%)}
+.summarySecondary{border-left-color:#eadca6}
+.summarySecondary strong{color:#805f00}
+.legendDot{background:#e5c034}
+.bar{background:linear-gradient(180deg,#f0d15c 0%,#b98d13 100%);box-shadow:0 2px 5px #c49d1620}
+.barPeak{background:linear-gradient(180deg,#f5df88 0%,#a9810d 100%);box-shadow:0 3px 8px #c49d1626}
+.emptyChart{border-color:#eadca6;background:#fffaf0}
+.emptyChartMark{background:#fff4cc;color:#805f00}
+.summaryPrimary small,.summarySecondary small{font-size:10px}
+.summaryPrimary>span,.summarySecondary>span{font-size:11px}
+.dropdownTrigger,.option{font-size:12px}
+.yLabel,.xLabel{font-size:10px}
+.footerText{font-size:11px}
