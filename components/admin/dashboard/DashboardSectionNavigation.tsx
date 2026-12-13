@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import styles from "./DashboardSectionNavigation.module.css";
 
-const DASHBOARD_SECTIONS = [
-  { id: "dashboard-priority-actions", label: "Priority Actions" },
-  { id: "dashboard-insights-performance", label: "Insights & Performance" },
-  { id: "dashboard-revenue-analytics", label: "Revenue Analytics" },
-  { id: "dashboard-recommended-decisions", label: "Recommended Actions for Management" },
-] as const;
+type DashboardSection = {
+  id: string;
+  label: string;
+  content: ReactNode;
+};
 
-export default function DashboardSectionNavigation() {
+export default function DashboardSectionNavigation({
+  sections,
+}: {
+  sections: DashboardSection[];
+}) {
+  const [activeSectionId, setActiveSectionId] = useState(
+    sections[0]?.id ?? "",
+  );
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const activeSection = sections.find((section) => section.id === activeSectionId) ?? sections[0];
 
   useEffect(() => {
     const updateVisibility = () => setShowBackToTop(window.scrollY > 360);
@@ -20,39 +27,54 @@ export default function DashboardSectionNavigation() {
     return () => window.removeEventListener("scroll", updateVisibility);
   }, []);
 
-  const jumpToSection = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    event.preventDefault();
-    const target = document.getElementById(id);
-    if (!target) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-    window.history.replaceState(null, "", "#" + id);
-  };
-
   const backToTop = () => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   };
 
+  const selectSection = (id: string) => {
+    setActiveSectionId(id);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + id);
+  };
+
+  if (!activeSection) return null;
+
   return (
     <>
-      <nav className={styles.navigation} aria-label="Dashboard section navigation">
-        <span className={styles.navigationLabel}>Jump to section</span>
-        <div className={styles.navigationItems}>
-          {DASHBOARD_SECTIONS.map((section) => (
-            <a
+      <div className={styles.navigation}>
+        <div className={styles.navigationHeader}>
+          <span className={styles.navigationLabel}>Dashboard sections</span>
+          <span className={styles.navigationHint}>Choose a section to view</span>
+        </div>
+        <div className={styles.navigationItems} role="tablist" aria-label="Dashboard sections">
+          {sections.map((section) => (
+            <button
               key={section.id}
-              className={styles.navigationLink}
-              href={"#" + section.id}
-              onClick={(event) => jumpToSection(event, section.id)}
+              type="button"
+              role="tab"
+              id={section.id + "-tab"}
+              aria-selected={activeSection.id === section.id}
+              aria-controls="dashboard-active-panel"
+              className={activeSection.id === section.id
+                ? `${styles.navigationLink} ${styles.navigationLinkActive}`
+                : styles.navigationLink}
+              onClick={() => selectSection(section.id)}
             >
               {section.label}
-              <span className={styles.navigationArrow} aria-hidden="true">↓</span>
-            </a>
+            </button>
           ))}
         </div>
-      </nav>
+      </div>
+
+      <section
+        id={activeSection.id}
+        className={styles.activePanel}
+        role="tabpanel"
+        aria-labelledby={activeSection.id + "-tab"}
+      >
+        {activeSection.content}
+      </section>
 
       {showBackToTop ? (
         <button

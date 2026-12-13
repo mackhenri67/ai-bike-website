@@ -97,3 +97,53 @@
 @media(max-width:620px){
   .navigationItems{width:100%;flex:0 0 100%}
 }
+
+
+/* Switchable admin dashboard sections. */
+.navigation{
+  display:block;
+  margin:16px 0 0;
+}
+.navigationHeader{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:10px;
+}
+.navigationHint{
+  color:#7b8490;
+  font-size:11px;
+  font-weight:500;
+}
+.navigationLink{
+  cursor:pointer;
+  font:inherit;
+}
+.navigationLinkActive{
+  border-color:#263b2b;
+  background:#24392a;
+  color:#fff;
+  box-shadow:0 3px 9px #24392a20;
+}
+.navigationLinkActive:hover{
+  border-color:#263b2b;
+  background:#2d4934;
+  color:#fff;
+}
+.activePanel{
+  min-width:0;
+  animation:dashboardPanelEnter .18s ease-out;
+}
+@keyframes dashboardPanelEnter{
+  from{opacity:.72;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:620px){
+  .navigationHeader{align-items:flex-start;flex-direction:column;gap:3px}
+  .navigationItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .navigationLink{min-width:0;min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+  .activePanel{animation:none}
+}

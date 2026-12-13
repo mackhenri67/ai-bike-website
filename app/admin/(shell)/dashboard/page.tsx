@@ -519,90 +519,102 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
-      <DashboardSectionNavigation />
-
-      <section className={styles.operationsSection} aria-label="Priority actions" id="dashboard-priority-actions">
-        <div className={styles.sectionHeadingRow}>
-          <div>
-            <p className={styles.eyebrow}>ADMIN PRIORITIES</p>
-            <h2 className={styles.sectionHeading}>Priority actions</h2>
-            <p className={styles.sectionDescription}>
-              Review orders, payment checks, refunds, customer questions, inventory alerts, and unpublished events.
-            </p>
-          </div>
-        </div>
-
-        <div className={styles.operationsGrid}>
-          <article className={`${styles.operationCard} ${styles.priorityCard}`}>
-            <div className={styles.operationHeader}>
-              <div>
-                <span className={styles.panelEyebrow}>PRIORITY CHECK</span>
-                <h3 className={styles.panelTitle}>Needs attention</h3>
-                <p className={styles.panelMeta}>
-                  Open items are highlighted; cleared items remain visible for a quick status check.
-                </p>
-              </div>
-              <span className={styles.headerIcon} aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3 2.8 19h18.4L12 3Z" />
-                  <path d="M12 9v4m0 3h.01" />
-                </svg>
-              </span>
-            </div>
-
-            <div className={styles.priorityTasks}>
-              {priorityTasks.map((task) => {
-                const stateClass = task.count === null
-                  ? styles.attentionNeutral
-                  : task.count > 0
-                    ? styles.attentionWarning
-                    : styles.attentionClear;
-                const stateLabel = task.count === null
-                  ? "unavailable"
-                  : task.count === 0
-                    ? "clear"
-                    : task.unit;
-                return (
-                  <Link href={task.href} key={task.label} className={styles.priorityTask}>
-                    <span className={styles.priorityTaskCopy}>
-                      <strong>{task.label}</strong>
-                      <small>{task.detail}</small>
-                    </span>
-                    <span className={`${styles.attentionCount} ${stateClass}`}>
-                      {task.count === null ? "—" : task.count}
-                      <span>{stateLabel}</span>
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </article>
-
-          <UpcomingEventCapacity data={businessInsights} />
-        </div>
-      </section>
-
-      <BusinessInsights data={businessInsights} />
-
-      <div id="dashboard-revenue-analytics" className={styles.anchorTarget}>
-      <RevenueAnalytics
-        dailyData={dailyRevenue.data ?? []}
-        weeklyData={weeklyRevenue.data ?? []}
-        monthlyData={monthlyRevenue.data ?? []}
-        error={
-          dailyRevenue.error ??
-          weeklyRevenue.error ??
-          monthlyRevenue.error ??
-          undefined
-        }
-        comparison={revenueComparisons.data}
-        comparisonError={revenueComparisons.error}
+      <DashboardSectionNavigation
+        sections={[
+          {
+            id: "dashboard-priority-actions",
+            label: "Priority Actions",
+            content: (
+              <section className={styles.operationsSection} aria-label="Priority actions">
+                <div className={styles.sectionHeadingRow}>
+                  <div>
+                    <p className={styles.eyebrow}>ADMIN PRIORITIES</p>
+                    <h2 className={styles.sectionHeading}>Priority actions</h2>
+                    <p className={styles.sectionDescription}>
+                      Review orders, payment checks, refunds, customer questions, inventory alerts, and unpublished events.
+                    </p>
+                  </div>
+                </div>
+                <div className={styles.operationsGrid}>
+                  <article className={`${styles.operationCard} ${styles.priorityCard}`}>
+                    <div className={styles.operationHeader}>
+                      <div>
+                        <span className={styles.panelEyebrow}>PRIORITY CHECK</span>
+                        <h3 className={styles.panelTitle}>Needs attention</h3>
+                        <p className={styles.panelMeta}>
+                          Open items are highlighted; cleared items remain visible for a quick status check.
+                        </p>
+                      </div>
+                      <span className={styles.headerIcon} aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M12 3 2.8 19h18.4L12 3Z" />
+                          <path d="M12 9v4m0 3h.01" />
+                        </svg>
+                      </span>
+                    </div>
+                    <div className={styles.priorityTasks}>
+                      {priorityTasks.map((task) => {
+                        const stateClass = task.count === null
+                          ? styles.attentionNeutral
+                          : task.count > 0
+                            ? styles.attentionWarning
+                            : styles.attentionClear;
+                        const stateLabel = task.count === null
+                          ? "unavailable"
+                          : task.count === 0
+                            ? "clear"
+                            : task.unit;
+                        return (
+                          <Link href={task.href} key={task.label} className={styles.priorityTask}>
+                            <span className={styles.priorityTaskCopy}>
+                              <strong>{task.label}</strong>
+                              <small>{task.detail}</small>
+                            </span>
+                            <span className={`${styles.attentionCount} ${stateClass}`}>
+                              {task.count === null ? "—" : task.count}
+                              <span>{stateLabel}</span>
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </article>
+                  <UpcomingEventCapacity data={businessInsights} />
+                </div>
+              </section>
+            ),
+          },
+          {
+            id: "dashboard-insights-performance",
+            label: "Insights & Performance",
+            content: <BusinessInsights data={businessInsights} />,
+          },
+          {
+            id: "dashboard-revenue-analytics",
+            label: "Revenue Analytics",
+            content: (
+              <RevenueAnalytics
+                dailyData={dailyRevenue.data ?? []}
+                weeklyData={weeklyRevenue.data ?? []}
+                monthlyData={monthlyRevenue.data ?? []}
+                error={
+                  dailyRevenue.error ??
+                  weeklyRevenue.error ??
+                  monthlyRevenue.error ??
+                  undefined
+                }
+                comparison={revenueComparisons.data}
+                comparisonError={revenueComparisons.error}
+              />
+            ),
+          },
+          {
+            id: "dashboard-recommended-decisions",
+            label: "Recommended Actions",
+            content: <BusinessRecommendations data={businessInsights} />,
+          },
+        ]}
       />
-      </div>
-
-      <div id="dashboard-recommended-decisions" className={styles.anchorTarget}>
-        <BusinessRecommendations data={businessInsights} />
-      </div>
     </section>
   );
 }
