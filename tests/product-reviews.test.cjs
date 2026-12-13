@@ -180,3 +180,18 @@ test('My Orders preserves product review drafts and defers automatic refresh whi
   assert.match(ui, /data\.set\("photo", photoFile\)/);
   assert.match(ui, /onDraftStateChange\?\.\(true\)/);
 });
+
+test('public product review cards display customer photos and LNR admin replies when present', () => {
+  const ui = fs.readFileSync('components/customer/ProductReviews.tsx', 'utf8');
+  const data = fs.readFileSync('lib/data/customer/product-reviews.ts', 'utf8');
+  const publicList = ui.slice(
+    ui.indexOf('className={styles.reviewList}'),
+    ui.indexOf('className={styles.reviewFormSide}')
+  );
+  assert.match(data, /image_url: await productReviewImageUrl\(row\.image_path\)/);
+  assert.match(data, /admin_reply: row\.admin_reply/);
+  assert.match(publicList, /review\.image_url \?/);
+  assert.match(publicList, /className=\{styles\.reviewPhoto\}/);
+  assert.match(publicList, /review\.admin_reply \?/);
+  assert.match(publicList, /Reply from LNR Cycle Center/);
+});
