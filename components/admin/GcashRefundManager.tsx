@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { reviewGcashPaymentAction } from "@/app/admin/(shell)/orders/actions";
 import { reviewRegistrationAction } from "@/app/admin/(shell)/registrations/actions";
@@ -36,6 +36,7 @@ export default function GcashRefundManager({ type, resourceId, reference }: {
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [qrExpanded, setQrExpanded] = useState(false);
   const [data, setData] = useState<RefundResponse | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -115,6 +116,15 @@ export default function GcashRefundManager({ type, resourceId, reference }: {
 
   const paymentPending = data?.paymentStatus === "pending";
 
+  useEffect(() => {
+    if (!qrExpanded) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setQrExpanded(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [qrExpanded]);
+
   return (
     <>
       <button type="button" className={styles.openButton} onClick={show}>GCash Refund</button>
@@ -185,7 +195,18 @@ export default function GcashRefundManager({ type, resourceId, reference }: {
                       <div><span>GCash mobile number</span><strong>{data.details.gcashNumber}</strong></div>
                     </div>
                     {data.details.qrUrl ? (
-                      <div className={styles.imageBlock}><span>Customer GCash QR code</span><img src={data.details.qrUrl} alt="Customer GCash QR code" /></div>
+                      <div className={styles.imageBlock}>
+                        <span>Customer GCash QR code</span>
+                        <button
+                          type="button"
+                          className={styles.qrImageButton}
+                          onClick={() => setQrExpanded(true)}
+                          aria-label="Enlarge customer GCash QR code"
+                        >
+                          <img src={data.details.qrUrl} alt="Customer GCash QR code" />
+                          <small>Click to enlarge QR code</small>
+                        </button>
+                      </div>
                     ) : <p className={styles.noQr}>No QR code supplied. Use the GCash number above.</p>}
 
                     {data.details.receiptUrl ? (
@@ -211,6 +232,28 @@ export default function GcashRefundManager({ type, resourceId, reference }: {
             ) : null}
 
             <div className={styles.footer}><button type="button" className={styles.closeButton} onClick={() => setOpen(false)} disabled={saving || reviewingPayment}>Close</button></div>
+          </section>
+        </div>
+      ) : null}
+      {open && qrExpanded && data?.details?.qrUrl ? (
+        <div
+          className={styles.qrLightbox}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setQrExpanded(false);
+          }}
+        >
+          <section className={styles.qrLightboxDialog} role="dialog" aria-modal="true" aria-label="Enlarged customer GCash QR code">
+            <button
+              type="button"
+              className={styles.qrLightboxClose}
+              onClick={() => setQrExpanded(false)}
+              aria-label="Close enlarged QR code"
+            >
+              ×
+            </button>
+            <img src={data.details.qrUrl} alt="Enlarged customer GCash QR code" />
+            <p>Customer GCash QR code · Scan to verify the refund destination</p>
           </section>
         </div>
       ) : null}
