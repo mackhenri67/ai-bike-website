@@ -249,7 +249,8 @@ export default function BusinessInsights({
               <div className={styles.subsectionHeading}><h4>Inventory alerts &amp; replenishment</h4><span>{data.inventory.replenishment.length} to review</span></div>
               <p>Priority is based on available stock and units sold during the last 30 days.</p>
               {data.inventory.replenishment.length ? (
-                <div className={styles.restockList}>
+                <>
+                  <div className={styles.restockList}>
                   {data.inventory.replenishment.slice(0, 5).map((item) => (
                     <div className={styles.restockRow} key={item.id}>
                       <div className={styles.restockProduct}>
@@ -266,11 +267,12 @@ export default function BusinessInsights({
                     </div>
                   ))}
                 </div>
-                {data.inventory.replenishment.length > 5 ? (
-                  <Link className={styles.restockMore} href="/admin/products">
-                    View all {data.inventory.replenishment.length} flagged products <span aria-hidden="true">→</span>
-                  </Link>
-                ) : null}
+                  {data.inventory.replenishment.length > 5 ? (
+                    <Link className={styles.restockMore} href="/admin/products">
+                      View all {data.inventory.replenishment.length} flagged products <span aria-hidden="true">→</span>
+                    </Link>
+                  ) : null}
+                </>
               ) : <p className={styles.restockEmpty}>No products currently need inventory attention.</p>}
             </div>
             <p className={styles.note}>Suggested quantities estimate approximately 45 days of stock using the last 30 days of sales. Products without recent sales are flagged for review instead of receiving an assumed order quantity. Recommendations do not create purchase orders.</p>
