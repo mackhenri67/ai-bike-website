@@ -5,7 +5,6 @@ import type { OrderRow } from "@/lib/data/types";
 import { cancelAccountItem } from "@/app/profile/account-actions";
 import { canCancelCustomerOrder, getReturnableOrderItems } from "@/lib/account-orders";
 import { ReturnItemDialog } from "@/components/customer/returns/ReturnOrderItem";
-import CustomerGcashRefundDetails from "./GcashRefundDetails";
 import styles from "./OrderDetailsActions.module.css";
 type OrderItem = NonNullable<OrderRow["order_items"]>[number];
 export default function OrderDetailsActions({ order }: { order: OrderRow }) {
@@ -14,7 +13,6 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
  const [cancelPending,setCancelPending]=useState(false);
  const [cancelError,setCancelError]=useState<string|null>(null);
  const [cancelled,setCancelled]=useState(false);
- const [refundOpen,setRefundOpen]=useState(false);
  const [chooseItem,setChooseItem]=useState(false);
  const [returnItem,setReturnItem]=useState<OrderItem|null>(null);
  const items=order.order_items??[];
@@ -45,7 +43,8 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    if(result.error){setCancelError(result.error);return;}
    setConfirmCancel(false);
    if(result.refundFollowUp?.type==="order"){
-    setRefundOpen(true);
+    window.dispatchEvent(new CustomEvent("lnr:order-gcash-refund-open",{detail:{orderId:order.id}}));
+    router.refresh();
     return;
    }
    setCancelled(true);
@@ -58,8 +57,6 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    {canReturn?<button type="button" className={styles.returnButton} onClick={openReturn}>Return / Refund</button>:null}
    {canCancel?<button type="button" className={styles.cancelButton} onClick={()=>{setCancelError(null);setConfirmCancel(true);}}>Cancel Order</button>:null}
    {cancelled?<span className={styles.success} role="status">Order cancelled</span>:null}
-   {((order.status==="cancelled"&&hasGcashPaymentSubmission)||refundOpen)?
-    <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} paymentContinuationHref={paymentContinuationHref} onSubmitted={()=>router.refresh()} onDismiss={()=>{setRefundOpen(false);router.refresh();}}/> : null}
   </div>
   {confirmCancel?<div className={styles.overlay} role="presentation">
    <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="cancel-order-title">
