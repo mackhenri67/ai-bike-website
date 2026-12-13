@@ -37,7 +37,7 @@
   color:#303030;
   box-shadow:none;
 }
-.dialog::backdrop{background:rgba(0,0,0,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.dialog::backdrop{background:rgba(0,0,0,.48);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .dialogContent{
   position:relative;
   display:flex;
