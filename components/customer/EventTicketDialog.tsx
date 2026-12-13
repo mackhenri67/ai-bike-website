@@ -22,7 +22,7 @@ export default function EventTicketDialog({
   const isOpen = controlled ? open : internalOpen;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const dialogSectionRef = useRef<HTMLElement>(null);
+  const dialogSectionRef = useRef<HTMLSectionElement>(null);
   const wasOpenRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const closeActionRef = useRef<() => void>(() => {});
