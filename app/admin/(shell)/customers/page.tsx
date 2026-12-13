@@ -146,15 +146,36 @@ export default async function AdminCustomersPage({
       : Promise.resolve({ entries: [], loadError: null }),
   ]);
 
+  const customerRows = customerResult.data ?? [];
+  const staffRows = staffResult.accounts;
+  const activityRows = activityResult.entries;
+  const overview = activeTab === "customers"
+    ? [
+        { label: "Customer accounts", value: customerRows.length, note: "Registered store customers" },
+        { label: "Active accounts", value: customerRows.filter((account) => account.status === "active").length, note: "Currently active" },
+        { label: "Inactive accounts", value: customerRows.filter((account) => account.status !== "active").length, note: "Not currently active" },
+      ]
+    : activeTab === "staff"
+      ? [
+          { label: "Staff accounts", value: staffRows.length, note: "Authorized store staff" },
+          { label: "Active access", value: staffRows.filter((account) => account.active).length, note: "Can enter the staff workspace" },
+          { label: "Disabled access", value: staffRows.filter((account) => !account.active).length, note: "Access currently disabled" },
+        ]
+      : [
+          { label: "Recent records", value: activityRows.length, note: "Latest activity entries" },
+          { label: "Staff tracked", value: new Set(activityRows.map((entry) => entry.actor_id ?? entry.actor_email ?? entry.actor_name)).size, note: "Distinct staff accounts" },
+          { label: "Activity window", value: "250", note: "Maximum recent records loaded" },
+        ];
+
   return (
     <section className={styles.page}>
-      <h1 className={styles.title}>{activeTab === "staff" ? "Staff Accounts" : activeTab === "accountActivity" ? "Account Activity" : "Customers"}</h1>
+      <h1 className={styles.title}>{activeTab === "staff" ? "Staff Accounts" : activeTab === "accountActivity" ? "Account Activity" : "Accounts"}</h1>
       <p className={styles.pageDescription}>
         {activeTab === "staff"
           ? "Create staff sign-in accounts and manage access to the Store Staff workspace."
           : activeTab === "accountActivity"
             ? "Monitor staff account page visits and completed actions across the admin workspace."
-            : "Manage customer accounts."}
+            : "Manage customer and staff accounts, and review account activity."}
       </p>
 
       <nav className={styles.tabs} aria-label="Account management sections">
@@ -180,6 +201,16 @@ export default async function AdminCustomersPage({
           Account Activity
         </Link>
       </nav>
+
+      <div className={styles.overview} aria-label="Account overview">
+        {overview.map((item) => (
+          <article className={styles.metricCard} key={item.label}>
+            <span>{item.label}</span>
+            <strong>{typeof item.value === "number" ? item.value.toLocaleString("en-PH") : item.value}</strong>
+            <small>{item.note}</small>
+          </article>
+        ))}
+      </div>
 
       {activeTab === "customers" ? (
         <CustomersManager

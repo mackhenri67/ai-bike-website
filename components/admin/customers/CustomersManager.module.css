@@ -404,3 +404,24 @@
 .modalFooter{border-color:#e9ede7;}
 .searchInput{border-radius:8px;border-color:#dfe4dc;}
 .emptyCell{padding:52px 24px;color:#8a9286;font-size:13px;}
+
+
+/* Account table refresh — consistent spacing, readable information, and focus states. */
+.card { border-color:#e5e9e1; border-radius:13px; box-shadow:0 3px 12px rgba(34,47,30,.04); }
+.search { padding:15px 16px; background:#fbfcf9; border-bottom-color:#e8ede5; }
+.searchInput { height:42px; border-color:#dfe5da; border-radius:9px; color:#2f3b2c; font-size:12px; }
+.searchInput:focus { border-color:#d3b43f; box-shadow:0 0 0 3px rgba(219,190,78,.16); }
+.table { min-width:680px; }
+.table thead { background:#f6f8f3; }
+.table th { height:44px; color:#788273; font-size:10px; font-weight:800; letter-spacing:.055em; text-transform:uppercase; border-bottom-color:#e7ece4; }
+.table td { height:64px; color:#52604d; font-size:12px; border-bottom-color:#edf0e9; }
+.table tbody .row:hover { background:#fbfcf8; }
+.expandButton { gap:10px; }
+.customerName { color:#2c392a; font-weight:750; }
+.detailsRow td { background:#f8faf6; }
+.details { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:16px 18px; }
+.detailItem { align-items:flex-start; flex-direction:column; gap:4px; padding:11px 12px; border:1px solid #e8ede4; border-radius:9px; background:#fff; }
+.detailLabel { color:#85907e; font-size:10px; font-weight:750; }
+.detailValue { color:#344130; font-size:11px; line-height:1.55; }
+.eyeButton { border-radius:8px; }
+@media(max-width:760px) { .details{grid-template-columns:1fr;padding:12px}.tableWrap{overflow-x:auto} }

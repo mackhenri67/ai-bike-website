@@ -146,3 +146,18 @@
   .confirmActiveStatus,.confirmDisabledStatus,.confirmDeleteStatus{display:none}
 }
 @media(prefers-reduced-motion:reduce){.confirmModal{animation:none}}
+
+
+/* Unified staff account list and responsive actions. */
+.panel { border-color:#e5e9e1; border-radius:13px; box-shadow:0 3px 12px rgba(34,47,30,.04); }
+.panelHeading h2 { color:#2b3829; font-size:15px; }
+.panelHeading p { color:#7c8776; font-size:11px; }
+.table { min-width:780px; }
+.table th { padding:12px 13px; background:#f6f8f3; color:#788273; font-size:10px; letter-spacing:.055em; }
+.table td { padding:13px; color:#53604e; border-bottom-color:#edf0e9; }
+.table tbody tr:hover { background:#fbfcf8; }
+.openCreateButton { min-height:39px; border-radius:9px; box-shadow:0 2px 5px rgba(93,76,17,.08); }
+.activitySummary { min-height:34px; border-radius:8px; }
+.expandedActivityRow td { background:#f8faf6; }
+.expandedActivity { border-color:#e7ece2; border-radius:11px; }
+@media(max-width:650px) { .panel{padding:15px}.panelHeading{align-items:flex-start;flex-direction:column}.headingActions{justify-content:flex-start;width:100%} }

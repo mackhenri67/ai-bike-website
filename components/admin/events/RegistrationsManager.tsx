@@ -1,7 +1,8 @@
 "use client";
 import RecordPreviewButton from "@/components/admin/RecordPreviewButton";
 import GcashRefundManager from "@/components/admin/GcashRefundManager";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { orderDateLabel, orderDay } from "@/lib/order-management";
 import { reviewRegistrationAction, updateRegistrationStatusAction } from "@/app/admin/(shell)/registrations/actions";
 import type { EventRegistrationRow, RegistrationPaymentStatus, RegistrationStatus } from "@/lib/data/types";
 import { canCancelEventRegistration, isPaidEventTicketAwaitingCheckIn } from "@/lib/account-orders";
@@ -49,6 +50,15 @@ export default function RegistrationsManager({ initialRegistrations, error: init
         (reg.emergency_contact_phone ?? "").toLowerCase().includes(q);
     });
   }, [registrations, query, activeTab]);
+
+  const countsByDay = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const registration of visible) {
+      const day = orderDay(registration.created_at);
+      counts.set(day, (counts.get(day) ?? 0) + 1);
+    }
+    return counts;
+  }, [visible]);
   const openReview = (reg: EventRegistrationRow) => { setRejectReason(""); setActionError(null); setEnlarged(false); setReviewing(reg); };
   const closeReview = () => { setReviewing(null); setBusy(false); setRejectReason(""); setEnlarged(false); };
   const handleReview = async (decision: "paid" | "rejected") => {
@@ -103,7 +113,19 @@ export default function RegistrationsManager({ initialRegistrations, error: init
     {error ? <p className={styles.error}>{error}</p> : null}
     {visible.length === 0 ? <p className={styles.empty}>No registrations found.</p> : <div className={styles.tableWrap}><table className={styles.table}>
       <thead><tr><th>Code</th><th>Event</th><th>Rider</th><th>Amount</th><th>Payment</th><th>Attendance</th><th>Actions</th></tr></thead>
-      <tbody>{visible.map((reg) => <tr key={reg.id}>
+      <tbody>{visible.map((reg, index) => (
+        <Fragment key={reg.id}>
+          {index === 0 || orderDay(reg.created_at) !== orderDay(visible[index - 1].created_at) ? (
+            <tr className={styles.dateSection}>
+              <td colSpan={7}>
+                <div className={styles.dateHeadingContent}>
+                  <span>{orderDateLabel(reg.created_at)}</span>
+                  <span className={styles.dateHeadingCount}>{countsByDay.get(orderDay(reg.created_at)) ?? 1} {(countsByDay.get(orderDay(reg.created_at)) ?? 1) === 1 ? "signup" : "signups"}</span>
+                </div>
+              </td>
+            </tr>
+          ) : null}
+          <tr>
         <td className={styles.mono}>{reg.registration_code}</td><td>{reg.event?.title ?? "—"}</td>
         <td>{reg.rider_name}
           {(reg.emergency_contact_name || reg.emergency_contact_phone) ? <p className={styles.emergencyContact}>Emergency contact: {reg.emergency_contact_name || "—"}<br />Phone: {reg.emergency_contact_phone || "—"}</p> : reg.emergency_contact ? <p className={styles.emergencyContact}>Emergency: {reg.emergency_contact}</p> : null}
@@ -120,7 +142,9 @@ export default function RegistrationsManager({ initialRegistrations, error: init
           {canManageRefunds && reg.gcash_refund_pending ?
             <GcashRefundManager type="event" resourceId={reg.id} reference={reg.registration_code}/> : null}
         </div></td>
-      </tr>)}</tbody></table></div>}
+          </tr>
+        </Fragment>
+      ))}</tbody></table></div>}
     {reviewing ? <div className={styles.overlay} role="dialog" aria-modal="true"><div className={styles.modal}>
       <div className={styles.modalHeader}><h2 className={styles.modalTitle}>Registration {reviewing.registration_code}</h2><button type="button" className={styles.modalClose} onClick={closeReview} aria-label="Close"><CloseIcon size={20} /></button></div>
       <dl className={styles.facts}>

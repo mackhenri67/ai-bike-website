@@ -18,3 +18,20 @@
 .tab,.activeTab{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 16px;border:1px solid #e2e7df;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;color:#586356;background:#fff;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .tab:hover{background:#f7f8f5;border-color:#ccd4c8;color:#253126}
 .activeTab{background:#e8c332;border-color:#e8c332;color:#171717}
+
+
+/* Shared account workspace summary cards and navigation. */
+.page { width:100%; max-width:none; }
+.title { color:#293629; font-size:26px; font-weight:800; letter-spacing:-.035em; }
+.pageDescription { margin:7px 0 20px; color:#778271; font-size:12px; line-height:1.65; }
+.tabs { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 16px; padding:0 0 14px; border-bottom:1px solid #e7ebe4; }
+.tab,.activeTab { min-height:38px; padding:0 15px; border:1px solid #e2e7df; border-radius:9px; font-size:11px; font-weight:700; }
+.tab { background:#fff; color:#66715f; }
+.tab:hover { border-color:#d2d9cc; background:#fafbf8; color:#33412f; }
+.activeTab { border-color:#e3c34d; background:#f8edc6; color:#675314; }
+.overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin:0 0 18px; }
+.metricCard { display:flex; min-width:0; flex-direction:column; gap:6px; padding:14px 16px; border:1px solid #e6eadf; border-radius:12px; background:linear-gradient(145deg,#fff 0%,#fafbf7 100%); box-shadow:0 2px 8px rgba(35,48,31,.035); }
+.metricCard span { color:#788273; font-size:10px; font-weight:700; }
+.metricCard strong { color:#2d3a2b; font-size:22px; line-height:1.1; font-weight:850; font-variant-numeric:tabular-nums; }
+.metricCard small { color:#929a8b; font-size:9px; line-height:1.45; }
+@media(max-width:700px) { .overview{grid-template-columns:1fr;gap:8px}.metricCard{padding:12px 14px}.tabs{gap:6px}.tab,.activeTab{flex:1 1 auto} }
