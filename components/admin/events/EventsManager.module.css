@@ -86,3 +86,36 @@
 .searchInput::placeholder{color:#9aa294}
 .visuallyHidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:720px){.toolbar{align-items:stretch;padding:14px}.filterWrap,.sortWrap,.search{flex:1 1 100%;min-width:0;max-width:none}.filterSelect,.sortSelect{width:100%}}
+
+
+/* LNR admin polish: events list, filters, and dialogs use the same warm theme. */
+.page { max-width:none; }
+.title { color:#293629; font-size:25px; letter-spacing:-.03em; }
+.description { color:#7a8575; font-size:12px; line-height:1.6; }
+.header { align-items:center; margin-top:0; }
+.addButton { height:40px; border:1px solid #e1c34f; border-radius:9px; background:#edcd58; color:#292b21; font-size:12px; font-weight:750; }
+.addButton:hover { background:#dfbd42; color:#20241b; }
+.card { margin-top:18px; border:1px solid #e5e9e1; border-radius:13px; box-shadow:0 3px 12px rgba(34,47,30,.045); }
+.toolbar { gap:10px; padding:14px 16px; background:#fbfcf9; border-bottom-color:#e8ede5; }
+.filterSelect,.sortSelect,.searchInput { min-height:39px; border-color:#dfe5da; border-radius:8px; color:#344032; font-size:11px; }
+.filterSelect:focus,.sortSelect:focus,.searchInput:focus { border-color:#d3b43f; box-shadow:0 0 0 3px rgba(219,190,78,.16); }
+.table { min-width:900px; font-size:12px; }
+.tableHead { background:#f6f8f3; border-bottom-color:#e6ebe2; }
+.th { padding:13px 16px; color:#75806f; font-size:10px; font-weight:800; letter-spacing:.055em; text-transform:uppercase; }
+.td { padding:14px 16px; color:#52604d; border-bottom-color:#edf0e9; }
+.row:hover { background:#fbfcf8; }
+.eventName { color:#293729; font-weight:750; }
+.eventCity { color:#879181; }
+.dateCell { color:#66725f; font-size:11px; }
+.signupCount { color:#344431; }
+.badge { padding:5px 10px; border-radius:7px; font-size:10px; font-weight:800; }
+.badgePublished { background:#eef6eb; color:#527247; }
+.badgeDraft { background:#f1f3ee; color:#66705f; }
+.badgeCancelled { background:#fff1ef; color:#a64b40; }
+.actions { gap:5px; }
+.iconButton { width:33px; height:33px; border:1px solid #e7ebe3; border-radius:8px; }
+.editButton { color:#53634d; }
+.editButton:hover { background:#f3f6ef; border-color:#d8e0d1; }
+.dangerButton:hover { background:#fff3f1; border-color:#f0d1cc; }
+.empty { color:#879181; }
+@media(max-width:650px) { .header{align-items:flex-start}.toolbar{padding:12px} }

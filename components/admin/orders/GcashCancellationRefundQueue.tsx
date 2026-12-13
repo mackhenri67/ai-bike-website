@@ -36,6 +36,12 @@ export default function GcashCancellationRefundQueue({
     .filter((order) => order.gcash_refund_pending === true)
     .sort((a, b) => submissionTimestamp(b) - submissionTimestamp(a));
 
+  const countsByDay = pending.reduce((counts, order) => {
+    const day = order.gcash_refund_submitted_at ? orderDay(order.gcash_refund_submitted_at) : "unknown";
+    counts.set(day, (counts.get(day) ?? 0) + 1);
+    return counts;
+  }, new Map<string, number>());
+
   return (
     <div className={styles.queueSection}>
       <div className={styles.queueHeading}>
@@ -76,7 +82,10 @@ export default function GcashCancellationRefundQueue({
                   {index === 0 || day !== previousDay ? (
                     <tr className={styles.dateSection}>
                       <th colSpan={5} scope="rowgroup">
-                        {submittedAt ? orderDateLabel(submittedAt) : "Submission date unavailable"}
+                        <div className={styles.dateHeadingContent}>
+                          <span>{submittedAt ? orderDateLabel(submittedAt) : "Submission date unavailable"}</span>
+                          <span className={styles.dateHeadingCount}>{countsByDay.get(day) ?? 1} {(countsByDay.get(day) ?? 1) === 1 ? "refund" : "refunds"}</span>
+                        </div>
                       </th>
                     </tr>
                   ) : null}

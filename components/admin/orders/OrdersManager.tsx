@@ -175,6 +175,15 @@ export default function OrdersManager({
     });
   }, [orders, query, activeTab]);
 
+  const orderDateCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const order of visibleOrders) {
+      const day = orderDay(order.source.created_at);
+      counts.set(day, (counts.get(day) ?? 0) + 1);
+    }
+    return counts;
+  }, [visibleOrders]);
+
   const error = actionError ?? initialError ?? null;
 
   const updateStatus = async (id: string, status: OrderStatus) => {
@@ -401,7 +410,7 @@ export default function OrdersManager({
             {visibleOrders.length > 0 ? (
               visibleOrders.map((order,index) => (
                 <Fragment key={order.dbId}>
-                {index===0||orderDay(order.source.created_at)!==orderDay(visibleOrders[index-1].source.created_at)?<tr className={styles.dateSection}><th colSpan={9} scope="rowgroup">{orderDateLabel(order.source.created_at)}</th></tr>:null}
+                {index===0||orderDay(order.source.created_at)!==orderDay(visibleOrders[index-1].source.created_at)?<tr className={styles.dateSection}><th colSpan={9} scope="rowgroup"><div className={styles.dateSectionContent}><span>{orderDateLabel(order.source.created_at)}</span><span className={styles.dateSectionCount}>{orderDateCounts.get(orderDay(order.source.created_at)) ?? 1} {(orderDateCounts.get(orderDay(order.source.created_at)) ?? 1) === 1 ? "order" : "orders"}</span></div></th></tr>:null}
                 <tr>
                   <td className={styles.cellId}>{order.id}</td>
                   <td>

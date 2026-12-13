@@ -2,7 +2,8 @@
 
 import type { OrderRow } from "@/lib/data/types";
 import type { OrderKind, OrderView } from "@/lib/order-management";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { orderDateLabel, orderDay } from "@/lib/order-management";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { returnFetch } from "@/lib/returns/client";
 import { RETURN_LABELS, formatReturnAmount, type ReturnRecord, type ReturnStatus } from "@/lib/returns/types";
@@ -13,6 +14,14 @@ import styles from "./ReturnsManager.module.css";
 
 type Page = { requests: ReturnRecord[]; page: number; total: number; hasMore: boolean };
 type Category = "all" | "product" | "gcash";
+
+function dateGroupLabel(value: string): string {
+  const day = orderDay(value);
+  const today = orderDay(new Date().toISOString());
+  const yesterday = orderDay(new Date(Date.now() - 86_400_000).toISOString());
+  const label = orderDateLabel(value);
+  return day === today ? `Today · ${label}` : day === yesterday ? `Yesterday · ${label}` : label;
+}
 
 function Review({
   request: initial,
@@ -187,6 +196,12 @@ export default function ReturnsManager({
   const sequence = useRef(0);
   const gcashCount = orders.filter((order) => order.gcash_refund_pending === true).length;
 
+  const requestCountsByDay = data.requests.reduce((counts, request) => {
+    const day = orderDay(request.created_at);
+    counts.set(day, (counts.get(day) ?? 0) + 1);
+    return counts;
+  }, new Map<string, number>());
+
   const load = useCallback(async () => {
     const current = ++sequence.current;
     try {
@@ -252,6 +267,12 @@ export default function ReturnsManager({
         ))}
       </div>
 
+      <div className={styles.queueOverview} aria-label="Returns and refunds overview">
+        <div><span>Matching product returns</span><strong>{data.total.toLocaleString("en-PH")}</strong></div>
+        <div><span>GCash cancellation refunds</span><strong>{gcashCount.toLocaleString("en-PH")}</strong></div>
+        <div><span>Requests on this page</span><strong>{data.requests.length.toLocaleString("en-PH")}</strong></div>
+      </div>
+
       {category !== "gcash" ? (
         <section className={styles.categorySection} aria-labelledby="product-returns-title">
           <div className={styles.sectionToolbar}>
@@ -286,8 +307,19 @@ export default function ReturnsManager({
                     </tr>
                   </thead>
                   <tbody>
-                    {data.requests.map((request) => (
-                      <tr key={request.id}>
+                    {data.requests.map((request, index) => (
+                      <Fragment key={request.id}>
+                        {index === 0 || orderDay(request.created_at) !== orderDay(data.requests[index - 1].created_at) ? (
+                          <tr className={styles.dateSection}>
+                            <th colSpan={7} scope="rowgroup">
+                              <div className={styles.dateHeadingContent}>
+                                <span>{dateGroupLabel(request.created_at)}</span>
+                                <span className={styles.dateHeadingCount}>{requestCountsByDay.get(orderDay(request.created_at)) ?? 1} {(requestCountsByDay.get(orderDay(request.created_at)) ?? 1) === 1 ? "request" : "requests"}</span>
+                              </div>
+                            </th>
+                          </tr>
+                        ) : null}
+                      <tr>
                         <td><strong>{request.order?.order_number}</strong><small>{request.order?.customer_name}</small></td>
                         <td>{request.return_scope === "build" ? "Whole custom bike build" : request.item?.product_name}<small>Quantity: {request.item?.quantity} · {request.evidence.length} evidence file(s)</small></td>
                         <td><strong>{formatReturnAmount(request)}</strong></td>
@@ -300,6 +332,7 @@ export default function ReturnsManager({
                           </button>
                         </td>
                       </tr>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>
