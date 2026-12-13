@@ -16,7 +16,7 @@ import ProductReviews from "./ProductReviews";
 import type { ProductReviewPageData } from "@/lib/data/types";
 
 /**
- * Product information section — breadcrumb, image gallery, and the purchase
+ * Product information section — catalog return link, image gallery, and the purchase
  * controls (size / color / quantity, Add to Cart, Buy Now). All controls are
  * wired to the shared cart context so the header badge stays in sync.
  */
@@ -91,21 +91,9 @@ export default function ProductDetail({
   return (
     <main className={styles.section}>
       <div className={styles.container}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link href="/" className={styles.crumb}>
-            Home
-          </Link>
-          <span className={styles.crumbSeparator} aria-hidden="true">
-            &gt;
-          </span>
-          <Link href={categoryHref} className={styles.crumb}>
-            {product.category}
-          </Link>
-          <span className={styles.crumbSeparator} aria-hidden="true">
-            &gt;
-          </span>
-          <span className={styles.crumbCurrent}>{product.name}</span>
-        </nav>
+        <Link href="/products" className={styles.allProducts}>
+          <span aria-hidden="true">←</span> All Products
+        </Link>
 
         <div className={styles.layout}>
           {/* Product gallery */}
