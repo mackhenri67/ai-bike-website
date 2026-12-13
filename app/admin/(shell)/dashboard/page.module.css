@@ -162,10 +162,10 @@
 }
 
 .salesCard {
-  border-color: #d7ae24;
-  border-top-color: #9a7610;
-  background: linear-gradient(135deg, #f0d15c 0%, #e5c034 100%);
-  box-shadow: 0 7px 20px #c49d1624;
+  border-color: #263b2b;
+  border-top-color: #263b2b;
+  background: #24392a;
+  box-shadow: 0 4px 14px #24392a1a;
 }
 
 .salesCard::after {
@@ -174,7 +174,7 @@
   bottom: -72px;
   width: 190px;
   height: 190px;
-  border: 1px solid #1f293715;
+  border: 1px solid #ffffff15;
   border-radius: 50%;
   content: "";
   pointer-events: none;
@@ -196,7 +196,7 @@
 }
 
 .salesCard .cardLabel {
-  color: #4f3d00;
+  color: #d3ddcc;
 }
 
 .cardIcon {
@@ -213,9 +213,9 @@
 }
 
 .salesCard .cardIcon {
-  border-color: #dfb52f;
-  background: #fff0ad;
-  color: #5a4500;
+  border-color: #ffffff22;
+  background: #ffffff12;
+  color: #f2d66e;
 }
 
 .cardValue {
@@ -231,7 +231,7 @@
 }
 
 .salesCard .cardValue {
-  color: #1f2937;
+  color: #fff;
   font-variant-numeric: tabular-nums;
 }
 
@@ -244,7 +244,7 @@
 }
 
 .salesCard .cardFoot {
-  color: #4f3d00;
+  color: #c4d0bd;
   font-weight: 600;
 }
 
