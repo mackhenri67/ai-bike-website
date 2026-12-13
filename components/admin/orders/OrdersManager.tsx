@@ -67,6 +67,15 @@ function formatPeso(value: number): string {
   return `₱${value.toLocaleString("en-US")}`;
 }
 
+function formatLabelAmount(value: number): string {
+  return new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(value) ? value : 0);
+}
+
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("en-US", {
     year: "numeric",
@@ -530,6 +539,10 @@ export default function OrdersManager({
                     <div className={styles.shippingLabelOrder}>
                       <span>ORDER NUMBER</span>
                       <strong>{confirmingStage.id}</strong>
+                    </div>
+                    <div className={styles.shippingLabelAmount}>
+                      <span>ORDER AMOUNT</span>
+                      <strong>{formatLabelAmount(confirmingStage.total)}</strong>
                     </div>
                     <section className={styles.shippingLabelSection}>
                       <h3>SHIP FROM</h3>
