@@ -76,9 +76,15 @@ export function BusinessRecommendations({
                   ))}
                 </div>
               ) : (
-                <p className={styles.recommendationEmpty}>
-                  No significant sales or event-engagement declines currently call for a management follow-up. Stock and event capacity remain visible in their dedicated panels.
-                </p>
+                <>
+                  <p className={styles.recommendationEmpty}>
+                    No sales or event-engagement trend has crossed the current review thresholds. Continue routine checks on stock replenishment, upcoming-event capacity, and customer questions; new recommendations will appear here when the recorded trends call for management review.
+                  </p>
+                  <div className={styles.recommendationEmptyActions}>
+                    <Link href="#dashboard-priority-actions">Review priority actions</Link>
+                    <Link href="#dashboard-insights-performance">Review business insights</Link>
+                  </div>
+                </>
               )}
               <p className={styles.recommendationFootnote}>
                 Recommendations are rule-based decision aids, not automatic purchasing or event changes. Review the supporting figures before acting.
@@ -244,7 +250,7 @@ export default function BusinessInsights({
               <p>Priority is based on available stock and units sold during the last 30 days.</p>
               {data.inventory.replenishment.length ? (
                 <div className={styles.restockList}>
-                  {data.inventory.replenishment.map((item) => (
+                  {data.inventory.replenishment.slice(0, 5).map((item) => (
                     <div className={styles.restockRow} key={item.id}>
                       <div className={styles.restockProduct}>
                         <strong title={item.name}>{item.name}</strong>
@@ -260,6 +266,11 @@ export default function BusinessInsights({
                     </div>
                   ))}
                 </div>
+                {data.inventory.replenishment.length > 5 ? (
+                  <Link className={styles.restockMore} href="/admin/products">
+                    View all {data.inventory.replenishment.length} flagged products <span aria-hidden="true">→</span>
+                  </Link>
+                ) : null}
               ) : <p className={styles.restockEmpty}>No products currently need inventory attention.</p>}
             </div>
             <p className={styles.note}>Suggested quantities estimate approximately 45 days of stock using the last 30 days of sales. Products without recent sales are flagged for review instead of receiving an assumed order quantity. Recommendations do not create purchase orders.</p>
@@ -325,12 +336,12 @@ export default function BusinessInsights({
             </section>
 
             {data.slowMoving.length ? (
-              <div className={styles.subsection}>
-                <div className={styles.subsectionHeading}>
-                  <h4>Slow-moving stock</h4>
-                  <span>{data.slowMoving.length} products</span>
-                </div>
-                <p>Items with available stock and two or fewer sales in this period.</p>
+              <details className={styles.secondaryDetails}>
+                <summary>
+                  <span>Slow-moving stock</span>
+                  <small>{data.slowMoving.length} products</small>
+                </summary>
+                <p>Items with available stock and two or fewer sales in the last 30 days.</p>
                 <div className={styles.chips}>
                   {data.slowMoving.map((product) => (
                     <span key={product.id}>
@@ -338,7 +349,7 @@ export default function BusinessInsights({
                     </span>
                   ))}
                 </div>
-              </div>
+              </details>
             ) : null}
 
 
