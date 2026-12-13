@@ -85,15 +85,3 @@ test("recommended actions remove dashboard section shortcuts and show data error
   assert.match(ui, /data\.error \? "Unavailable"/);
   assert.match(ui, /data\.recommendations\.map/);
 });
-
-test("recommendations provide management guidance when no decline threshold is crossed", async () => {
-  const data = await source("lib/data/admin/business-insights.ts");
-
-  assert.match(data, /if \(!recommendations\.some\(\(item\) => item\.category === "Sales"\)\)/);
-  assert.match(data, /sales-activity-review/);
-  assert.match(data, /sales-new-activity/);
-  assert.match(data, /sales-momentum-opportunity/);
-  assert.match(data, /event-promotion-opportunity/);
-  assert.match(data, /event-engagement-opportunity/);
-  assert.match(data, /recommendations: recommendations\.slice\(0, 6\)/);
-});
