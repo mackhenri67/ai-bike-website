@@ -55,27 +55,29 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   });
 
   return (
-    <>
+    <div className={styles.page}>
       <CustomerHeader />
-      <main className={styles.page}>
-        <ListingPageHeader title="Events">
-          Join our fun rides, races and community events. Reserve your slot
-          and pay securely with GCash.
-        </ListingPageHeader>
-        <div className={`${listingStyles.container} ${listingStyles.content}`}>
-          <nav className={styles.tabs} aria-label="Event collections">
-            <Link href="/events" className={!showAll ? styles.activeTab : styles.tab} aria-current={!showAll ? "page" : undefined}>
-              Upcoming Events
-            </Link>
-            <Link href="/events?view=all" className={showAll ? styles.activeTab : styles.tab} aria-current={showAll ? "page" : undefined}>
-              All Events
-            </Link>
-          </nav>
-          {result.error ? <p className={styles.error} role="alert">{result.error}</p> : null}
-          <EventsExplorer events={listingEvents} showAll={showAll} />
-        </div>
+      <main className={styles.main}>
+        <section className={styles.section}>
+          <ListingPageHeader title="Events" light>
+            Join our fun rides, races and community events. Reserve your slot
+            and pay securely with GCash.
+          </ListingPageHeader>
+          <div className={`${listingStyles.container} ${listingStyles.content}`}>
+            <nav className={styles.tabs} aria-label="Event collections">
+              <Link href="/events" className={!showAll ? styles.activeTab : styles.tab} aria-current={!showAll ? "page" : undefined}>
+                Upcoming Events
+              </Link>
+              <Link href="/events?view=all" className={showAll ? styles.activeTab : styles.tab} aria-current={showAll ? "page" : undefined}>
+                All Events
+              </Link>
+            </nav>
+            {result.error ? <p className={styles.error} role="alert">{result.error}</p> : null}
+            <EventsExplorer events={listingEvents} showAll={showAll} />
+          </div>
+        </section>
       </main>
       <CustomerFooter />
-    </>
+    </div>
   );
 }
