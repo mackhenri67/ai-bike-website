@@ -297,7 +297,7 @@ export default async function CustomerEventDetailsPage({
                 <h2 id="entry-pass-title">Your event entry pass</h2>
                 <p>Have your ticket ready at check-in. The QR code lets event staff verify your registration quickly.</p>
                 <EventTicketDialog registration={registration} />
-              </section> : <section className={styles.nextStepPanel} aria-label="GCash refund status"><p className={styles.eyebrow}>TICKET TEMPORARILY ON HOLD</p><h2>GCash refund in progress</h2><p>Your event registration remains in Returns / Refunds while LNR verifies the payment and processes the transfer. The ticket will remain unavailable until this request is settled.</p></section>}
+              </section> : <section className={styles.nextStepPanel} aria-label="GCash refund status"><p className={styles.eyebrow}>TICKET TEMPORARILY ON HOLD</p><h2>GCash refund in progress</h2><p>Your event registration remains in Refunds while LNR verifies the payment and processes the transfer. The ticket will remain unavailable until this request is settled.</p></section>}
 
               <section className={styles.paymentPanel} aria-labelledby="payment-title">
                 <p className={styles.eyebrow}>PAYMENT SUMMARY</p>
