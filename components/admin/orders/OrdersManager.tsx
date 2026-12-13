@@ -79,8 +79,8 @@ function formatLabelAmount(value: number): string {
 function formatLabelPaymentStatus(order: DisplayOrder): string {
   if (order.paymentStatus === "paid") return "PAID — NO COLLECTION";
   if (order.paymentStatus === "refunded") return "REFUNDED";
-  if (order.paymentMethod === "Cash on Delivery") return "TO COLLECT";
-  if (order.paymentMethod === "Cash") return "TO COLLECT";
+  if (order.fulfillmentMethod === "pickup" && (order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "Cash")) return "DUE AT PICKUP";
+  if (order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "Cash") return "TO COLLECT";
   if (order.paymentStatus === "pending") return "AWAITING VERIFICATION";
   if (order.paymentStatus === "rejected") return "PAYMENT REJECTED";
   return "NOT PAID";
