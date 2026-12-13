@@ -11,6 +11,7 @@ type LocationFormProps = {
     longitude: number;
     address: string;
     label: string | null;
+    landmark: string | null;
   } | null;
   /** Sanitized in-app path to continue to after saving. */
   next: string;
