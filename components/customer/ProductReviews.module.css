@@ -50,3 +50,7 @@
 @media(max-width:480px){.section{padding:32px 0 52px}.headingRow{gap:12px;flex-direction:column}.summary{justify-items:start;grid-template-columns:auto auto;align-items:center}.summary small{grid-column:1/-1}.headingRow h2{font-size:22px}.reviewCard,.form,.ownReview,.eligibility,.empty{padding:15px}.submit{width:100%}}
 
 .reviewPhoto{display:block;width:min(100%,260px);max-height:190px;object-fit:cover;margin-top:12px;border:1px solid #e4e7ec;border-radius:9px;background:#fff}
+
+.adminReply{margin-top:12px;padding:11px 13px;border-left:3px solid #d7bd59;border-radius:0 8px 8px 0;background:#fffaf0}
+.adminReply strong{display:block;margin-bottom:5px;color:#78601a;font-size:11px;font-weight:750}
+.adminReply p{margin:0;color:#56513c;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
