@@ -115,7 +115,7 @@ export default function CustomerGcashRefundDetails({
       }
 
       setQrFile(null);
-      setSuccess("Your GCash refund request has been submitted. It will remain in Returns / Refunds while LNR verifies the payment and processes the transfer. It will move to Cancelled only after the refund receipt is recorded.");
+      setSuccess(type === "event" ? "Your GCash refund request has been submitted. It will remain in Refunds while LNR verifies the payment and processes the transfer. It will move to Cancelled only after the refund receipt is recorded." : "Your GCash refund request has been submitted. It will remain in Returns / Refunds while LNR verifies the payment and processes the transfer. It will move to Cancelled only after the refund receipt is recorded.");
 
       // Lock the customer form immediately after the API accepts its one
       // permitted submission, even if the follow-up refresh is temporarily unavailable.
@@ -176,7 +176,7 @@ export default function CustomerGcashRefundDetails({
                   {type === "order" && cancellationRequired
                     ? "Provide the GCash account where LNR Cycle Center should send your refund. Your order will stay in Returns / Refunds until the transfer is completed."
                     : type === "event"
-                      ? "Provide the GCash account where LNR Cycle Center should send your refund. Your event registration will stay in Returns / Refunds until the transfer is completed."
+                      ? "Provide the GCash account where LNR Cycle Center should send your refund. Your event registration will stay in Refunds until the transfer is completed."
                       : "View the GCash account details saved for this refund."}
                 </p>
               </div>
