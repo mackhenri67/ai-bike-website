@@ -7,13 +7,21 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { returnFetch } from "@/lib/returns/client";
 import { RETURN_LABELS, formatReturnAmount, type ReturnRecord, type ReturnStatus } from "@/lib/returns/types";
-import ReturnDetails, { returnDate } from "@/components/customer/returns/ReturnDetails";
+import ReturnDetails from "@/components/customer/returns/ReturnDetails";
 import GcashCancellationRefundQueue from "@/components/admin/orders/GcashCancellationRefundQueue";
 import common from "@/components/customer/returns/Returns.module.css";
 import styles from "./ReturnsManager.module.css";
 
 type Page = { requests: ReturnRecord[]; page: number; total: number; hasMore: boolean };
 type Category = "all" | "product" | "gcash";
+
+function returnTime(value: string): string {
+  return new Date(value).toLocaleTimeString("en-PH", {
+    timeZone: "Asia/Manila",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 function dateGroupLabel(value: string): string {
   const day = orderDay(value);
@@ -323,7 +331,7 @@ export default function ReturnsManager({
                         <td><strong>{request.order?.order_number}</strong><small>{request.order?.customer_name}</small></td>
                         <td>{request.return_scope === "build" ? "Whole custom bike build" : request.item?.product_name}<small>Quantity: {request.item?.quantity} · {request.evidence.length} evidence file(s)</small></td>
                         <td><strong>{formatReturnAmount(request)}</strong></td>
-                        <td>{returnDate(request.created_at)}</td>
+                        <td>{returnTime(request.created_at)}</td>
                         <td><span className={common.badge} data-status={request.status}>{RETURN_LABELS[request.status]}</span></td>
                         <td>{request.return_method === "rider_pickup" ? "Rider pickup" : request.return_method === "store_dropoff" ? "Store drop-off" : "Not selected"}</td>
                         <td>
