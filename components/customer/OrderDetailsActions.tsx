@@ -58,7 +58,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    {canReturn?<button type="button" className={styles.returnButton} onClick={openReturn}>Return / Refund</button>:null}
    {canCancel?<button type="button" className={styles.cancelButton} onClick={()=>{setCancelError(null);setConfirmCancel(true);}}>Cancel Order</button>:null}
    {cancelled?<span className={styles.success} role="status">Order cancelled</span>:null}
-   {(order.gcash_refund_pending===true||(order.status==="cancelled"&&hasGcashPaymentSubmission)||refundOpen)?
+   {((order.status==="cancelled"&&hasGcashPaymentSubmission)||refundOpen)?
     <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} autoOpen={refundOpen} paymentContinuationHref={paymentContinuationHref} onSubmitted={()=>router.refresh()} onDismiss={()=>{setRefundOpen(false);router.refresh();}}/> : null}
   </div>
   {confirmCancel?<div className={styles.overlay} role="presentation">
