@@ -72,3 +72,27 @@ test("admin At a Glance sales card shows today's Manila-day revenue, not lifetim
   assert.match(data, /startOfTomorrow\.toISOString\(\)/);
   assert.match(data, /todayTotalSales/);
 });
+
+
+test("recommended actions remove dashboard section shortcuts and show data errors", async () => {
+  const ui = await source("components/admin/dashboard/BusinessInsights.tsx");
+  const css = await source("components/admin/dashboard/BusinessInsights.module.css");
+
+  assert.doesNotMatch(ui, /Review priority actions|Review business insights|recommendationEmptyActions/);
+  assert.doesNotMatch(css, /recommendationEmptyActions/);
+  assert.match(ui, /data\.error \? \(/);
+  assert.match(ui, /role="alert"/);
+  assert.match(ui, /data\.recommendations\.map/);
+});
+
+test("recommendations provide management guidance when no decline threshold is crossed", async () => {
+  const data = await source("lib/data/admin/business-insights.ts");
+
+  assert.match(data, /if \(!recommendations\.some\(\(item\) => item\.category === "Sales"\)\)/);
+  assert.match(data, /sales-activity-review/);
+  assert.match(data, /sales-new-activity/);
+  assert.match(data, /sales-momentum-opportunity/);
+  assert.match(data, /event-promotion-opportunity/);
+  assert.match(data, /event-engagement-opportunity/);
+  assert.match(data, /recommendations: recommendations\.slice\(0, 6\)/);
+});
