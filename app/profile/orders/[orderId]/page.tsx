@@ -9,6 +9,7 @@ import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import { PRODUCT_PLACEHOLDER_SRC, STORE_INFO } from "@/components/customer/data";
 import OrderDetailsActions from "@/components/customer/OrderDetailsActions";
+import OrderGcashRefundPanel from "@/components/customer/OrderGcashRefundPanel";
 import ProofOfPaymentViewer from "@/components/customer/ProofOfPaymentViewer";
 import ProofOfDeliveryViewer from "@/components/customer/ProofOfDeliveryViewer";
 import { getOrderReturnDeadline, getReturnableOrderItems } from "@/lib/account-orders";
@@ -411,6 +412,7 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
               {order.notes ? <div className={styles.orderNote}><span>Order note</span><p>{order.notes}</p></div> : null}
             </section>
             <aside className={styles.sideColumn}>
+              <OrderGcashRefundPanel order={order} />
               <section className={styles.summaryPanel} aria-labelledby="summary-title">
                 <p className={styles.eyebrow}>PAYMENT SUMMARY</p><h2 id="summary-title">Order total</h2>
                 <strong className={styles.grandTotal}>{money(Number(order.total))}</strong><span className={styles.totalCaption}>Total paid / due</span>
