@@ -94,7 +94,6 @@ export default function ChatThread({
   const attachment = useChatAttachment(chat.attachmentEndpoint);
   const { messages, markRead } = chat;
 
-  useEffect(() => { composer.current?.focus(); }, []);
   useEffect(() => {
     if (nearBottom.current && scroll.current) {
       scroll.current.scrollTop = scroll.current.scrollHeight;
@@ -147,6 +146,11 @@ export default function ChatThread({
     } finally {
       setAssistantThinking(false);
     }
+  };
+
+  const chooseSuggestedQuestion = (question: string) => {
+    setDraft(question);
+    composer.current?.focus();
   };
 
   const toggleHumanSupport = async () => {
@@ -228,10 +232,21 @@ export default function ChatThread({
         {chat.loaded && !messages.length ? (
           role === "customer" && enableProductAssistant ? (
             <article className={`${styles.message} ${styles.incoming} ${styles.assistantWelcome}`} role="status">
-              <span className={styles.sender}>LNR AI Product Assistant</span>
-              <p>Hi! How can I help you today?</p>
-              <p>Ask about product prices, specifications, sizes or availability, or tell me what you’re looking for and I’ll help you find suitable options.</p>
-              <small>For orders, returns, events or account concerns, send a message here and the LNR shop team can assist.</small>
+              <div className={styles.welcomeIdentity}>
+                <span className={styles.welcomeAvatar} aria-hidden="true">AI</span>
+                <span>
+                  <strong>LNR AI Assistant</strong>
+                  <small>Product and store information</small>
+                </span>
+              </div>
+              <p className={styles.welcomeGreeting}>Hi! What can I help you with today?</p>
+              <p className={styles.welcomeDescription}>Ask about products, prices and availability, or get help finding the right cycling accessories.</p>
+              <div className={styles.quickQuestions} aria-label="Suggested questions">
+                <button type="button" onClick={() => chooseSuggestedQuestion("Can you recommend cycling accessories for me?")}>Recommend accessories</button>
+                <button type="button" onClick={() => chooseSuggestedQuestion("What are your store hours?")}>Store hours</button>
+                <button type="button" onClick={() => chooseSuggestedQuestion("Where is your store located?")}>Store location</button>
+              </div>
+              <small className={styles.welcomeFootnote}>For orders, payments, returns or event concerns, use Talk to a Human below.</small>
             </article>
           ) : (
             <p className={styles.empty}>This customer has not sent a message yet.</p>
@@ -347,7 +362,7 @@ export default function ChatThread({
           maxLength={2000}
           rows={2}
           value={draft}
-          placeholder={enableProductAssistant ? "Ask about products or tell us what you need…" : "Write a message…"}
+          placeholder={enableProductAssistant ? "Ask about products, store hours or location…" : "Write a message…"}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
