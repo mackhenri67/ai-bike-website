@@ -1123,10 +1123,5 @@
 .secondaryDetails[open] summary::after{content:"−"}
 .secondaryDetails summary small{color:#64748b;font-size:10px;font-weight:600}
 .secondaryDetails>p{margin:8px 0;color:#64748b;font-size:11px;line-height:1.5}
-.recommendationEmptyActions{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
-.recommendationEmptyActions a{display:inline-flex;min-height:34px;align-items:center;padding:0 11px;border:1px solid #e8e1c7;border-radius:8px;background:#fff;color:#805f00;font-size:11px;font-weight:750;text-decoration:none}
-.recommendationEmptyActions a:hover{border-color:#d5bd62;background:#fffaf0}
-.recommendationEmptyActions a:focus-visible,.restockMore:focus-visible{outline:3px solid #9a7610;outline-offset:3px}
-@media(max-width:640px){.recommendationEmptyActions{display:grid;grid-template-columns:1fr}.recommendationEmptyActions a{justify-content:center}}
 
 .topProductRevenue>strong,.includedRevenue{color:#805f00}
