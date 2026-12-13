@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
 import Link from "next/link";
@@ -80,6 +80,25 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   const [expandedBuildReviews,setExpandedBuildReviews]=useState<Set<string>>(()=>new Set());
   const [expandedProductReviews,setExpandedProductReviews]=useState<Set<string>>(()=>new Set());
   const [returnWindowNow,setReturnWindowNow]=useState<number|null>(null);
+  const activeProductReviewDrafts = useRef<Set<string>>(new Set());
+  const pendingOrderRefresh = useRef(false);
+  const refreshOrdersSafely = useCallback(() => {
+    if (activeProductReviewDrafts.current.size > 0) {
+      pendingOrderRefresh.current = true;
+      return;
+    }
+    router.refresh();
+  }, [router]);
+  const updateProductReviewDraft = useCallback((itemId: string, active: boolean) => {
+    const next = new Set(activeProductReviewDrafts.current);
+    if (active) next.add(itemId);
+    else next.delete(itemId);
+    activeProductReviewDrafts.current = next;
+    if (next.size === 0 && pendingOrderRefresh.current) {
+      pendingOrderRefresh.current = false;
+      router.refresh();
+    }
+  }, [router]);
   useEffect(() => {
     if (kind !== "orders") return;
     const refreshTime = () => setReturnWindowNow(Date.now());
@@ -92,11 +111,11 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     if (kind !== "orders") return;
     const supabase = getBrowserClient();
     const channel = supabase.channel("customer-order-fulfillment")
-      .on("postgres_changes", { event: "*", schema: "public", table: "order_fulfillment_history" }, () => router.refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_fulfillment_history" }, refreshOrdersSafely)
       .subscribe();
-    const fallback = window.setInterval(() => router.refresh(), 20000);
+    const fallback = window.setInterval(refreshOrdersSafely, 20000);
     return () => { window.clearInterval(fallback); void supabase.removeChannel(channel); };
-  }, [kind, router]);
+  }, [kind, refreshOrdersSafely]);
   useEffect(()=>{
     if(kind!=="orders")return;
     const c=new AbortController();let sequence=0;
@@ -151,7 +170,10 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   function toggleProductReview(itemId:string){
     setExpandedProductReviews(current=>{
       const next=new Set(current);
-      if(next.has(itemId))next.delete(itemId);else next.add(itemId);
+      if(next.has(itemId)) {
+        next.delete(itemId);
+        updateProductReviewDraft(itemId, false);
+      } else next.add(itemId);
       return next;
     });
   }
@@ -284,6 +306,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                 productId={item.product_id!}
                 orderId={order.id}
                 review={item.product_review??null}
+                onDraftStateChange={active => updateProductReviewDraft(item.id, active)}
               />
             </div>
           )) : null}
