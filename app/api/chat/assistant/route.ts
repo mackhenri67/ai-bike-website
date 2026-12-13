@@ -130,7 +130,7 @@ async function findProducts(admin: NonNullable<ReturnType<typeof getAdminClient>
     console.error("[chat-assistant] Product catalogue read failed:", error.code);
     throw new ChatError("The product catalogue is temporarily unavailable. Your message was still sent to the shop.", 503);
   }
-  const rows = (data ?? []).filter((row): row is Record<string, unknown> => isRecord(row));
+  const rows = (data ?? []) as unknown as Record<string, unknown>[];
   return rankCatalogueRows(rows, historyText).slice(0, 12).map(mapProduct);
 }
 
