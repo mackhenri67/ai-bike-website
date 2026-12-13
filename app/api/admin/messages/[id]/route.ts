@@ -7,7 +7,17 @@ type Context = { params: Promise<{ id: string }> };
 export function GET(request: Request, context: Context) {
   return chatRequest(async () => {
     const user = await chatActor(true);
-    return chatRpc("lnr_chat_thread", { p_user: user.id, p_admin: true, p_conversation: chatUuid((await context.params).id), p_before: chatCursor(new URL(request.url).searchParams.get("before")) });
+    const conversationId = chatUuid((await context.params).id);
+    const result = await chatRpc("lnr_chat_thread", { p_user: user.id, p_admin: true, p_conversation: conversationId, p_before: chatCursor(new URL(request.url).searchParams.get("before")) });
+    const client = getAdminClient();
+    if (!client) return { ...result, human_support_requested_at: null };
+    const { data, error } = await client.from("chat_conversations")
+      .select("human_support_requested_at").eq("id", conversationId).maybeSingle();
+    if (error) {
+      console.error("[chat] Could not read admin handoff state:", error.code);
+      return { ...result, human_support_requested_at: null };
+    }
+    return { ...result, human_support_requested_at: data?.human_support_requested_at ?? null };
   });
 }
 export function POST(request: Request, context: Context) {
