@@ -31,7 +31,6 @@ export function compactAiCatalogue(
     variantLimit = 6,
     includeSpecs = true,
   ) => {
-    const searchable = `${product.name} ${product.description ?? ""} ${JSON.stringify(product.specs ?? {})}`.toLowerCase();
     const variants = (product.variants ?? [])
       .filter((variant) => variant.available && variant.stock > 0)
       .map((variant) => ({
