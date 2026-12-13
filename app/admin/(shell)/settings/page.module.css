@@ -271,6 +271,5 @@
 .saveButton{min-height:39px;border-radius:8px;background:#edcd58;color:#242b22;border:1px solid #e3c248;font-size:12px;font-weight:700}
 .saveButton:hover:not(:disabled){background:#dfbd42;color:#242b22}
 .uploadArea{background:#fafbf7;border-color:#dce5d3;border-radius:10px}
-.settingsSection :global(.unused){display:none}
 @media(max-width:900px){.settingsGrid{grid-template-columns:1fr}}
 @media(max-width:650px){.pageHeader{align-items:flex-start;flex-direction:column}.title{font-size:25px}.adminOnlyNote{align-self:flex-start}.settingsNav{gap:7px;padding:9px}.settingsNav a{flex:1;justify-content:center;padding:0 9px}.sectionHeader{align-items:flex-start}.settingsGrid>.card{padding:19px}}
