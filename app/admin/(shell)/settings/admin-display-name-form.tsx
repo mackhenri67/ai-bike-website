@@ -22,6 +22,7 @@ export default function AdminDisplayNameForm({
 
   return (
     <section className={styles.card}>
+      <div className={styles.settingsCardIcon} aria-hidden="true">A</div>
       <h2 className={styles.sectionTitle}>Admin header name</h2>
       <p className={styles.hint}>
         Change the name shown in the upper-right corner of the admin dashboard.
