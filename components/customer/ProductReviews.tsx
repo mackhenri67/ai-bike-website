@@ -14,14 +14,19 @@ function Stars({ rating, label }: { rating: number; label?: string }) {
   </span>;
 }
 
-function ReviewForm({ productId, orderId, existingReview }: {
+function ReviewForm({ productId, orderId, existingReview, onDraftStateChange }: {
   productId: string;
   orderId: string;
   existingReview: CustomerProductOwnReview | null;
+  onDraftStateChange?: (active: boolean) => void;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [rating, setRating] = useState(existingReview?.rating ?? 5);
+  const initialRating = existingReview?.rating ?? 5;
+  const [rating, setRating] = useState(initialRating);
+  const [reviewText, setReviewText] = useState(existingReview?.status === "rejected" ? existingReview.review_text : "");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -35,6 +40,11 @@ function ReviewForm({ productId, orderId, existingReview }: {
     setSuccess(null);
     const data = new FormData(formRef.current);
     data.set("rating", String(rating));
+    data.set("reviewText", reviewText);
+    if (consent) data.set("publicConsent", "on");
+    else data.delete("publicConsent");
+    if (photoFile) data.set("photo", photoFile);
+    else data.delete("photo");
     try {
       const result = await submitProductReview(data);
       if (result.error) setError(result.error);
@@ -42,7 +52,11 @@ function ReviewForm({ productId, orderId, existingReview }: {
         setSuccess("Your review is now live. Thank you for sharing your experience!");
         formRef.current?.reset();
         setRating(5);
+        setReviewText("");
+        setPhotoFile(null);
+        setConsent(false);
         setPhotoName("");
+        onDraftStateChange?.(false);
         router.refresh();
       }
     } catch {
@@ -74,15 +88,45 @@ function ReviewForm({ productId, orderId, existingReview }: {
       </div>
     </fieldset>
     <label className={reviewFormStyles.label}>Your review
-      <textarea name="reviewText" minLength={5} maxLength={600} required disabled={busy} defaultValue={existingReview?.status==="rejected"?existingReview.review_text:""} placeholder="How was this product?"/>
+      <textarea
+        name="reviewText"
+        minLength={5}
+        maxLength={600}
+        required
+        disabled={busy}
+        value={reviewText}
+        onChange={event => { setReviewText(event.target.value); onDraftStateChange?.(true); }}
+        placeholder="How was this product?"
+      />
     </label>
     <label className={reviewFormStyles.upload}>
       <span className={reviewFormStyles.uploadIcon} aria-hidden="true">＋</span>
       <span><strong>{photoName||"Attach a photo of this product (optional)"}</strong><small>JPG, PNG or WebP · up to 5 MB</small></span>
-      <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-label="Product review photo" onChange={event=>setPhotoName(event.target.files?.[0]?.name??"")}/>
+      <input
+        name="photo"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={busy}
+        aria-label="Product review photo"
+        onClick={event => event.stopPropagation()}
+        onChange={event => {
+          event.stopPropagation();
+          const file = event.target.files?.[0] ?? null;
+          setPhotoFile(file);
+          setPhotoName(file?.name ?? "");
+          if (file) onDraftStateChange?.(true);
+        }}
+      />
     </label>
     <label className={reviewFormStyles.consent}>
-      <input type="checkbox" name="publicConsent" required disabled={busy}/>
+      <input
+        type="checkbox"
+        name="publicConsent"
+        required
+        disabled={busy}
+        checked={consent}
+        onChange={event => { setConsent(event.target.checked); onDraftStateChange?.(true); }}
+      />
       I agree that my review, display name, and product photo (if attached) will be displayed publicly on this product page.
     </label>
     {error?<p className={reviewFormStyles.error} role="alert">{error}</p>:null}
@@ -95,10 +139,12 @@ export function ProductReviewPanel({
   productId,
   orderId,
   review,
+  onDraftStateChange,
 }: {
   productId: string;
   orderId: string;
   review: CustomerProductOwnReview | null;
+  onDraftStateChange?: (active: boolean) => void;
 }) {
   if (review?.status === "approved") {
     return <div className={styles.ownReview}>
@@ -113,6 +159,7 @@ export function ProductReviewPanel({
     productId={productId}
     orderId={review?.status === "rejected" ? review.order_id : orderId}
     existingReview={review}
+    onDraftStateChange={onDraftStateChange}
   />;
 }
 
