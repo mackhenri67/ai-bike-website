@@ -11,6 +11,7 @@ type Review = {
   image_url: string | null;
   display_name: string;
   created_at: string;
+  admin_reply: string | null;
 };
 
 export default function CustomerReviewsCarousel({ reviews }: { reviews: Review[] }) {
@@ -68,6 +69,7 @@ export default function CustomerReviewsCarousel({ reviews }: { reviews: Review[]
                 ))}
               </div>
               <p className={styles.quote}>“{review.review_text}”</p>
+              {review.admin_reply ? <div className={styles.adminReply}><strong>Reply from LNR Cycle Center</strong><p>{review.admin_reply}</p></div> : null}
               <div className={styles.authorRow}>
                 <p className={styles.author}>{review.display_name}</p>
                 <span className={styles.verified}>Verified custom build</span>
