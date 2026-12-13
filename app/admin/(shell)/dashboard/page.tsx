@@ -319,7 +319,7 @@ export default async function AdminDashboardPage() {
         adminClient.from("gcash_payments").select("id", { count: "exact", head: true }).eq("status", "pending"),
         adminClient.from("orders").select("subtotal,discount,labor_cost").not("status", "eq", "cancelled"),
         adminClient.from("event_registrations").select("amount_paid").eq("payment_status", "paid").eq("status", "registered"),
-        adminClient.from("customers").select("id", { count: "exact", head: true }).not("auth_user_id", "is", null).eq("status", "active").gte("created_at", thirtyDaysAgo),
+        adminClient.from("customers").select("id", { count: "exact", head: true }).not("auth_user_id", "is", null).gte("created_at", thirtyDaysAgo),
       ])
     : [null, null, null, null, null, null, null];
 
