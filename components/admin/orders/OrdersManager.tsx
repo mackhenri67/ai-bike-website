@@ -844,7 +844,7 @@ export default function OrdersManager({
                             setRejectReason("");
                           }}
                         >
-                          Back
+                          Cancel
                         </button>
                       ) : (
                         <button
@@ -891,7 +891,7 @@ export default function OrdersManager({
                 className={styles.modalCancelButton}
                 onClick={closeVerification}
               >
-                {rejecting ? "Cancel" : "Close"}
+                {rejecting ? "Back" : "Close"}
               </button>
             </div>
           </div>
