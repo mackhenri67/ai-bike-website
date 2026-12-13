@@ -172,6 +172,9 @@ test('My Orders preserves product review drafts and defers automatic refresh whi
   assert.match(panel, /activeProductReviewDrafts/);
   assert.match(panel, /refreshOrdersSafely/);
   assert.match(panel, /pendingOrderRefresh/);
+  assert.match(panel, /const returnsInitialized = useRef\(false\)/);
+  assert.match(panel, /const isInitialLoad=!returnsInitialized\.current/);
+  assert.match(panel, /if\(isInitialLoad\)\{setReturnsLoading\(true\);setReturnsError\(null\);\}/);
   assert.match(ui, /value=\{reviewText\}/);
   assert.match(ui, /setPhotoFile\(file\)/);
   assert.match(ui, /data\.set\("photo", photoFile\)/);
