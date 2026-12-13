@@ -1059,66 +1059,72 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     const latestByStep = new Map(
       latestSteps.map((step) => [step.stepNumber, step]),
     );
-    const seenSteps = new Set<number>();
     const preferred = new Map<number, PreferredBikeSelection>();
+    const rawSelections = isRecord(recommendation) && Array.isArray(recommendation.selections)
+      ? recommendation.selections
+      : [];
+    const seenSteps = new Set<number>();
+    let modelSelectionsValid = !providerFallback && rawSelections.length === latestSteps.length;
 
-    // Validate the AI's primary suggestions against the fresh catalogue.
-    // The compatibility resolver may replace them only with real in-stock
-    // alternatives from the same builder category.
-    for (const choice of recommendation.selections) {
-      if (
-        !isRecord(choice) ||
-        typeof choice.stepNumber !== "number" ||
-        !Number.isInteger(choice.stepNumber) ||
-        typeof choice.productId !== "string" ||
-        typeof choice.reason !== "string" ||
-        !Array.isArray(choice.variantOptions) ||
-        choice.variantOptions.some(
-          (item) =>
-            !isRecord(item) ||
-            typeof item.label !== "string" ||
-            typeof item.value !== "string",
-        ) ||
-        seenSteps.has(choice.stepNumber)
-      ) {
-        return reply({ error: "Groq returned an invalid or duplicate selection." }, 502);
+    if (modelSelectionsValid) {
+      for (const choice of rawSelections) {
+        if (
+          !isRecord(choice) ||
+          typeof choice.stepNumber !== "number" ||
+          !Number.isInteger(choice.stepNumber) ||
+          typeof choice.productId !== "string" ||
+          !Array.isArray(choice.variantOptions) ||
+          choice.variantOptions.some((item) =>
+            !isRecord(item) || typeof item.label !== "string" || typeof item.value !== "string") ||
+          seenSteps.has(choice.stepNumber)
+        ) {
+          modelSelectionsValid = false;
+          break;
+        }
+
+        const step = latestByStep.get(choice.stepNumber);
+        const product = step?.products.find((item) => item.id === choice.productId);
+        if (!step || !product || !offeredIds.get(choice.stepNumber)?.has(choice.productId)) {
+          modelSelectionsValid = false;
+          break;
+        }
+
+        const variantOptions = Object.fromEntries(
+          (choice.variantOptions as { label: string; value: string }[]).map((item) => [item.label, item.value]),
+        );
+        const axes = builderAxes(step, product);
+        const invalidOption = Object.entries(variantOptions).some(([label, value]) => {
+          const axis = axes.find((item) => item.label === label);
+          return !axis || (axis.options.length > 0 && !axis.options.includes(value));
+        });
+        if (invalidOption || (product.variants?.length && !builderVariant(product, variantOptions))) {
+          modelSelectionsValid = false;
+          break;
+        }
+
+        seenSteps.add(choice.stepNumber);
+        preferred.set(choice.stepNumber, {
+          productId: product.id,
+          variantOptions,
+          reason: "Selected from the live catalogue to match the rider request.",
+        });
       }
-
-      const step = latestByStep.get(choice.stepNumber);
-      const product = step?.products.find((item) => item.id === choice.productId);
-      if (
-        !step ||
-        !product ||
-        !offeredIds.get(choice.stepNumber)?.has(choice.productId)
-      ) {
-        return reply({
-          error: "A suggested product is invalid, unavailable, or in the wrong category. Please try again.",
-        }, 502);
-      }
-
-      seenSteps.add(choice.stepNumber);
-      const variantOptions = Object.fromEntries(
-        (choice.variantOptions as { label: string; value: string }[]).map(
-          (item) => [item.label, item.value],
-        ),
-      );
-      preferred.set(choice.stepNumber, {
-        productId: product.id,
-        variantOptions,
-        reason: choice.reason.trim().slice(0, 500),
-      });
     }
 
     if (
       seenSteps.size !== latestByStep.size ||
-      !steps.every((step) => seenSteps.has(step.stepNumber))
+      !latestSteps.every((step) => seenSteps.has(step.stepNumber))
     ) {
-      return reply({ error: "The builder steps changed. Please request a new recommendation." }, 409);
+      modelSelectionsValid = false;
     }
-
-    const intent = inferBikeIntent(prompt, recommendation.intent);
-    // Enforce the priority limit locally; Groq strict schemas reject maxItems.
-    intent.priorities = intent.priorities.slice(0, 5);
+    if (!modelSelectionsValid) {
+      preferred.clear();
+      providerFallback = true;
+      console.warn("[bike-recommendation] Model selections were incomplete or invalid; using compatibility-aware catalogue fallback", {
+        reason: providerFallbackReason || "Invalid or incomplete selection response",
+      });
+    }
+    const intent = inferBikeIntent(prompt);
     // First try a complete build at or below the customer's preferred budget.
     // If no budget-fitting build avoids known compatibility conflicts, choose
     // the lowest-priced complete build among the best compatible in-stock
@@ -1175,7 +1181,10 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       // Never display the model's free-form cost claims. The summary is
       // generated from the validated interpretation; prices come only from
       // the final server-selected catalogue records below.
-      explanation: describeBikeIntent(intent, budgetFallbackApplied),
+      explanation: providerFallback
+        ? "The AI selection service could not provide a valid response, so a catalogue-based recommendation was assembled using your riding preferences, rider fit, available stock, and compatibility checks. " + describeBikeIntent(intent, budgetFallbackApplied)
+        : describeBikeIntent(intent, budgetFallbackApplied),
+      recommendationSource: providerFallback ? "catalogue_fallback" : "ai",
       intent,
       fitReview,
       totalCents: resolved.totalCents,
