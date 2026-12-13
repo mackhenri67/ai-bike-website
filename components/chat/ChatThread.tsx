@@ -185,7 +185,7 @@ export default function ChatThread({
       setDraft((current) => current.trim() === body ? "" : current);
       attempt.current = null;
 
-      if (enableProductAssistant && role === "customer" && body && !currentAttempt.image) {
+      if (enableProductAssistant && role === "customer" && !chat.humanSupportRequestedAt && body && !currentAttempt.image) {
         void requestProductAssistant(sent.conversation_id, currentAttempt.id, body);
       }
     } catch (error) {
