@@ -58,7 +58,7 @@ export async function getDashboardStats(): Promise<QueryResult<DashboardStats>> 
       return { data: null, error: toFriendlyDbError(ticketSales.error) };
     }
 
-    // Dashboard Total Sales includes product orders, custom-bike builds,
+    // Today's Sales includes product orders, custom-bike builds,
     // labor revenue, and paid event ticket registrations.
     const todaySales =
       (sales.data as
