@@ -233,8 +233,33 @@ test("Recommendation requests ask for one budget detail and never repeat the cla
 });
 test("Recommendation clarification metadata is hidden from the customer and admin preview",()=>{
  const chat=loader()("lib/chat/product-cards.ts");
- const marker="[[LNR_RECOMMENDATION_BUDGET_PENDING]]";
- const body="What's your budget?\n\n"+marker;
- assert.deepEqual(chat.parseProductCardMessage(body),{text:"What's your budget?",products:[]});
- assert.equal(chat.stripProductCardPayload(body),"What's your budget?");
+ const marker="[[LNR_RECOMMENDATION_FOLLOWUP_PENDING]]";
+ const body="What kind of riding do you usually do?\n\n"+marker;
+ assert.deepEqual(chat.parseProductCardMessage(body),{text:"What kind of riding do you usually do?",products:[]});
+ assert.equal(chat.stripProductCardPayload(body),"What kind of riding do you usually do?");
 });
+test("Broad accessory requests ask for one useful riding preference and never repeat it",()=>{
+ const flow=loader()("lib/chat/recommendation-flow.ts");
+ const ask=flow.shouldAskForAccessoryPreference;
+ assert.equal(ask("What accessories do you recommend?","What accessories do you recommend?"),true);
+ assert.equal(ask("Can you recommend accesorries like glovess?","Can you recommend accesorries like glovess?"),true);
+ assert.equal(ask("What accessories are useful for mountain biking?","What accessories are useful for mountain biking?"),false);
+ assert.equal(ask("What accessories do you recommend?","What accessories do you recommend?\nI mostly commute.",true),false);
+ assert.equal(ask("Mostly road riding","What accessories do you recommend?\nMostly road riding",true),false);
+ assert.equal(ask("Do you have cycling gloves?","Do you have cycling gloves?"),false);
+});
+test("Catalogue discovery ranks accessory categories and searches product specifications",()=>{
+ const discovery=loader()("lib/chat/product-discovery.ts");
+ const rows=[
+  {id:"frame",name:"Trail MTB Frame",category:{name:"Frames",slug:"frames"},description:"Mountain bike frame"},
+  {id:"helmet",name:"Trail Helmet",category:{name:"Accessories",slug:"accessories"},description:"Protective helmet for mountain biking"},
+  {id:"gloves",name:"Cycling Gloves",category:{name:"Apparel",slug:"apparel"},description:"Grip and comfort for long rides"},
+  {id:"pump",name:"Mini Pump",category:{name:"Tools",slug:"tools"},specs:"Portable repair and inflation tool"},
+ ];
+ const ranked=discovery.rankCatalogueRows(rows,"What accessories do you recommend for mountain biking?");
+ assert.equal(ranked[0].id,"helmet");
+ assert.ok(ranked.findIndex(row=>row.id==="gloves")<ranked.findIndex(row=>row.id==="frame"));
+ const misspelled=discovery.rankCatalogueRows(rows,"Can you recommend glovess? What accessories are available?");
+ assert.equal(misspelled[0].id,"gloves");
+});
+

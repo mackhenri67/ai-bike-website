@@ -1,4 +1,4 @@
-import { RECOMMENDATION_BUDGET_PENDING_MARKER } from "./recommendation-flow";
+import { RECOMMENDATION_FOLLOWUP_PENDING_MARKER } from "./recommendation-flow";
 
 export type ChatProductCard = {
   id: string;
