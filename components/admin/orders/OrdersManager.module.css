@@ -1137,6 +1137,28 @@
   overflow-wrap: anywhere;
 }
 
+.shippingLabelAmount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #777;
+}
+.shippingLabelAmount span {
+  color: #333;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.shippingLabelAmount strong {
+  color: #000;
+  font-size: 16px;
+  font-weight: 900;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
 .shippingLabelSection {
   padding: 12px 0;
   border-bottom: 1px solid #777;
