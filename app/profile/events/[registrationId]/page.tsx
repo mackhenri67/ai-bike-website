@@ -109,7 +109,13 @@ export default async function CustomerEventDetailsPage({
   const status = registration.gcash_refund_pending ? "GCash refund in progress" : statusLabel(registration.status, registration.payment_status);
   const isCancelled = registration.status === "cancelled" && registration.gcash_refund_pending !== true;
   const isEventCancelled = event?.status === "cancelled";
+  const isCancellationState = isCancelled || isEventCancelled;
   const isPaid = registration.payment_status === "paid";
+  const hasSubmittedPayment = isPaid || registration.payment_status === "refunded" || Boolean(registration.proof_screenshot_url);
+  const canShowGcashRefundDetails = registration.payment_method === "gcash"
+    && Number(registration.amount_paid) > 0
+    && hasSubmittedPayment
+    && isCancellationState;
   const amount = Number(registration.amount_paid || 0).toLocaleString("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -292,12 +298,30 @@ export default async function CustomerEventDetailsPage({
             </section>
 
             <aside className={styles.sideColumn}>
-              {!registration.gcash_refund_pending ? <section className={styles.nextStepPanel} aria-labelledby="entry-pass-title">
-                <p className={styles.eyebrow}>ON EVENT DAY</p>
-                <h2 id="entry-pass-title">Your event entry pass</h2>
-                <p>Have your ticket ready at check-in. The QR code lets event staff verify your registration quickly.</p>
-                <EventTicketDialog registration={registration} />
-              </section> : <section className={styles.nextStepPanel} aria-label="GCash refund status"><p className={styles.eyebrow}>TICKET TEMPORARILY ON HOLD</p><h2>GCash refund in progress</h2><p>Your event registration remains in Refunds while LNR verifies the payment and processes the transfer. The ticket will remain unavailable until this request is settled.</p></section>}
+              {registration.gcash_refund_pending ? (
+                <section className={styles.nextStepPanel} aria-label="GCash refund status">
+                  <p className={styles.eyebrow}>TICKET TEMPORARILY ON HOLD</p>
+                  <h2>GCash refund in progress</h2>
+                  <p>Your event registration remains in Refunds while LNR verifies the payment and processes the transfer. The ticket will remain unavailable until this request is settled. You can review or submit your GCash refund details in the Payment Summary below.</p>
+                </section>
+              ) : isCancellationState ? (
+                <section className={styles.nextStepPanel} aria-labelledby="cancelled-event-title">
+                  <p className={styles.eyebrow}>{isEventCancelled ? "EVENT CANCELLED" : "REGISTRATION CANCELLED"}</p>
+                  <h2 id="cancelled-event-title">{isEventCancelled ? "This event will no longer take place" : "Your event registration was cancelled"}</h2>
+                  <p>
+                    {isEventCancelled
+                      ? "This event has been cancelled by LNR Cycle Center, so your entry pass is no longer valid. If you submitted a GCash payment, use the GCash Refund Details button in the Payment Summary below so the team can arrange your refund."
+                      : "Your entry pass is no longer valid because this registration was cancelled. If you paid through GCash, use the GCash Refund Details button in the Payment Summary below to provide the account for your refund."}
+                  </p>
+                </section>
+              ) : (
+                <section className={styles.nextStepPanel} aria-labelledby="entry-pass-title">
+                  <p className={styles.eyebrow}>ON EVENT DAY</p>
+                  <h2 id="entry-pass-title">Your event entry pass</h2>
+                  <p>Have your ticket ready at check-in. The QR code lets event staff verify your registration quickly.</p>
+                  <EventTicketDialog registration={registration} />
+                </section>
+              )}
 
               <section className={styles.paymentPanel} aria-labelledby="payment-title">
                 <p className={styles.eyebrow}>PAYMENT SUMMARY</p>
@@ -327,7 +351,7 @@ export default async function CustomerEventDetailsPage({
                   </div>
                 ) : null}
 
-                {(registration.gcash_refund_pending || (registration.status === "cancelled" && registration.payment_method === "gcash" && Number(registration.amount_paid) > 0 && (registration.payment_status === "paid" || registration.payment_status === "refunded"))) ? (
+                {(registration.gcash_refund_pending || canShowGcashRefundDetails) ? (
                   <CustomerGcashRefundDetails
                     type="event"
                     resourceId={registration.id}
@@ -335,7 +359,10 @@ export default async function CustomerEventDetailsPage({
                   />
                 ) : null}
 
-                {registration.status === "registered" && registration.payment_status !== "paid" ? (
+                {registration.status === "registered"
+                  && !isEventCancelled
+                  && registration.payment_status !== "paid"
+                  && (!registration.proof_screenshot_url || isPaymentRejected) ? (
                   <Link href={"/event-payment/" + encodeURIComponent(registration.registration_code)} className={styles.primaryLink}>
                     View payment instructions
                   </Link>
