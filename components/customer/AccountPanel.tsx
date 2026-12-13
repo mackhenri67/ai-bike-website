@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { EventAnnouncementRow, EventRegistrationRow, OrderRow } from "@/lib/data/types";
 import { cancelAccountItem } from "@/app/profile/account-actions";
 import { accountPaymentLabel } from "@/lib/account-payment";
-import EventTicketCard from "./EventTicketCard";
+import EventTicketDialog from "./EventTicketDialog";
 import BuildReviewForm from "./BuildReviewForm";
 import { ProductReviewPanel } from "./ProductReviews";
 import { ReturnItemDialog } from "./returns/ReturnOrderItem";
@@ -32,10 +32,10 @@ function orderStageStartedAt(order:OrderRow,stage:string):string|null{
   if(latest?.created_at)return latest.created_at;
   return stage==="order_placed"?order.created_at:null;
 }
-function Modal({ title, children, onClose, busy=false, ticketStyle=false }: { title: string; children: ReactNode; onClose:()=>void; busy?:boolean; ticketStyle?:boolean }) {
+function Modal({ title, children, onClose, busy=false }: { title: string; children: ReactNode; onClose:()=>void; busy?:boolean }) {
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous;};},[]);
-  return <dialog ref={ref} className={`${styles.dialog} ${ticketStyle ? styles.ticketDialog : ""}`} aria-label={title} onCancel={(event)=>{event.preventDefault();if(!busy)onClose();}} onClose={()=>{if(!ref.current?.open)onClose();}} onClick={(event)=>{if(!busy&&event.target===event.currentTarget)onClose();}}><div className={styles.dialogContent}><button type="button" className={styles.close} onClick={onClose} disabled={busy} aria-label="Close dialog">×</button>{children}{ticketStyle?<button type="button" className={styles.ticketPrintButton} onClick={()=>window.print()} aria-label="Print e-ticket"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7V2.75h9V7M5.5 14H4a1.75 1.75 0 0 1-1.75-1.75v-3.5A1.75 1.75 0 0 1 4 7h12a1.75 1.75 0 0 1 1.75 1.75v3.5A1.75 1.75 0 0 1 16 14h-1.5"/><path d="M5.5 11.5h9v5.75h-9zM14.5 9.75h.01"/></svg>Print</button>:null}</div></dialog>;
+  return <dialog ref={ref} className={styles.dialog} aria-label={title} onCancel={(event)=>{event.preventDefault();if(!busy)onClose();}} onClose={()=>{if(!ref.current?.open)onClose();}} onClick={(event)=>{if(!busy&&event.target===event.currentTarget)onClose();}}><div className={styles.dialogContent}><button type="button" className={styles.close} onClick={onClose} disabled={busy} aria-label="Close dialog">×</button>{children}</div></dialog>;
 }
 function OrderItemPreview({
   item,
@@ -351,7 +351,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   </section>
   {returnOrder?<Modal title="Choose an item to return" onClose={()=>setReturnOrder(null)}><h2 className={styles.confirmTitle}>Choose an item</h2><p className={styles.confirmText}>Select the product to request a return/refund or check its review status.</p><div className={styles.returnPicker}>{returnOrder.order_items?.map(item=><button type="button" key={item.id} onClick={()=>{setReturnItem({order:returnOrder,item});setReturnOrder(null);}}>{item.product_name}<span>Quantity: {item.quantity}</span></button>)}</div></Modal>:null}
   {returnItem?<ReturnItemDialog key={returnItem.item.id} order={returnItem.order} item={returnItem.item} onClose={()=>setReturnItem(null)}/>:null}
-  {ticket?<Modal title="Event entry pass" ticketStyle onClose={()=>setTicket(null)}><div className={styles.ticketSurface}><EventTicketCard registration={ticket}/></div></Modal>:null}
+  {ticket?<EventTicketDialog registration={ticket} open onClose={()=>setTicket(null)} />:null}
   {cancel?<Modal title="Confirm cancellation" onClose={()=>{if(!pending)setCancel(null);}} busy={pending}><h2 className={styles.confirmTitle}>Confirm Cancellation?</h2><p className={styles.confirmText}>Your {kind==='orders'?'order':'registration'} for <strong>{cancel.name}</strong> will be cancelled. {kind==='orders'?"A GCash order with submitted payment proof or verified payment will move temporarily to Returns / Refunds. It becomes Cancelled only after the refund transfer is completed.":"A GCash event registration with submitted payment proof or verified payment will move temporarily to Refunds. It becomes Cancelled only after the refund transfer is completed."}</p>{error?<p className={styles.error} role="alert">{error}</p>:null}<div className={styles.confirmActions}><button type="button" className={styles.keep} onClick={()=>setCancel(null)} disabled={pending}>Keep it</button><button type="button" className={styles.danger} onClick={confirmCancellation} disabled={pending}>{pending?'Cancelling…':'Confirm cancellation'}</button></div></Modal>:null}
   {refundFollowUp?<CustomerGcashRefundDetails key={refundFollowUp.type+refundFollowUp.id} type={refundFollowUp.type} resourceId={refundFollowUp.id} reference={refundFollowUp.reference} autoOpen onSubmitted={()=>router.refresh()} onDismiss={()=>{setRefundFollowUp(null);router.refresh();}}/>:null}
   </>;

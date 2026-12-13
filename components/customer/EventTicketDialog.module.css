@@ -21,14 +21,25 @@
   outline-offset:3px;
 }
 
-/* Match the centered, ticket-only popup used in My Events. */
-.dialog{
+/* Use the same fixed, blurred overlay as the working GCash refund-details modal. */
+.backdrop{
   position:fixed;
   inset:0;
+  z-index:1200;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:#17201880;
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+}
+.dialog{
+  position:relative;
   width:min(760px,calc(100% - 32px));
   max-height:calc(100svh - 48px);
   height:fit-content;
-  margin:auto;
+  margin:0;
   padding:42px 0 0;
   border:0;
   border-radius:12px;
@@ -37,7 +48,6 @@
   color:#303030;
   box-shadow:none;
 }
-.dialog::backdrop{background:rgba(0,0,0,.48);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .dialogContent{
   position:relative;
   display:flex;
@@ -93,17 +103,26 @@
 }
 .ticketSurface :global(.ticket){max-width:612px;margin:0 auto}
 @media(max-width:600px){
-  .dialog{width:calc(100% - 18px);max-height:calc(100svh - 48px);padding-top:42px}
+  .backdrop{padding:9px}
+  .dialog{width:100%;max-height:calc(100svh - 48px);padding-top:42px}
   .ticketSurface{max-height:calc(100svh - 140px)}
 }
 @media print{
   @page{size:auto;margin:12mm}
   body *{visibility:hidden!important}
-  .dialog[open],.dialog[open] *{visibility:visible!important}
-  .dialog[open]{
+  .backdrop,.backdrop *{visibility:visible!important}
+  .backdrop{
     position:absolute!important;
     inset:0 auto auto 0!important;
     display:block!important;
+    width:100%!important;
+    padding:0!important;
+    background:#fff!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  .dialog{
+    position:static!important;
     width:100%!important;
     max-width:none!important;
     max-height:none!important;
@@ -113,9 +132,8 @@
     overflow:visible!important;
     background:#fff!important;
   }
-  .dialog::backdrop{display:none!important}
   .printButton,.close{display:none!important}
-  .dialogContent{padding:0!important}
+  .dialogContent{display:block!important;padding:0!important}
   .ticketSurface{max-height:none!important;overflow:visible!important}
   .ticketSurface :global(.ticket){max-width:100%!important;margin:0 auto!important;box-shadow:none!important;break-inside:avoid}
 }
