@@ -827,14 +827,16 @@ export default function OrdersManager({
                       </div>
                     ) : null}
                     <div className={styles.modalActions}>
-                      <button
-                        type="button"
-                        className={styles.approvePaymentButton}
-                        disabled={reviewing}
-                        onClick={() => void handleReview("paid")}
-                      >
-                        {reviewing ? "Saving…" : "Approve Payment"}
-                      </button>
+                      {!rejecting ? (
+                        <button
+                          type="button"
+                          className={styles.approvePaymentButton}
+                          disabled={reviewing}
+                          onClick={() => void handleReview("paid")}
+                        >
+                          {reviewing ? "Saving…" : "Approve Payment"}
+                        </button>
+                      ) : null}
                       {rejecting ? (
                         <button
                           type="button"
