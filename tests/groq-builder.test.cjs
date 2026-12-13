@@ -84,6 +84,7 @@ test('Groq request uses strict schema and database prices', async () => {
   assert.equal(result.status, 200);
   assert.equal(result.body.total, 500);
   assert.equal(result.body.totalCents, 50000);
+  assert.equal(result.body.recommendationSource, 'ai');
   assert.notEqual(result.body.explanation, 'Suitable');
 });
 test('Groq timeout returns structured timeout', async () => {
