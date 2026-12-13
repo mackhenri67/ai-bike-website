@@ -14,7 +14,7 @@ export function parseProductCardMessage(body: string): {
   text: string;
   products: ChatProductCard[];
 } {
-  const visibleBody = body.replaceAll(RECOMMENDATION_BUDGET_PENDING_MARKER, "").trim();
+  const visibleBody = body.replaceAll(RECOMMENDATION_FOLLOWUP_PENDING_MARKER, "").replaceAll(RECOMMENDATION_BUDGET_PENDING_MARKER, "").trim();
   const start = visibleBody.lastIndexOf(MARKER);
   if (start < 0) return { text: visibleBody, products: [] };
 
@@ -57,7 +57,7 @@ export function parseProductCardMessage(body: string): {
 }
 
 export function stripProductCardPayload(body: string): string {
-  const visibleBody = body.replaceAll(RECOMMENDATION_BUDGET_PENDING_MARKER, "").trim();
+  const visibleBody = body.replaceAll(RECOMMENDATION_FOLLOWUP_PENDING_MARKER, "").replaceAll(RECOMMENDATION_BUDGET_PENDING_MARKER, "").trim();
   const start = visibleBody.lastIndexOf(MARKER);
   return start < 0 ? visibleBody : visibleBody.slice(0, start).trim();
 }
