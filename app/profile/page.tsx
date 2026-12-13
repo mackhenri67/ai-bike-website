@@ -53,6 +53,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   ) : null}
                   <p className={styles.locationLabel}>Street Name, Building, House No.</p>
                   <p className={styles.locationAddress}>{location.address}</p>
+                  {location.landmark ? (
+                    <>
+                      <p className={styles.locationLabel}>Landmark</p>
+                      <p className={styles.locationAddress}>{location.landmark}</p>
+                    </>
+                  ) : null}
                   <p className={styles.locationCoords}>
                     {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}
                   </p>
