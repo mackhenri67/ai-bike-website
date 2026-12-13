@@ -39,6 +39,7 @@ export async function saveCustomerLocation(
   }
 
   const label = String(formData.get("label") ?? "").trim() || null;
+  const landmark = String(formData.get("landmark") ?? "").trim() || null;
   const address = String(formData.get("address") ?? "").trim();
 
   const latitude = Number(formData.get("latitude") ?? NaN);
@@ -83,6 +84,7 @@ export async function saveCustomerLocation(
 
   const result = await upsertCustomerLocation(customer.id, {
     label,
+    landmark,
     address,
     latitude,
     longitude,
