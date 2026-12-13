@@ -41,11 +41,6 @@ export default async function AdminSettingsPage() {
         <span className={styles.adminOnlyNote}>Administrator only</span>
       </header>
 
-      <nav className={styles.settingsNav} aria-label="Settings sections">
-        <a href="#settings-payments">Payments &amp; delivery <span aria-hidden="true">↓</span></a>
-        <a href="#settings-storefront">Storefront <span aria-hidden="true">↓</span></a>
-        <a href="#settings-account">Admin account <span aria-hidden="true">↓</span></a>
-      </nav>
 
       <section className={styles.settingsSection} id="settings-payments">
         <div className={styles.sectionHeader}>
