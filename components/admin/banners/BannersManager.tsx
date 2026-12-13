@@ -73,7 +73,7 @@ export default function BannersManager() {
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <h1 className={styles.title}>Homepage banner images</h1>
+          <h2 className={styles.title}>Homepage banner images</h2>
           <p className={styles.description}>
             Upload images for the public storefront.
           </p>
