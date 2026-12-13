@@ -8,7 +8,6 @@ import { canViewEventAnnouncements } from "@/lib/account-orders";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import EventTicketDialog from "@/components/customer/EventTicketDialog";
-import CustomerGcashRefundDetails from "@/components/customer/GcashRefundDetails";
 import styles from "../event-details-layout.module.css";
 
 export const dynamic = "force-dynamic";
@@ -117,12 +116,6 @@ export default async function CustomerEventDetailsPage({
   const headingStatus = registration.gcash_refund_pending ? "GCash refund in progress" : isEventCancelled ? "Event cancelled" : status;
   const isPaymentRejected = registration.payment_status === "rejected" || registration.payment_status === "failed";
   const isRefunded = registration.payment_status === "refunded";
-  const hasGcashPaymentSubmission = registration.payment_method === "gcash"
-    && Number(registration.amount_paid) > 0
-    && (isPaid || isRefunded || (registration.payment_status === "pending" && Boolean(registration.proof_screenshot_url)));
-  const canShowGcashRefundDetails = !isEventCancelled
-    && hasGcashPaymentSubmission
-    && (isCancelled || registration.gcash_refund_pending === true);
   const statusStyle = registration.gcash_refund_pending
     ? styles.pendingPill
     : isCancelled || isEventCancelled
@@ -302,10 +295,7 @@ export default async function CustomerEventDetailsPage({
                 <section className={styles.nextStepPanel} aria-label="GCash refund status">
                   <p className={styles.eyebrow}>TICKET TEMPORARILY ON HOLD</p>
                   <h2>GCash refund in progress</h2>
-                  <p>Your event registration remains in Refunds while LNR verifies the payment and processes the transfer. The ticket will remain unavailable until this request is settled. Use the GCash Refund Details button below to review your submitted account.</p>
-                  {canShowGcashRefundDetails ? (
-                    <CustomerGcashRefundDetails type="event" resourceId={registration.id} reference={registration.registration_code} />
-                  ) : null}
+                  <p>Your event registration remains in Refunds while LNR verifies the payment and processes the transfer. The ticket will remain unavailable until this request is settled. You can review or submit your GCash refund details in the Payment Summary below.</p>
                 </section>
               ) : (isCancelled || isEventCancelled) ? (
                 <section className={styles.nextStepPanel} aria-labelledby="cancelled-event-title">
@@ -314,13 +304,8 @@ export default async function CustomerEventDetailsPage({
                   <p>
                     {isEventCancelled
                       ? "This event has been cancelled by LNR Cycle Center, so your entry pass is no longer valid. If you submitted a GCash payment, contact LNR Cycle Center through Messages for information about any applicable refund."
-                      : canShowGcashRefundDetails
-                        ? "Your entry pass is no longer valid because this registration was cancelled. If you paid through GCash, use the GCash Refund Details button below to provide or review the account for your refund."
-                        : "Your entry pass is no longer valid because this registration was cancelled. If you paid through GCash, contact LNR Cycle Center through Messages for information about any applicable refund."}
+                      : "Your entry pass is no longer valid because this registration was cancelled. If you paid through GCash, contact LNR Cycle Center through Messages for information about any applicable refund."}
                   </p>
-                  {canShowGcashRefundDetails ? (
-                    <CustomerGcashRefundDetails type="event" resourceId={registration.id} reference={registration.registration_code} />
-                  ) : null}
                 </section>
               ) : (
                 <section className={styles.nextStepPanel} aria-labelledby="entry-pass-title">
