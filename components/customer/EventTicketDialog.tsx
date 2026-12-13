@@ -23,6 +23,7 @@ export default function EventTicketDialog({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const dialogSectionRef = useRef<HTMLElement>(null);
+  const wasOpenRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const closeActionRef = useRef<() => void>(() => {});
 
@@ -34,10 +35,12 @@ export default function EventTicketDialog({
 
   useEffect(() => {
     if (!isOpen) {
-      if (!controlled) triggerRef.current?.focus();
+      if (wasOpenRef.current && !controlled) triggerRef.current?.focus();
+      wasOpenRef.current = false;
       return;
     }
 
+    wasOpenRef.current = true;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
