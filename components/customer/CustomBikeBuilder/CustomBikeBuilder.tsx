@@ -1177,6 +1177,18 @@ export default function CustomBikeBuilder({
           </section>
         ) : null}
 
+        {aiGenerated && aiFitReview ? (
+          <section className={styles.optionsCard} aria-label="Rider fit starting point">
+            <h2 className={styles.optionsTitle}>Rider fit starting point</h2>
+            <div className={styles.fitSummary}>
+              {aiFitReview.heightCm !== null ? <span>Height: <strong>{aiFitReview.heightCm} cm</strong></span> : null}
+              {aiFitReview.inseamCm !== null ? <span>Inseam: <strong>{aiFitReview.inseamCm} cm</strong></span> : null}
+              {aiFitReview.frameSize ? <span>Suggested frame size: <strong>{aiFitReview.frameSize}</strong></span> : null}
+            </div>
+            <p className={styles.aiDesc}>{aiFitReview.notice}</p>
+          </section>
+        ) : null}
+
         {aiGenerated ? (
           <section className={`${styles.optionsCard} ${styles.refineCard}`} aria-label="Refine your AI-generated build" aria-busy={refineLoading}>
             <h2 className={styles.optionsTitle}>Refine your build with AI</h2>
