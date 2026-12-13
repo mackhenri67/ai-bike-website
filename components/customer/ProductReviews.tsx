@@ -52,7 +52,7 @@ function ReviewForm({ productId, orderId, existingReview }: {
     }
   }
 
-  return <form ref={formRef} className={reviewFormStyles.form} onSubmit={handleSubmit}>
+  return <form ref={formRef} className={reviewFormStyles.form} onSubmit={handleSubmit} data-stop-order-navigation onClick={(event) => event.stopPropagation()}>
     <input type="hidden" name="productId" value={productId}/>
     <input type="hidden" name="orderId" value={orderId}/>
     <div className={reviewFormStyles.heading}>
