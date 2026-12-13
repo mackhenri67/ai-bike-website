@@ -8,8 +8,18 @@ export async function getDashboardStats(): Promise<QueryResult<DashboardStats>> 
   if (!admin) return { data: null, error: missingServiceRoleMessage() };
 
   try {
-    const startOfToday = new Date();
-    startOfToday.setUTCHours(0, 0, 0, 0);
+    const todayParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const todayPart = (type: string) =>
+      todayParts.find((part) => part.type === type)?.value ?? "";
+    const startOfToday = new Date(
+      `${todayPart("year")}-${todayPart("month")}-${todayPart("day")}T00:00:00+08:00`,
+    );
+    const startOfTomorrow = new Date(startOfToday.getTime() + 86400000);
 
     const [newOrders, processingOrders, sales, ticketSales, lowStock] =
       await Promise.all([
@@ -25,11 +35,13 @@ export async function getDashboardStats(): Promise<QueryResult<DashboardStats>> 
           .from("orders")
           .select("subtotal, discount, custom_build_id, labor_cost")
           .gte("created_at", startOfToday.toISOString())
+          .lt("created_at", startOfTomorrow.toISOString())
           .not("status", "eq", "cancelled"),
         admin
           .from("event_registrations")
           .select("amount_paid")
           .gte("created_at", startOfToday.toISOString())
+          .lt("created_at", startOfTomorrow.toISOString())
           .eq("payment_status", "paid")
           .eq("status", "registered"),
         admin
