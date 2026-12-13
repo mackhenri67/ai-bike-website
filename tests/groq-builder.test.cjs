@@ -116,9 +116,11 @@ test('stock disappearing during generation is rejected', async () => {
   assert.equal(result.status, 422);
 });
 
-test('oversized upstream request returns a useful size error', async () => {
+test('oversized upstream request returns a catalogue-based fallback', async () => {
   const result = await route({ generate: async () => ({ ok: false, status: 413 }) }).POST(request());
-  assert.equal(result.status, 503); assert.equal(result.body.code, 'AI_REQUEST_TOO_LARGE');
+  assert.equal(result.status, 200);
+  assert.equal(result.body.recommendationSource, 'catalogue_fallback');
+  assert.equal(result.body.selections[0].productId, 'frame');
 });
 test('large catalogue stays bounded with every step and cheapest options retained', () => {
   const { compactAiCatalogue } = compile('lib/ai-catalogue.ts');
