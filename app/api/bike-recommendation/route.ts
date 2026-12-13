@@ -422,6 +422,7 @@ async function refineBikeBuild(
       null,
       pricePriority,
       intent,
+      riderFit,
       preserveSteps,
       true,
     );
