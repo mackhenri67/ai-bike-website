@@ -930,7 +930,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       ]),
       body: JSON.stringify({
         model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
-        max_completion_tokens: 2_048,
+        max_completion_tokens: 1_200,
         reasoning_effort: "low",
         messages: [
           { role: "system", content: [
@@ -952,59 +952,38 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         response_format: {
           type: "json_schema",
           json_schema: {
-            name: "bike_recommendation",
+            name: "bike_part_selections",
             strict: true,
             schema: {
-          type: "object",
-          properties: {
-            status: { type: "string", enum: ["ok"] },
-            explanation: { type: "string" },
-            intent: {
               type: "object",
               properties: {
-                ridingStyle: {
-                  type: "string",
-                  enum: ["road", "mountain", "gravel", "commuting", "touring", "racing", "downhill", "trail", "fitness", "casual", "all_round", "unspecified"],
-                },
-                priorities: {
+                selections: {
                   type: "array",
                   items: {
-                    type: "string",
-                    enum: ["comfort", "performance", "durability", "lightweight", "versatility", "style", "wet_weather", "low_maintenance", "value"],
+                    type: "object",
+                    properties: {
+                      stepNumber: { type: "integer" },
+                      productId: { type: "string" },
+                      variantOptions: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: { label: { type: "string" }, value: { type: "string" } },
+                          required: ["label", "value"],
+                          additionalProperties: false,
+                        },
+                      },
+                    },
+                    required: ["stepNumber", "productId", "variantOptions"],
+                    additionalProperties: false,
                   },
                 },
-                selectionMode: {
-                  type: "string",
-                  enum: ["balanced", "economy", "value", "performance", "comfort", "durability", "lightweight", "versatile", "style", "premium"],
-                },
-                pricePreference: {
-                  type: "string",
-                  enum: ["none", "lowest_cost", "best_value", "premium"],
-                },
               },
-              required: ["ridingStyle", "priorities", "selectionMode", "pricePreference"],
+              required: ["selections"],
               additionalProperties: false,
             },
-            selections: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  stepNumber: { type: "integer" },
-                  productId: { type: "string" },
-                  reason: { type: "string" },
-                  variantOptions: { type: "array", items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"], additionalProperties: false } },
-                },
-                required: ["stepNumber", "productId", "reason", "variantOptions"],
-                additionalProperties: false,
-              },
-            },
           },
-          required: ["status", "explanation", "intent", "selections"],
-          additionalProperties: false,
-        },
-          },
-        },
+        }
       }),
     });
     if (response.status === 413) {
