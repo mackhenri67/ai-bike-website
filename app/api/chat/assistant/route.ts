@@ -74,25 +74,25 @@ export const maxDuration = 30;
 type HistoryMessage = { sender_role: "customer" | "admin"; body: string; client_id: string };
 const PRODUCT_SIGNALS = /\b(product|products|bike|bicycle|road|mountain|gravel|helmet|frame|fork|handlebar|stem|wheel|rim|tire|tyre|tube|brake|groupset|gear|shifter|derailleur|chain|cassette|crank|pedal|saddle|seatpost|shoe|jersey|glove|bottle|pump|light|accessor\w*|accesor\w*|price|cost|budget|stock|available|availability|size|sizing|colour|color|variant|option|spec|specs|specification|brand|model|recommend|suggest|best|buy|compare)\b/i;
 const SUPPORT_SIGNALS = /\b(order|payment|gcash|refund|return|cancel|delivery|shipping|tracking|event|ticket|registration|account|login|password|repair|booking)\b/i;
-const STORE_HOURS_SIGNALS = /\b(?:hours?|operating hours?|business hours?|opening hours?|closing hours?|what time.*(?:open|close)|when.*(?:open|close)|are you open|are you closed|open today|open now)\b/i;
+const STORE_HOURS_SIGNALS = /\b(?:hours?|opening times?|closing times?|store times?|operating hours?|business hours?|opening hours?|closing hours?|what time.*(?:open|close)|when.*(?:open|close)|when do you open|when do you close|are you open|are you closed|open today|open now)\b/i;
 const STORE_LOCATION_SIGNALS = /\b(?:where are you|where is (?:the )?(?:shop|store|lnr)|location|address|directions?|map|navigate|how do i get to (?:the )?(?:shop|store))\b/i;
 
 function answerStoreInformation(question: string): string | null {
   const asksHours = STORE_HOURS_SIGNALS.test(question);
   const asksLocation = STORE_LOCATION_SIGNALS.test(question);
   if (!asksHours && !asksLocation) return null;
-  const address = \`\${STORE_INFO.addressLine1} \${STORE_INFO.addressLine2}\`;
+  const address = STORE_INFO.addressLine1 + " " + STORE_INFO.addressLine2;
   const parts: string[] = [];
   if (asksLocation) {
-    parts.push(\`LNR Cycle Center is located at \${address}. You can open directions here: \${STORE_INFO.directionsUrl}\`);
+    parts.push("LNR Cycle Center is located at " + address + ". You can open directions here: " + STORE_INFO.directionsUrl);
   }
   if (asksHours) {
     const asksSpecificDay = /\b(today|tomorrow|now|currently|right now|weekday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(question);
     parts.push(asksSpecificDay
-      ? \`Our listed store hours are \${STORE_INFO.hours}. The published store information does not specify which days these hours apply to, so I can't confirm whether the shop is open on a particular day. Please contact \${STORE_INFO.email} to confirm before visiting.\`
-      : \`Our listed store hours are \${STORE_INFO.hours}. The published information does not list separate weekday and weekend schedules. For a specific visit date, please confirm with \${STORE_INFO.email}.\`);
+      ? "Our listed store hours are " + STORE_INFO.hours + ". The published store information does not specify which days these hours apply to, so I can't confirm whether the shop is open on a particular day. Please contact " + STORE_INFO.email + " to confirm before visiting."
+      : "Our listed store hours are " + STORE_INFO.hours + ". The published information does not list separate weekday and weekend schedules. For a specific visit date, please confirm with " + STORE_INFO.email + ".");
   }
-  return parts.join("\\n\\n");
+  return parts.join("\n\n");
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
