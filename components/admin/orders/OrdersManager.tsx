@@ -324,7 +324,7 @@ export default function OrdersManager({
     if (!selected.length) return;
 
     const invalid = selected.filter((file) =>
-      !["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024
+      !["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size === 0 || file.size > 10 * 1024 * 1024
     );
     const valid = selected.filter((file) =>
       ["image/png", "image/jpeg", "image/webp"].includes(file.type) && file.size > 0 && file.size <= 10 * 1024 * 1024
