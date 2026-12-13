@@ -547,6 +547,208 @@ async function refineBikeBuild(
   });
 }
 
+
+/**
+ * Applies a customer-selected part without invoking the language model.
+ * The selected category and unrelated categories stay fixed; only directly
+ * connected categories may be adjusted by the compatibility resolver.
+ */
+async function editBikePart(
+  signal: AbortSignal,
+  body: Record<string, unknown>,
+  prompt: string,
+) {
+  const originalPrompt = typeof body.originalPrompt === "string" ? body.originalPrompt.trim() : "";
+  if (originalPrompt.length < 3 || originalPrompt.length > 2_000) {
+    return reply({ error: "The original AI build details are missing. Generate a new build before changing a part." }, 400);
+  }
+
+  const changedStepNumber = body.changedStepNumber;
+  if (typeof changedStepNumber !== "number" || !Number.isInteger(changedStepNumber)) {
+    return reply({ error: "Choose a valid component category to update." }, 400);
+  }
+
+  if (body.riderFit !== undefined && body.riderFit !== null && !isRecord(body.riderFit)) {
+    return reply({ error: "Rider fit measurements must be sent as an object." }, 400);
+  }
+  const suppliedFit = (isRecord(body.riderFit) ? body.riderFit : {}) as Record<string, unknown>;
+  const readMeasurement = (
+    field: "heightCm" | "inseamCm",
+    minimum: number,
+    maximum: number,
+  ): number | null | "invalid" => {
+    const value = suppliedFit[field];
+    if (value === undefined || value === null || value === "") return null;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < minimum || value > maximum) return "invalid";
+    return value;
+  };
+  const heightCm = readMeasurement("heightCm", 120, 220);
+  const inseamCm = readMeasurement("inseamCm", 40, 120);
+  if (heightCm === "invalid") return reply({ error: "Rider height must be between 120 and 220 cm." }, 400);
+  if (inseamCm === "invalid") return reply({ error: "Rider inseam must be between 40 and 120 cm." }, 400);
+
+  signal.throwIfAborted();
+  const catalogueResult = await getBikeBuilderSteps();
+  signal.throwIfAborted();
+  if (catalogueResult.error || !catalogueResult.data?.length) {
+    return reply({ error: "The bike catalogue is currently unavailable. Please try again later." }, 503);
+  }
+
+  const steps = availableSteps(catalogueResult.data);
+  const stepByNumber = new Map(steps.map((step) => [step.stepNumber, step]));
+  if (!stepByNumber.has(changedStepNumber)) {
+    return reply({ error: "That component category is no longer available. Refresh the builder and try again." }, 409);
+  }
+
+  const rawCurrent = body.currentSelections;
+  if (!Array.isArray(rawCurrent) || rawCurrent.length !== steps.length) {
+    return reply({ error: "The current build is incomplete. Review the build and try again." }, 409);
+  }
+
+  const preferred = new Map<number, PreferredBikeSelection>();
+  const currentByStep = new Map<number, {
+    productId: string;
+    axisValues: Record<string, string>;
+    productName: string;
+    category: string;
+  }>();
+
+  for (const entry of rawCurrent) {
+    if (
+      !isRecord(entry) ||
+      typeof entry.stepNumber !== "number" ||
+      !Number.isInteger(entry.stepNumber) ||
+      typeof entry.productId !== "string" ||
+      !isRecord(entry.axisValues) ||
+      Object.values(entry.axisValues).some((value) => typeof value !== "string") ||
+      currentByStep.has(entry.stepNumber)
+    ) {
+      return reply({ error: "The current build contains an invalid part selection. Refresh and try again." }, 409);
+    }
+
+    const step = stepByNumber.get(entry.stepNumber);
+    const product = step?.products.find((item) => item.id === entry.productId);
+    if (!step || !product) {
+      return reply({
+        error: "A part in your build is no longer in stock. Refresh the catalogue and review your selections.",
+        code: "CURRENT_BUILD_STALE",
+      }, 409);
+    }
+
+    const axisValues = entry.axisValues as Record<string, string>;
+    const axes = builderAxes(step, product);
+    const invalidAxis = Object.entries(axisValues).some(([label, value]) => {
+      const axis = axes.find((item) => item.label === label);
+      return !axis || (axis.options.length > 0 && !axis.options.includes(value));
+    });
+    const selectedVariant = builderVariant(product, axisValues);
+    if (invalidAxis || (product.variants?.length && !selectedVariant)) {
+      return reply({
+        error: "A selected variation is no longer available. Review that part and try again.",
+        code: "CURRENT_VARIANT_UNAVAILABLE",
+      }, 409);
+    }
+
+    currentByStep.set(step.stepNumber, {
+      productId: product.id,
+      axisValues,
+      productName: product.name,
+      category: step.name,
+    });
+    preferred.set(step.stepNumber, {
+      productId: product.id,
+      variantOptions: axisValues,
+      reason: step.stepNumber === changedStepNumber
+        ? "Part selected by the customer."
+        : "Preserve the customer's current selection unless a directly connected part needs an adjustment for compatibility.",
+    });
+  }
+
+  if (
+    currentByStep.size !== steps.length ||
+    steps.some((step) => !currentByStep.has(step.stepNumber))
+  ) {
+    return reply({ error: "The current build no longer matches the available component categories. Refresh and try again." }, 409);
+  }
+
+  const relatedSteps = bikeCompatibilityRelatedSteps([changedStepNumber]);
+  const preserveSteps = new Set(
+    steps
+      .map((step) => step.stepNumber)
+      .filter((stepNumber) => !relatedSteps.has(stepNumber) || stepNumber === changedStepNumber),
+  );
+  const riderFit = resolveBikeRiderFit(originalPrompt, { heightCm, inseamCm });
+  const resolved = resolveCompatibleBikeBuild(
+    steps,
+    preferred,
+    originalPrompt,
+    null,
+    detectPricePriority(originalPrompt),
+    inferBikeIntent(originalPrompt),
+    riderFit,
+    preserveSteps,
+    true,
+  );
+
+  if (!resolved) {
+    return reply({
+      error: "That replacement could not be combined with a complete in-stock build. Your current selections have not been changed.",
+    }, 422);
+  }
+
+  const modifications = resolved.selections.flatMap((selection) => {
+    const before = currentByStep.get(selection.stepNumber);
+    const step = stepByNumber.get(selection.stepNumber);
+    if (!before || !step) return [];
+    const previousOptions = JSON.stringify(Object.entries(before.axisValues).sort(([a], [b]) => a.localeCompare(b)));
+    const nextOptions = JSON.stringify(Object.entries(selection.axisValues).sort(([a], [b]) => a.localeCompare(b)));
+    if (before.productId === selection.productId && previousOptions === nextOptions) return [];
+    return [{
+      stepNumber: selection.stepNumber,
+      category: step.name,
+      previousProduct: before.productName,
+      currentProduct: selection.product.name,
+    }];
+  });
+
+  const otherAdjustments = modifications.filter((item) => item.stepNumber !== changedStepNumber);
+  const changedCategory = stepByNumber.get(changedStepNumber)?.name ?? "part";
+  const explanation = otherAdjustments.length
+    ? "Updated " + changedCategory + ". Also adjusted " +
+      otherAdjustments.map((item) => item.category).join(", ") +
+      " to maintain the best available compatibility. All unrelated parts were preserved."
+    : "Updated " + changedCategory + ". All other selected parts were preserved.";
+
+  const frameSelection = resolved.selections.find((selection) => selection.stepNumber === 1);
+  const frameSize = Object.entries(frameSelection?.axisValues ?? {})
+    .find(([label]) => /size|frame/i.test(label))?.[1] ?? null;
+  const fitReview = heightCm !== null || inseamCm !== null
+    ? {
+        heightCm,
+        inseamCm,
+        frameSize,
+        notice: riderFit.heightCm !== null && riderFit.inseamCm !== null
+          ? "Height and inseam remain the rider-fit starting point. Ask LNR to confirm frame geometry and standover before assembly."
+          : riderFit.heightCm !== null
+            ? "Height remains the rider-fit starting point. Ask LNR to confirm frame geometry and standover before assembly."
+            : "Your inseam is recorded, but height is also needed for a reliable starting size. Ask LNR to confirm frame sizing and standover before assembly.",
+      }
+    : null;
+
+  return reply({
+    selections: resolved.selections,
+    modifications,
+    explanation,
+    fitReview,
+    totalCents: resolved.totalCents,
+    total: resolved.totalCents / 100,
+    currency: "PHP",
+    compatibilityStatus: resolved.compatibility.status,
+    compatibilityNotice: resolved.compatibility.notice,
+    compatibilityChecks: resolved.compatibility.checks,
+  });
+}
+
 async function recommend(request: Request, signal: AbortSignal, remainingMs: () => number) {
   try {
     const origin = request.headers.get("origin");
@@ -577,6 +779,9 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     const prompt = body.prompt.trim();
     if (body.mode === "refine") {
       return await refineBikeBuild(request, signal, remainingMs, user.id, body, prompt);
+    }
+    if (body.mode === "part-edit") {
+      return await editBikePart(signal, body, prompt);
     }
     const pricePriority = detectPricePriority(prompt);
     if (prompt.length < 3 || prompt.length > 2_000) {
