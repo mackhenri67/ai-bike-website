@@ -10,6 +10,7 @@ export type LocationPickerValue = {
   longitude: number;
   address: string;
   label: string | null;
+  landmark: string | null;
 };
 
 export type LocationPickerProps = {
@@ -58,6 +59,7 @@ export default function LocationPicker({
   );
   const [address, setAddress] = useState(initial?.address ?? "");
   const [label, setLabel] = useState(initial?.label ?? "");
+  const [landmark, setLandmark] = useState(initial?.landmark ?? "");
   const [searchQuery, setSearchQuery] = useState("");
   const [locating, setLocating] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -456,6 +458,7 @@ export default function LocationPicker({
       <input type="hidden" name="longitude" value={longitude ?? ""} />
       <input type="hidden" name="address" value={address} />
       <input type="hidden" name="label" value={label} />
+      <input type="hidden" name="landmark" value={landmark} />
 
       {/* Useful for server-side validation when coordinates came from GPS.
           Manual map selection intentionally sends an empty value. */}
@@ -536,6 +539,20 @@ export default function LocationPicker({
           <label htmlFor="delivery-phone" className={styles.label}>Phone Number:</label>
           <input id="delivery-phone" type="tel" className={styles.input} value={customerPhone} readOnly />
         </div>
+      </div>
+
+      <div className={styles.field}>
+        <label htmlFor="loc-landmark" className={styles.label}>
+          Landmark (optional):
+        </label>
+        <input
+          id="loc-landmark"
+          type="text"
+          className={styles.input}
+          placeholder="e.g. near the school, beside the mall"
+          value={landmark}
+          onChange={(event) => setLandmark(event.target.value)}
+        />
       </div>
 
       <div className={styles.field}>
