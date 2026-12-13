@@ -91,6 +91,9 @@ export default function SettingsForm({
 
   return (
     <div className={styles.card}>
+      <div className={styles.settingsCardIcon} aria-hidden="true">▦</div>
+      <h2 className={styles.sectionTitle}>GCash payment details</h2>
+      <p className={styles.settingsCardDescription}>The QR code and account number displayed to customers during checkout.</p>
       {loadError ? (
         <div className={styles.banner} role="alert">
           {loadError}
