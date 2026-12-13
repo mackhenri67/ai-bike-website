@@ -141,6 +141,7 @@ export default function CustomBikeBuilder({
   const [refinePrompt, setRefinePrompt] = useState("");
   const [refineLoading, setRefineLoading] = useState(false);
   const [refineError, setRefineError] = useState<string | null>(null);
+  const [refineOpen, setRefineOpen] = useState(false);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -189,6 +190,7 @@ export default function CustomBikeBuilder({
     setAiOriginalPrompt("");
     setRefinePrompt("");
     setRefineError(null);
+    setRefineOpen(false);
     setAiError(null);
     setLoginRequired(false);
     setSelections(initial);
@@ -224,6 +226,7 @@ export default function CustomBikeBuilder({
     setAiFitReview(null);
     setAiExplanation("");
     setAiBudget(null);
+    setRefineOpen(false);
     const riderPrompt = prompt.trim();
     if (riderPrompt.length < 3 || riderPrompt.length > 2_000) {
       setAiError(
@@ -586,6 +589,7 @@ export default function CustomBikeBuilder({
       setAdded(false);
       setRefinePrompt("");
       setRefineError(null);
+      setRefineOpen(false);
     } catch (error) {
       setRefineError(
         error instanceof Error && !(error instanceof TypeError)
@@ -1211,11 +1215,52 @@ export default function CustomBikeBuilder({
           </details>
         ) : null}
 
-        {aiGenerated ? (
-          <section className={`${styles.optionsCard} ${styles.refineCard}`} aria-label="Refine your AI-generated build" aria-busy={refineLoading}>
-            <h2 className={styles.optionsTitle}>Refine your build with AI</h2>
+        <div className={styles.reviewUtilityActions}>
+          <button
+            type="button"
+            className={styles.editBtn}
+            onClick={() => {
+              setAdded(false);
+              setCurrentStep(0);
+              setView("builder");
+            }}
+          >
+            Edit parts
+          </button>
+          {aiGenerated ? (
+            <button
+              type="button"
+              className={styles.refineToggleBtn}
+              onClick={() => setRefineOpen((open) => !open)}
+              aria-expanded={refineOpen}
+              aria-controls="ai-build-refinement-panel"
+              disabled={refineLoading}
+            >
+              {refineOpen ? "Close refinement" : "Refine your build"}
+            </button>
+          ) : null}
+        </div>
+
+        {aiGenerated && refineOpen ? (
+          <section
+            id="ai-build-refinement-panel"
+            className={`${styles.optionsCard} ${styles.refineCard}`}
+            aria-label="Refine your AI-generated build"
+            aria-busy={refineLoading}
+          >
+            <div className={styles.refinePanelHeader}>
+              <h2 className={styles.optionsTitle}>Refine your build with AI</h2>
+              <button
+                type="button"
+                className={styles.refineCloseBtn}
+                onClick={() => setRefineOpen(false)}
+                disabled={refineLoading}
+              >
+                Close
+              </button>
+            </div>
             <p className={styles.aiDesc}>
-              Like most of your current build? Describe what you want to change. AI will keep the other selected parts unless a connected component needs an adjustment for compatibility.
+              Describe what you want to change. AI will keep the other selected parts unless a connected component needs an adjustment for compatibility.
             </p>
             <div className={styles.textarea}>
               <textarea
@@ -1256,18 +1301,6 @@ export default function CustomBikeBuilder({
             ) : null}
           </section>
         ) : null}
-
-        <button
-          type="button"
-          className={styles.editBtn}
-          onClick={() => {
-            setAdded(false);
-            setCurrentStep(0);
-            setView("builder");
-          }}
-        >
-          Edit parts
-        </button>
 
         <ul className={styles.reviewList}>
           {orderedSelections.map(({ step, selection }) => {
