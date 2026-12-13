@@ -633,3 +633,16 @@
 :global([id^="dashboard-"]){
   scroll-margin-top:32px;
 }
+
+
+/* Admin dashboard interaction and task readability refinements. */
+.overviewFootnote{margin:7px 0 0;color:#768092;font-size:11px;line-height:1.5}
+.priorityTasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.priorityTask{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #e8e1c7;border-radius:10px;background:#fff;color:inherit;text-decoration:none;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.priorityTask:hover{transform:translateY(-1px);border-color:#e5d79c;background:#fffaf0}
+.priorityTask:focus-visible{outline:3px solid #9a7610;outline-offset:3px}
+.priorityTaskCopy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.priorityTaskCopy strong{color:#1f2937;font-size:12px;font-weight:750;line-height:1.35}
+.priorityTaskCopy small{color:#64748b;font-size:10px;line-height:1.45}
+.priorityTask .attentionCount{min-width:76px}
+@media(max-width:620px){.priorityTasks{grid-template-columns:1fr}.overviewFootnote{font-size:10px}}
