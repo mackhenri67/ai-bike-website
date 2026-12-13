@@ -297,7 +297,7 @@ export default async function CustomerEventDetailsPage({
                   <h2>GCash refund in progress</h2>
                   <p>Your event registration remains in Refunds while LNR verifies the payment and processes the transfer. The ticket will remain unavailable until this request is settled. You can review or submit your GCash refund details in the Payment Summary below.</p>
                 </section>
-              ) : isCancellationState ? (
+              ) : (isCancelled || isEventCancelled) ? (
                 <section className={styles.nextStepPanel} aria-labelledby="cancelled-event-title">
                   <p className={styles.eyebrow}>{isEventCancelled ? "EVENT CANCELLED" : "REGISTRATION CANCELLED"}</p>
                   <h2 id="cancelled-event-title">{isEventCancelled ? "This event will no longer take place" : "Your event registration was cancelled"}</h2>
