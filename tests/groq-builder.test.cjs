@@ -77,6 +77,8 @@ test('Groq request uses strict schema and database prices', async () => {
     assert.ok(!strictSchema.includes('"maxItems"'), 'Strict Groq schema must not contain unsupported maxItems constraints');
     assert.ok(strictSchema.includes('"additionalProperties":false'));
     assert.equal(params.reasoning_effort, 'low');
+    assert.ok(params.max_completion_tokens >= 1_600, 'Leave enough room for all category selections');
+    assert.ok(!strictSchema.includes('variantOptions'), 'The model should choose products; live variations are resolved server-side');
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(JSON.parse(params.messages[1].content).catalogue[0].products[0].id, 'frame');
     return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections: [{ stepNumber: 1, productId: 'frame', variantOptions: [] }] }) } }] }) };
@@ -87,6 +89,69 @@ test('Groq request uses strict schema and database prices', async () => {
   assert.equal(result.body.recommendationSource, 'ai');
   assert.notEqual(result.body.explanation, 'Suitable');
 });
+test('road-bike-only prompt is not interpreted as mountain biking or comfort', () => {
+  const intent = bikeIntent.inferBikeIntent('Build a road bike');
+  assert.equal(intent.ridingStyle, 'road');
+  assert.deepEqual(Array.from(intent.priorities), []);
+  assert.equal(intent.selectionMode, 'balanced');
+});
+
+test('the three preset prompts preserve their own riding intent', () => {
+  const commute = bikeIntent.inferBikeIntent('Daily commute on mixed city roads, rainy weather, 170cm');
+  const mountain = bikeIntent.inferBikeIntent('Mountain trails, rocky terrain, 4\'11", comfort and control');
+  const road = bikeIntent.inferBikeIntent('Road riding and long distances, 175cm, lightweight and efficient');
+  assert.equal(commute.ridingStyle, 'commuting');
+  assert.ok(commute.priorities.includes('wet_weather'));
+  assert.equal(mountain.ridingStyle, 'mountain');
+  assert.ok(mountain.priorities.includes('comfort'));
+  assert.equal(road.ridingStyle, 'road');
+  assert.ok(road.priorities.includes('lightweight'));
+  assert.ok(!road.priorities.includes('comfort'));
+});
+
+test('partial AI product selections are retained and missing categories are completed', async () => {
+  const catalogue = [
+    { stepNumber: 1, name: 'Frame', axes: [], products: [
+      { id: 'frame', name: 'Road frame premium', stock: 1, price: 900, variants: [] },
+      { id: 'frame-mid', name: 'Road frame sport', stock: 1, price: 600, variants: [] },
+    ] },
+    { stepNumber: 2, name: 'Handlebar', axes: [], products: [
+      { id: 'bar', name: 'Road drop bar', stock: 1, price: 100, variants: [] },
+    ] },
+  ];
+  const result = await route({
+    catalogue: () => catalogue,
+    generate: async (params) => {
+      const offered = JSON.parse(params.messages[1].content).catalogue;
+      assert.ok(offered.every(step => step.products.every(product => !Object.hasOwn(product, 'variants'))));
+      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({
+        selections: [{ stepNumber: 1, productId: 'frame' }]
+      }) } }] }) };
+    },
+  }).POST(request('Road bike build', null));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.recommendationSource, 'ai_partial');
+  assert.equal(result.body.selections.find(item => item.stepNumber === 1).productId, 'frame');
+  assert.equal(result.body.selections.find(item => item.stepNumber === 2).productId, 'bar');
+  assert.match(result.body.explanation, /selected some of your requested parts/i);
+});
+
+test('AI-selected products are preserved when compatible instead of being replaced by generic price ranking', async () => {
+  const catalogue = [{ stepNumber: 1, name: 'Frame', axes: [], products: [
+    { id: 'frame-cheap', name: 'Generic frame', stock: 1, price: 100, variants: [] },
+    { id: 'frame-ai', name: 'Road racing frame', stock: 1, price: 800, variants: [] },
+  ] }];
+  const result = await route({
+    catalogue: () => catalogue,
+    generate: async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({
+      selections: [{ stepNumber: 1, productId: 'frame-ai' }]
+    }) } }] }) }),
+  }).POST(request('Road bike, lightweight and fast', null));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.recommendationSource, 'ai');
+  assert.equal(result.body.selections[0].productId, 'frame-ai');
+});
+
 test('provider timeout falls back to a complete catalogue build', async () => {
   const result = await route({ generate: async () => { const error = new Error(); error.name = 'TimeoutError'; throw error; } }).POST(request());
   assert.equal(result.status, 200);
