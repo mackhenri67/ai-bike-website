@@ -329,7 +329,7 @@ async function findOwnAccountRecords(
 
   if (orderIds.length) {
     const results = await Promise.all([
-      admin.from("order_items").select("order_id,product_name,size,color,unit_price,quantity,line_total")
+      admin.from("order_items").select("id,order_id,product_name,size,color,unit_price,quantity,line_total")
         .in("order_id", orderIds),
       admin.from("gcash_payments").select("order_id,status,rejection_reason,created_at,reviewed_at")
         .in("order_id", orderIds),
@@ -390,9 +390,9 @@ async function findOwnAccountRecords(
     const orderReturns = (returnsByOrder.get(id) ?? []).map((requestRow) => {
       const requestId = textValue(requestRow.id, 80);
       return {
-        item: (itemsByOrder.get(id) ?? []).find((item) => textValue(item.id, 80) === textValue(requestRow.order_item_id, 80))?.product_name
-          ?? (itemsByOrder.get(id) ?? []).find((item) => textValue(item.id, 80) === textValue(requestRow.order_item_id, 80))?.product_name
-          ?? "Order item",
+        item: textValue((itemsByOrder.get(id) ?? []).find((item) =>
+          textValue(item.id, 80) === textValue(requestRow.order_item_id, 80),
+        )?.product_name, 140) || "Order item",
         reason: textValue(requestRow.reason, 500),
         status: textValue(requestRow.status, 60),
         statusExplanation: returnStatusLabel(requestRow.status),
