@@ -168,12 +168,11 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   }
 
   function toggleProductReview(itemId:string){
+    if(expandedProductReviews.has(itemId)) updateProductReviewDraft(itemId, false);
     setExpandedProductReviews(current=>{
       const next=new Set(current);
-      if(next.has(itemId)) {
-        next.delete(itemId);
-        updateProductReviewDraft(itemId, false);
-      } else next.add(itemId);
+      if(next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
       return next;
     });
   }
