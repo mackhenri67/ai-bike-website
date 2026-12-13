@@ -1295,12 +1295,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 11px 20px;
+  padding: 12px 20px;
   border: 0;
   border-radius: 8px;
-  background: #e6b800;
-  color: #111827;
+  background: #1a1a1a;
+  color: #ffffff;
   cursor: pointer;
   font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
   font-size: 14px;
@@ -1310,7 +1311,7 @@
 }
 
 .refineBtn:hover:not(:disabled) {
-  background: #d4a800;
+  background: #000000;
 }
 
 .refineBtn:disabled {

@@ -1280,6 +1280,17 @@ export default function CustomBikeBuilder({
                 onClick={refineAiBuild}
                 disabled={refineLoading || !buildComplete || refinePrompt.trim().length < 3}
               >
+                <svg
+                  className={styles.buildIcon}
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M12 2 L13.6 10.4 L22 12 L13.6 13.6 L12 22 L10.4 13.6 L2 12 L10.4 10.4 Z"
+                    fill="currentColor"
+                  />
+                </svg>
                 {refineLoading ? "Updating your build…" : "Update my build"}
               </button>
             </div>
