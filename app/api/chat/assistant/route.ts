@@ -64,7 +64,7 @@ async function requestGroq(apiKey: string, payload: Record<string, unknown>): Pr
   return response;
 }
 
-import { RECOMMENDATION_FOLLOWUP_PENDING_MARKER, isRecommendationRequest, shouldAskForAccessoryPreference, shouldAskForRecommendationBudget } from "@/lib/chat/recommendation-flow";
+import { RECOMMENDATION_BUDGET_PENDING_MARKER, RECOMMENDATION_FOLLOWUP_PENDING_MARKER, isRecommendationRequest, shouldAskForAccessoryPreference, shouldAskForRecommendationBudget } from "@/lib/chat/recommendation-flow";
 import { rankCatalogueRows } from "@/lib/chat/product-discovery";
 
 export const runtime = "nodejs";
@@ -181,7 +181,8 @@ export async function POST(request: Request) {
     const previousMessage = history.filter((message) => message.client_id !== clientId).at(-1);
     const pendingRecommendationFollowup =
       previousMessage?.sender_role === "admin" &&
-      previousMessage.body.includes(RECOMMENDATION_FOLLOWUP_PENDING_MARKER);
+      (previousMessage.body.includes(RECOMMENDATION_FOLLOWUP_PENDING_MARKER) ||
+        previousMessage.body.includes(RECOMMENDATION_BUDGET_PENDING_MARKER));
     const askAccessoryPreference = shouldAskForAccessoryPreference(
       question, historyText, pendingRecommendationFollowup,
     );
@@ -245,7 +246,7 @@ export async function POST(request: Request) {
             "Return valid JSON with exactly three keys: handled (boolean), answer (string), and recommendedProductIds (array of product ID strings). If handled is false, answer must be an empty string and recommendedProductIds must be empty.",
           ].join("\n") },
           { role: "user", content: JSON.stringify({
-            recentCustomerMessages: history.slice(-8).map((message) => ({ role: message.sender_role, text: message.body.replaceAll(RECOMMENDATION_FOLLOWUP_PENDING_MARKER, "").slice(0, 700) })),
+            recentCustomerMessages: history.slice(-8).map((message) => ({ role: message.sender_role, text: message.body.replaceAll(RECOMMENDATION_FOLLOWUP_PENDING_MARKER, "").replaceAll(RECOMMENDATION_BUDGET_PENDING_MARKER, "").slice(0, 700) })),
             latestQuestion: question, continuingRecommendation: pendingRecommendationFollowup, products,
           }) },
         ],

@@ -9,9 +9,9 @@ const STOP_WORDS = new Set([
 ]);
 
 const ACCESSORY_ITEM_SIGNALS =
-  /\\b(helmet|glove|eyewear|sunglass|jersey|shorts|sock|shoe|bottle|cage|pump|light|lamp|bell|lock|bag|rack|mudguard|fender|reflector|computer|gps|mount|tool|repair kit|multi-tool|multitool|hydration|cleaning|lubricant|lube|kickstand|mirror|horn|guard|raincoat|jacket|vest|cap|hat|sleeve|glasses)\\b/i;
+  /\b(helmet|glove|eyewear|sunglass|jersey|shorts|sock|shoe|bottle|cage|pump|light|lamp|bell|lock|bag|rack|mudguard|fender|reflector|computer|gps|mount|tool|repair kit|multi-tool|multitool|hydration|cleaning|lubricant|lube|kickstand|mirror|horn|guard|raincoat|jacket|vest|cap|hat|sleeve|glasses)\b/i;
 const ACCESSORY_CATEGORY_SIGNALS =
-  /\\b(apparel|clothing|safety|protection|protective|hydration|lighting|tools?|maintenance|gear|accessor(?:y|ies))\\b/i;
+  /\b(apparel|clothing|safety|protection|protective|hydration|lighting|tools?|maintenance|gear|accessor(?:y|ies))\b/i;
 
 function getText(value: unknown): string {
   if (typeof value === "string") return value.toLowerCase();
@@ -32,7 +32,7 @@ function getCategory(row: CatalogueRow): string {
 function searchTokens(searchText: string): string[] {
   const raw = searchText.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
   const expanded = raw
-    .filter((term) => !STOP_WORDS.has(term) && !/^\\d+$/.test(term))
+    .filter((term) => !STOP_WORDS.has(term) && !/^\d+$/.test(term))
     .flatMap((term) => {
       if (term.endsWith("ies") && term.length > 4) return [term, term.slice(0, -3) + "y"];
       if (term.endsWith("s") && term.length > 4) return [term, term.slice(0, -1)];
@@ -51,7 +51,7 @@ function scoreRow(row: CatalogueRow, terms: string[], broadAccessoryRequest: boo
   let score = 0;
 
   for (const term of terms) {
-    if (name.includes(term)) score += 10;
+    if (name.includes(term)) score += 14;
     if (category.includes(term)) score += 8;
     if (tagline.includes(term)) score += 5;
     if (description.includes(term)) score += 4;
@@ -59,10 +59,11 @@ function scoreRow(row: CatalogueRow, terms: string[], broadAccessoryRequest: boo
   }
 
   if (broadAccessoryRequest) {
-    if (/accessor/.test(category)) score += 24;
-    else if (ACCESSORY_CATEGORY_SIGNALS.test(category)) score += 11;
-    if (ACCESSORY_ITEM_SIGNALS.test(name)) score += 12;
-    else if (ACCESSORY_ITEM_SIGNALS.test(allText)) score += 5;
+    if (/accessor/.test(category)) score += 20;
+    else if (ACCESSORY_CATEGORY_SIGNALS.test(category)) score += 8;
+    if (ACCESSORY_ITEM_SIGNALS.test(name)) score += 10;
+    else if (ACCESSORY_ITEM_SIGNALS.test(allText)) score += 4;
+    if (terms.some((term) => name.includes(term))) score += 18;
   }
 
   const variants = Array.isArray(row.product_variants) ? row.product_variants : [];
@@ -80,7 +81,7 @@ function scoreRow(row: CatalogueRow, terms: string[], broadAccessoryRequest: boo
 /** Ranks a bounded active catalogue against the full conversation, not just product names. */
 export function rankCatalogueRows(rows: CatalogueRow[], searchText: string): CatalogueRow[] {
   const terms = searchTokens(searchText);
-  const broadAccessoryRequest = /\\b(?:accessor\\w*|accesor\\w*|cycling gear)\\b/i.test(searchText);
+  const broadAccessoryRequest = /\b(?:accessor\w*|accesor\w*|cycling gear)\b/i.test(searchText);
   return rows
     .map((row, index) => ({ row, index, score: scoreRow(row, terms, broadAccessoryRequest) }))
     .sort((a, b) => b.score - a.score || a.index - b.index)

@@ -237,6 +237,8 @@ test("Recommendation clarification metadata is hidden from the customer and admi
  const body="What kind of riding do you usually do?\n\n"+marker;
  assert.deepEqual(chat.parseProductCardMessage(body),{text:"What kind of riding do you usually do?",products:[]});
  assert.equal(chat.stripProductCardPayload(body),"What kind of riding do you usually do?");
+ const legacy="What is your budget?\n\n[[LNR_RECOMMENDATION_BUDGET_PENDING]]";
+ assert.equal(chat.stripProductCardPayload(legacy),"What is your budget?");
 });
 test("Broad accessory requests ask for one useful riding preference and never repeat it",()=>{
  const flow=loader()("lib/chat/recommendation-flow.ts");
@@ -261,5 +263,7 @@ test("Catalogue discovery ranks accessory categories and searches product specif
  assert.ok(ranked.findIndex(row=>row.id==="gloves")<ranked.findIndex(row=>row.id==="frame"));
  const misspelled=discovery.rankCatalogueRows(rows,"Can you recommend glovess? What accessories are available?");
  assert.equal(misspelled[0].id,"gloves");
+ const specMatch=discovery.rankCatalogueRows(rows,"portable inflation tool");
+ assert.equal(specMatch[0].id,"pump");
 });
 
