@@ -82,6 +82,7 @@ test("recommended actions remove dashboard section shortcuts and show data error
   assert.doesNotMatch(css, /recommendationEmptyActions/);
   assert.match(ui, /data\.error \? \(/);
   assert.match(ui, /role="alert"/);
+  assert.match(ui, /data\.error \? "Unavailable"/);
   assert.match(ui, /data\.recommendations\.map/);
 });
 
