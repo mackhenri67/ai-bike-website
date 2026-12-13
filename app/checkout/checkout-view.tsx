@@ -24,19 +24,6 @@ type CheckoutViewProps = {
   } | null;
 };
 
-const PAYMENT_METHODS = [
-  {
-    value: "gcash" as const,
-    title: "GCash",
-    description: "Pay securely with your GCash wallet.",
-  },
-  {
-    value: "cod" as const,
-    title: "Cash on Delivery",
-    description: "Pay in cash when your order arrives.",
-  },
-];
-
 export default function CheckoutView({
   customerName,
   location,
@@ -67,6 +54,14 @@ export default function CheckoutView({
   );
   const needsDeliveryLocation = fulfillmentMethod === "delivery" && !location;
   const canPlaceOrder = fulfillmentMethod !== null && !needsDeliveryLocation;
+
+  function chooseFulfillment(method: "delivery" | "pickup") {
+    setFulfillmentMethod(method);
+    // Cash on Delivery is only available for delivery orders.
+    if (method === "pickup" && paymentMethod === "cod") {
+      setPaymentMethod("gcash");
+    }
+  }
 
   if (selectedItems.length === 0) {
     return (
@@ -105,96 +100,35 @@ export default function CheckoutView({
       <input type="hidden" name="fulfillment_method" value={fulfillmentMethod ?? ""} />
 
       <div className={styles.grid}>
-        <section className={styles.card} aria-label="Payment method and fulfillment details">
-          <section className={styles.choiceBlock} aria-labelledby="payment-title">
-            <h2 className={styles.cardTitle} id="payment-title">Choose Payment Method</h2>
+        <section className={styles.card} aria-label="Delivery and payment details">
+          <section className={styles.choiceBlock} aria-labelledby="delivery-title">
+            <h2 className={styles.cardTitle} id="delivery-title">Delivery Details</h2>
+            <p className={styles.fulfillmentPrompt}>Choose how you would like to receive your order.</p>
 
-            <div className={styles.paymentOptions}>
-              <div className={styles.paymentOption}>
-                <label className={styles.paymentChoice}>
-                  <input
-                    type="radio"
-                    name="payment_choice"
-                    value="gcash"
-                    checked={paymentMethod === "gcash"}
-                    onChange={() => setPaymentMethod("gcash")}
-                    className={styles.radio}
-                  />
-                  <span className={styles.paymentCopy}>
-                    <span className={styles.paymentTitle}>GCash</span>
-                    <span className={styles.paymentDesc}>Pay securely with your GCash wallet.</span>
-                  </span>
-                </label>
-
-                {paymentMethod === "gcash" ? (
-                  <div className={styles.fulfillmentPicker}>
-                    {fulfillmentMethod === null ? (
-                      <>
-                        <p className={styles.fulfillmentPrompt}>How would you like to receive your order?</p>
-                        <div className={styles.fulfillmentMiniOptions}>
-                          <button
-                            type="button"
-                            className={styles.fulfillmentMiniButton}
-                            onClick={() => setFulfillmentMethod("delivery")}
-                          >
-                            <span className={styles.fulfillmentMiniTitle}>Delivery</span>
-                            <span className={styles.fulfillmentMiniDesc}>To your address</span>
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.fulfillmentMiniButton}
-                            onClick={() => setFulfillmentMethod("pickup")}
-                          >
-                            <span className={styles.fulfillmentMiniTitle}>Store Pickup</span>
-                            <span className={styles.fulfillmentMiniDesc}>Collect at the store</span>
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className={styles.selectedFulfillment}>
-                        <span>
-                          <span className={styles.selectedFulfillmentLabel}>FULFILLMENT</span>
-                          <span className={styles.selectedFulfillmentTitle}>
-                            {fulfillmentMethod === "delivery" ? "Delivery" : "Store Pickup"}
-                          </span>
-                        </span>
-                        <button
-                          type="button"
-                          className={styles.changeFulfillmentButton}
-                          onClick={() => setFulfillmentMethod(null)}
-                        >
-                          Change
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className={styles.paymentOption}>
-                <label className={styles.paymentChoice}>
-                  <input
-                    type="radio"
-                    name="payment_choice"
-                    value="cod"
-                    checked={paymentMethod === "cod"}
-                    onChange={() => {
-                      setPaymentMethod("cod");
-                      setFulfillmentMethod("delivery");
-                    }}
-                    className={styles.radio}
-                  />
-                  <span className={styles.paymentCopy}>
-                    <span className={styles.paymentTitle}>Cash on Delivery</span>
-                    <span className={styles.paymentDesc}>Pay in cash when your order arrives. Delivery only.</span>
-                  </span>
-                </label>
-              </div>
+            <div className={styles.fulfillmentChoiceGrid}>
+              <button
+                type="button"
+                className={styles.fulfillmentChoiceButton}
+                aria-pressed={fulfillmentMethod === "delivery"}
+                onClick={() => chooseFulfillment("delivery")}
+              >
+                <span className={styles.fulfillmentMiniTitle}>Delivery</span>
+                <span className={styles.fulfillmentMiniDesc}>To your address</span>
+              </button>
+              <button
+                type="button"
+                className={styles.fulfillmentChoiceButton}
+                aria-pressed={fulfillmentMethod === "pickup"}
+                onClick={() => chooseFulfillment("pickup")}
+              >
+                <span className={styles.fulfillmentMiniTitle}>Store Pickup</span>
+                <span className={styles.fulfillmentMiniDesc}>Collect at the store</span>
+              </button>
             </div>
 
             {fulfillmentMethod === "delivery" ? (
               <div className={styles.fulfillmentDetails}>
-                <h3 className={styles.detailsTitle}>Delivery Details</h3>
+                <h3 className={styles.detailsTitle}>Delivery Address</h3>
                 <p className={styles.deliveryName}>{customerName}</p>
                 {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
                 {location ? (
@@ -223,16 +157,66 @@ export default function CheckoutView({
                 </a>
               </div>
             ) : null}
+          </section>
 
-            {paymentMethod === "gcash" ? (
+          <div className={styles.sectionDivider} aria-hidden="true" />
+
+          <section className={styles.choiceBlock} aria-labelledby="payment-title">
+            <h2 className={styles.cardTitle} id="payment-title">Choose Payment Method</h2>
+
+            {fulfillmentMethod === null ? (
+              <p className={styles.text}>Select Delivery or Store Pickup above to view the available payment methods.</p>
+            ) : (
+              <div className={styles.paymentOptions}>
+                <div className={styles.paymentOption}>
+                  <label className={styles.paymentChoice}>
+                    <input
+                      type="radio"
+                      name="payment_choice"
+                      value="gcash"
+                      checked={paymentMethod === "gcash"}
+                      onChange={() => setPaymentMethod("gcash")}
+                      className={styles.radio}
+                    />
+                    <span className={styles.paymentCopy}>
+                      <span className={styles.paymentTitle}>GCash</span>
+                      <span className={styles.paymentDesc}>Pay securely with your GCash wallet.</span>
+                    </span>
+                  </label>
+                </div>
+
+                {fulfillmentMethod === "delivery" ? (
+                  <div className={styles.paymentOption}>
+                    <label className={styles.paymentChoice}>
+                      <input
+                        type="radio"
+                        name="payment_choice"
+                        value="cod"
+                        checked={paymentMethod === "cod"}
+                        onChange={() => setPaymentMethod("cod")}
+                        className={styles.radio}
+                      />
+                      <span className={styles.paymentCopy}>
+                        <span className={styles.paymentTitle}>Cash on Delivery</span>
+                        <span className={styles.paymentDesc}>Pay in cash when your order arrives.</span>
+                      </span>
+                    </label>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {fulfillmentMethod !== null && paymentMethod === "gcash" ? (
               <p className={styles.note}>
                 After confirming your order, you&apos;ll be taken to a payment page where you can scan the GCash QR code and upload your payment proof. LNR Cycle Center verifies the payment before fulfillment.
               </p>
-            ) : (
+            ) : null}
+
+            {fulfillmentMethod === "delivery" && paymentMethod === "cod" ? (
               <p className={styles.note}>
                 Pay the rider in cash when your order arrives. Cash on Delivery is only available for delivery orders.
               </p>
-            )}
+            ) : null}
           </section>
         </section>
 
