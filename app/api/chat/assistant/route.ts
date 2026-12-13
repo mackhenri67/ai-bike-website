@@ -136,7 +136,7 @@ function mapProduct(row: Record<string, unknown>) {
     pricePHP: prices.length ? Math.min(...prices) : Number.isFinite(Number(row.price)) ? Number(row.price) : null,
     compareAtPricePHP: row.compare_at_price == null ? null : Number(row.compare_at_price),
     availability: availableVariants.length > 0 || (!variants.length && stock > 0) ? "In stock" : "Currently out of stock",
-    stockOnHand: stock, availableVariants: availableVariants.slice(0, 10),
+    stockOnHand: stock, availableVariants: availableVariants.slice(0, 4),
   };
 }
 async function findProducts(admin: NonNullable<ReturnType<typeof getAdminClient>>, historyText: string) {
@@ -155,7 +155,16 @@ async function findProducts(admin: NonNullable<ReturnType<typeof getAdminClient>
     throw new ChatError("The product catalogue is temporarily unavailable. Your message was still sent to the shop.", 503);
   }
   const rows = (data ?? []) as unknown as Record<string, unknown>[];
-  return rankCatalogueRows(rows, historyText).slice(0, 12).map(mapProduct);
+  return rankCatalogueRows(rows, historyText).slice(0, 8).map((row) => {
+    const product = mapProduct(row);
+    return {
+      ...product,
+      description: product.description.slice(0, 240),
+      tagline: product.tagline.slice(0, 100),
+      specifications: product.specifications.slice(0, 280),
+      availableVariants: product.availableVariants.slice(0, 4),
+    };
+  });
 }
 
 
@@ -178,7 +187,7 @@ async function findPublishedEvents(
     .select("id, slug, title, category, description, event_date, end_date, location, price, registration_categories, early_bird_enabled, early_bird_registration_limit, early_bird_deadline, early_bird_registrations_used, capacity, slots_booked, organizer, status")
     .eq("status", "published")
     .order("event_date", { ascending: true })
-    .limit(40);
+    .limit(20);
 
   if (error) {
     console.error("[chat-assistant] Published event lookup failed:", error.code);
@@ -230,7 +239,7 @@ async function findPublishedEvents(
       slug: textValue(row.slug, 180),
       eventUrl: origin + "/events/" + textValue(row.slug, 180),
       category: textValue(row.category, 80),
-      description: textValue(row.description, 420),
+      description: textValue(row.description, 220),
       date: formatEventDate(eventDate),
       endDate: formatEventDate(endDate),
       location: textValue(row.location, 180),
@@ -241,7 +250,7 @@ async function findPublishedEvents(
       remainingSlots: hasCapacityLimit && Number.isFinite(slotsBooked)
         ? Math.max(0, capacity - slotsBooked) : null,
       earlyBirdActive,
-      registrationCategories,
+      registrationCategories: registrationCategories.slice(0, 4),
     };
   });
 }
@@ -311,7 +320,7 @@ async function findOwnAccountRecords(
     .select("id,order_number,total,subtotal,shipping_fee,discount,payment_method,payment_status,status,fulfillment_stage,created_at,updated_at,completed_at")
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false })
-    .limit(10);
+    .limit(5);
   if (orderError) {
     console.error("[chat-assistant] Own order lookup failed:", orderError.code);
     throw new ChatError("Your order information could not be checked right now. Your message was still sent to the shop.", 503);
@@ -340,7 +349,7 @@ async function findOwnAccountRecords(
       admin.from("order_gcash_refund_details").select("order_id,refund_receipt_path,submitted_at,receipt_uploaded_at")
         .eq("customer_id", customerId).in("order_id", orderIds),
       admin.from("return_requests").select("id,order_id,order_item_id,reason,status,return_method,review_note,reviewed_at,refund_reference,created_at,updated_at")
-        .eq("customer_id", customerId).in("order_id", orderIds).order("created_at", { ascending: false }).limit(30),
+        .eq("customer_id", customerId).in("order_id", orderIds).order("created_at", { ascending: false }).limit(12),
     ]);
     const [itemsResult, paymentResult, historyResult, fulfillmentResult, refundResult, returnsResult] = results;
     for (const [name, result] of [
@@ -381,7 +390,7 @@ async function findOwnAccountRecords(
   }
   const returnEventsById = groupRows(returnEvents, "request_id");
 
-  const mappedOrders = orders.map((order) => {
+  const mappedOrders = orders.slice(0, 5).map((order) => {
     const id = textValue(order.id, 80);
     const payment = paymentsByOrder.get(id)?.[0];
     const proofSubmitted = Boolean(payment);
@@ -391,13 +400,13 @@ async function findOwnAccountRecords(
       : payment?.status ?? order.payment_status;
     const paymentLabel = paymentStatusLabel(effectivePaymentStatus, proofSubmitted);
     const refundRow = orderRefundByOrder.get(id)?.[0];
-    const orderReturns = (returnsByOrder.get(id) ?? []).map((requestRow) => {
+    const orderReturns = (returnsByOrder.get(id) ?? []).slice(0, 2).map((requestRow) => {
       const requestId = textValue(requestRow.id, 80);
       return {
         item: textValue((itemsByOrder.get(id) ?? []).find((item) =>
           textValue(item.id, 80) === textValue(requestRow.order_item_id, 80),
         )?.product_name, 140) || "Order item",
-        reason: textValue(requestRow.reason, 500),
+        reason: textValue(requestRow.reason, 220),
         status: textValue(requestRow.status, 60),
         statusExplanation: returnStatusLabel(requestRow.status),
         returnMethod: textValue(requestRow.return_method, 60) || null,
@@ -405,7 +414,7 @@ async function findOwnAccountRecords(
         refundReference: textValue(requestRow.refund_reference, 100) || null,
         submittedAt: formatShortDate(requestRow.created_at),
         updatedAt: formatShortDate(requestRow.updated_at),
-        timeline: (returnEventsById.get(requestId) ?? []).map((entry) => ({
+        timeline: (returnEventsById.get(requestId) ?? []).slice(-3).map((entry) => ({
           status: returnStatusLabel(entry.status),
           note: textValue(entry.note, 300) || null,
           date: formatShortDate(entry.created_at),
@@ -441,19 +450,19 @@ async function findOwnAccountRecords(
       paymentSubmittedAt: formatShortDate(payment?.created_at),
       paymentReviewedAt: formatShortDate(payment?.reviewed_at),
       totalPHP: Number(order.total),
-      items: (itemsByOrder.get(id) ?? []).map((item) => ({
+      items: (itemsByOrder.get(id) ?? []).slice(0, 5).map((item) => ({
         product: textValue(item.product_name, 140),
         quantity: Number(item.quantity),
         lineTotalPHP: Number(item.line_total),
         size: textValue(item.size, 60) || null,
         color: textValue(item.color, 60) || null,
       })),
-      fulfillmentTimeline: (fulfillmentByOrder.get(id) ?? []).map((entry) => ({
+      fulfillmentTimeline: (fulfillmentByOrder.get(id) ?? []).slice(-3).map((entry) => ({
         stage: fulfillmentStageLabel(entry.stage),
         note: textValue(entry.note, 300) || null,
         date: formatShortDate(entry.created_at),
       })),
-      statusTimeline: (statusByOrder.get(id) ?? []).slice(-8).map((entry) => ({
+      statusTimeline: (statusByOrder.get(id) ?? []).slice(-3).map((entry) => ({
         status: textValue(entry.status, 40),
         note: textValue(entry.note, 300) || null,
         date: formatShortDate(entry.created_at),
@@ -467,7 +476,7 @@ async function findOwnAccountRecords(
     .select("id,registration_code,event_id,rider_name,category,amount_paid,payment_method,payment_status,status,proof_screenshot_url,rejection_reason,reviewed_at,created_at,updated_at,attendance_status,completed_at,event:events(title,slug,category,event_date,location,status)")
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false })
-    .limit(10);
+    .limit(5);
   if (registrationError) {
     console.error("[chat-assistant] Own event registration lookup failed:", registrationError.code);
     throw new ChatError("Your event registration information could not be checked right now. Please try again.", 503);
@@ -486,7 +495,7 @@ async function findOwnAccountRecords(
     eventRefundRows = (data ?? []) as unknown as Record<string, unknown>[];
   }
   const eventRefundByRegistration = groupRows(eventRefundRows, "registration_id");
-  const mappedRegistrations = registrations.map((registration) => {
+  const mappedRegistrations = registrations.slice(0, 5).map((registration) => {
     const id = textValue(registration.id, 80);
     const rawEvent = Array.isArray(registration.event) ? registration.event[0] : registration.event;
     const event = isRecord(rawEvent) ? rawEvent : {};
@@ -530,6 +539,142 @@ async function findOwnAccountRecords(
     orders: mappedOrders,
     eventRegistrations: mappedRegistrations,
   };
+}
+
+
+function compactAssistantProducts(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).slice(0, 6).map((product) => ({
+    id: textValue(product.id, 40),
+    slug: textValue(product.slug, 140),
+    imageUrl: textValue(product.imageUrl, 500),
+    name: textValue(product.name, 110),
+    category: textValue(product.category, 60),
+    description: textValue(product.description, 220),
+    specifications: textValue(product.specifications, 240),
+    pricePHP: typeof product.pricePHP === "number" ? product.pricePHP : null,
+    availability: textValue(product.availability, 40),
+    stockOnHand: typeof product.stockOnHand === "number" ? product.stockOnHand : 0,
+    availableVariants: (Array.isArray(product.availableVariants) ? product.availableVariants : [])
+      .filter(isRecord).slice(0, 3).map((variant) => ({
+        size: textValue(variant.size, 30),
+        color: textValue(variant.color, 30),
+        options: textValue(variant.options, 100),
+        pricePHP: typeof variant.pricePHP === "number" ? variant.pricePHP : null,
+        stock: typeof variant.stock === "number" ? variant.stock : 0,
+      })),
+  }));
+}
+
+function compactAssistantEvents(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).slice(0, 6).map((event) => ({
+    title: textValue(event.title, 120),
+    eventUrl: textValue(event.eventUrl, 350),
+    category: textValue(event.category, 60),
+    description: textValue(event.description, 220),
+    date: textValue(event.date, 100),
+    endDate: textValue(event.endDate, 100),
+    location: textValue(event.location, 120),
+    organizer: textValue(event.organizer, 80),
+    registrationStatus: textValue(event.registrationStatus, 30),
+    capacity: event.capacity,
+    remainingSlots: event.remainingSlots,
+    earlyBirdActive: event.earlyBirdActive === true,
+    registrationCategories: (Array.isArray(event.registrationCategories) ? event.registrationCategories : [])
+      .filter(isRecord).slice(0, 4),
+  }));
+}
+
+function compactOwnCustomerRecords(value: unknown, limit = 4): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  const orders = (Array.isArray(value.orders) ? value.orders : []).filter(isRecord).slice(0, limit).map((order) => ({
+    orderNumber: textValue(order.orderNumber, 50),
+    placedAt: order.placedAt,
+    orderStatus: textValue(order.orderStatus, 35),
+    fulfillmentStage: textValue(order.fulfillmentStage, 80),
+    lastUpdatedAt: order.lastUpdatedAt,
+    completedAt: order.completedAt,
+    paymentMethod: textValue(order.paymentMethod, 20),
+    paymentStatus: textValue(order.paymentStatus, 70),
+    paymentRejectionReason: textValue(order.paymentRejectionReason, 180) || null,
+    paymentSubmittedAt: order.paymentSubmittedAt,
+    paymentReviewedAt: order.paymentReviewedAt,
+    totalPHP: order.totalPHP,
+    items: (Array.isArray(order.items) ? order.items : []).filter(isRecord).slice(0, 4),
+    fulfillmentTimeline: (Array.isArray(order.fulfillmentTimeline) ? order.fulfillmentTimeline : []).filter(isRecord).slice(-3),
+    statusTimeline: (Array.isArray(order.statusTimeline) ? order.statusTimeline : []).filter(isRecord).slice(-3),
+    gcashRefund: order.gcashRefund,
+    returnRequests: (Array.isArray(order.returnRequests) ? order.returnRequests : []).filter(isRecord).slice(0, 2).map((item) => ({
+      item: textValue(item.item, 90),
+      reason: textValue(item.reason, 180),
+      status: textValue(item.status, 50),
+      statusExplanation: textValue(item.statusExplanation, 100),
+      returnMethod: textValue(item.returnMethod, 45) || null,
+      reviewNote: textValue(item.reviewNote, 180) || null,
+      refundReference: textValue(item.refundReference, 80) || null,
+      submittedAt: item.submittedAt,
+      updatedAt: item.updatedAt,
+      timeline: (Array.isArray(item.timeline) ? item.timeline : []).filter(isRecord).slice(-3),
+    })),
+  }));
+  const eventRegistrations = (Array.isArray(value.eventRegistrations) ? value.eventRegistrations : [])
+    .filter(isRecord).slice(0, limit).map((registration) => ({
+      eventName: textValue(registration.eventName, 110),
+      eventDate: registration.eventDate,
+      eventLocation: textValue(registration.eventLocation, 100),
+      eventPage: textValue(registration.eventPage, 160),
+      registrationCode: textValue(registration.registrationCode, 45),
+      category: textValue(registration.category, 60),
+      registrationStatus: textValue(registration.registrationStatus, 35),
+      paymentStatus: textValue(registration.paymentStatus, 65),
+      paymentRejectionReason: textValue(registration.paymentRejectionReason, 180) || null,
+      amountPHP: registration.amountPHP,
+      paymentMethod: textValue(registration.paymentMethod, 20),
+      checkedIn: registration.checkedIn === true,
+      attendanceStatus: textValue(registration.attendanceStatus, 35),
+      completedAt: registration.completedAt,
+      registeredAt: registration.registeredAt,
+      lastUpdatedAt: registration.lastUpdatedAt,
+      gcashRefund: registration.gcashRefund,
+    }));
+  return {
+    recordScope: "Only records belonging to the currently signed-in active customer account were queried.",
+    orders,
+    eventRegistrations,
+  };
+}
+
+function buildAssistantUserContext(args: {
+  history: HistoryMessage[];
+  question: string;
+  continuingRecommendation: boolean;
+  products: unknown;
+  events: unknown;
+  ownCustomerRecords: unknown;
+}) {
+  const make = (limit: number, smaller = false) => ({
+    recentCustomerMessages: args.history.slice(smaller ? -2 : -4).map((message) => ({
+      role: message.sender_role,
+      text: message.body
+        .replaceAll(RECOMMENDATION_FOLLOWUP_PENDING_MARKER, "")
+        .replaceAll(RECOMMENDATION_BUDGET_PENDING_MARKER, "")
+        .slice(-320),
+    })),
+    latestQuestion: args.question.slice(0, 1_500),
+    continuingRecommendation: args.continuingRecommendation,
+    products: compactAssistantProducts(args.products).slice(0, smaller ? 3 : 6),
+    publishedEvents: compactAssistantEvents(args.events).slice(0, smaller ? 3 : 6),
+    ownCustomerRecords: compactOwnCustomerRecords(args.ownCustomerRecords, smaller ? 3 : limit),
+  });
+
+  let context = make(4);
+  let encoded = JSON.stringify(context);
+  if (Buffer.byteLength(encoded, "utf8") > 14_000) {
+    context = make(3, true);
+    encoded = JSON.stringify(context);
+  }
+  return encoded;
 }
 
 export async function POST(request: Request) {
