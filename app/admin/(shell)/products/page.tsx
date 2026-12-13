@@ -34,12 +34,15 @@ export default async function AdminProductsPage() {
     ? null
     : await getAdminClient()?.from("product_option_references").select("product_id,reference");
   const references = (referenceResult?.data ?? []).map(row => ({...row.reference,productId:row.product_id}) as RetailerReference);
+  const visibleProducts = staffView
+    ? (productsResult.data ?? []).filter((product) => product.status === "active")
+    : productsResult.data ?? [];
   return (
     <section className={styles.page}>
       <h1 className={styles.title}>Products</h1>
       <p className={styles.pageDescription}>
         {staffView
-          ? "Browse product details, prices, variations, and stock. Product changes are restricted to administrators."
+          ? "Browse active products, prices, variations, and available stock. This catalogue is view-only for staff."
           : "Manage your catalogue, purchase options, and available stock."}
       </p>
 
@@ -49,7 +52,7 @@ export default async function AdminProductsPage() {
       <ProductsManager
         readOnly={staffView}
         references={references}
-        initialProducts={productsResult.data ?? []}
+        initialProducts={visibleProducts}
         categories={categoriesResult.data ?? []}
         error={productsResult.error ?? categoriesResult.error ?? undefined}
       />
