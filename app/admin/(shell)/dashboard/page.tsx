@@ -430,7 +430,7 @@ export default async function AdminDashboardPage() {
       icon: "customers" as const,
       href: "/admin/customers",
       foot: "Customer accounts created in the last 30 days",
-      toneClass: styles.signupCard,
+      toneClass: "",
     },
     {
       label: "Products / Low Stock",
@@ -438,7 +438,7 @@ export default async function AdminDashboardPage() {
       icon: "inventory" as const,
       href: "/admin/products",
       foot: "Warning, low, or out-of-stock products",
-      toneClass: styles.lowStockCard,
+      toneClass: styles.inventoryCard,
     },
     {
       label: "Total Sales",

@@ -95,22 +95,3 @@
 .cardIcon{border-color:#d9e6f4;background:#eaf2fc;color:#3478c8}
 .cardFoot{color:#637d99}
 .unreadDot{background:#3478c8;box-shadow:0 0 0 3px #3478c81c}
-
-
-/* Deep gold identifies incoming orders on the admin overview. */
-.card{
-  border-color:#c9ad50;
-  border-top-color:#98740b;
-  background:#fff8dc;
-  box-shadow:0 4px 13px #98740b14;
-}
-.cardLabel{color:#624b08}
-.cardIcon{
-  border-color:#dfc86e;
-  background:#f5e9b5;
-  color:#795e08;
-}
-.cardValue{color:#44370d}
-.cardFoot{color:#78642e}
-.card:hover{border-color:#ad8b25}
-.unreadDot{background:#98740b;box-shadow:0 0 0 3px #98740b20}
