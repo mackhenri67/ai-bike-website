@@ -439,6 +439,33 @@ export default function ProductFormModal({
                 />
               </div>
 
+              <div className={styles.fieldFull}>
+                <label className={styles.label} htmlFor="product-tagline">Taglines (one per line)</label>
+                <textarea
+                  id="product-tagline"
+                  className={styles.textarea}
+                  value={form.tagline}
+                  onChange={(e) => updateField("tagline", e.target.value)}
+                  placeholder={"e.g.\\nTrail-ready geometry\\nFlat pedal friendly"}
+                  rows={3}
+                />
+              </div>
+
+              <div className={styles.fieldFull}>
+                <label className={styles.label} htmlFor="product-specs">Specifications & compatibility details (one per line)</label>
+                <textarea
+                  id="product-specs"
+                  className={styles.textarea}
+                  value={form.specs}
+                  onChange={(e) => updateField("specs", e.target.value)}
+                  placeholder={'e.g.\\nFrame: MET BLUEGRASS\\nWheel size: 29"\\nSeatpost diameter: 30.9mm\\nSteerer tube diameter: 1-1/8"\\nMax tire clearance: 2.4 in'}
+                  rows={5}
+                />
+                <p className={styles.formHint}>
+                  For more reliable AI build checks, include exact standards when known: seatpost diameter, handlebar / stem clamp diameter, steerer size, wheel size and axle standards, tire size and maximum clearance, freehub, bottom bracket, brake mount, saddle rail profile, and pedal thread.
+                </p>
+              </div>
+
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="product-price">Price (₱)</label>
                 <input
@@ -817,46 +844,7 @@ export default function ProductFormModal({
             </div>
           </div>
 
-          {/* Description */}
-          <div>
-            <h3 className={styles.sectionTitle}>Description</h3>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-tagline">Taglines (one per line)</label>
-              <textarea
-                id="product-tagline"
-                className={styles.textarea}
-                value={form.tagline}
-                onChange={(e) => updateField("tagline", e.target.value)}
-                placeholder={"e.g.\nTrail-ready geometry\nFlat pedal friendly"}
-                rows={3}
-              />
-            </div>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-description-2">Description</label>
-              <textarea
-                id="product-description-2"
-                className={styles.textarea}
-                value={form.description}
-                onChange={(e) => updateField("description", e.target.value)}
-                placeholder="A short summary shown under the product name."
-                rows={3}
-              />
-            </div>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="product-specs">Specifications & compatibility details (one per line)</label>
-              <textarea
-                id="product-specs"
-                className={styles.textarea}
-                value={form.specs}
-                onChange={(e) => updateField("specs", e.target.value)}
-                placeholder={'e.g.\nFrame: MET BLUEGRASS\nWheel size: 29"\nSeatpost diameter: 30.9mm\nSteerer tube diameter: 1-1/8"\nMax tire clearance: 2.4 in'}
-                rows={5}
-              />
-              <p className={styles.formHint}>
-                For more reliable AI build checks, include exact standards when known: seatpost diameter, handlebar / stem clamp diameter, steerer size, wheel size and axle standards, tire size and maximum clearance, freehub, bottom bracket, brake mount, saddle rail profile, and pedal thread.
-              </p>
-            </div>
-          </div>
+
 
 
         </div>
