@@ -1159,6 +1159,45 @@
   overflow-wrap: anywhere;
 }
 
+.shippingLabelMeta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #777;
+}
+.shippingLabelMeta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.shippingLabelMeta span {
+  color: #333;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.shippingLabelMeta strong {
+  color: #000;
+  font-size: 9px;
+  font-weight: 850;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.shippingLabelPaymentStatus {
+  grid-column: 1 / -1;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px !important;
+  padding-top: 6px;
+  border-top: 1px dotted #999;
+}
+.shippingLabelPaymentStatus strong {
+  text-align: right;
+}
+
 .shippingLabelSection {
   padding: 12px 0;
   border-bottom: 1px solid #777;
@@ -1201,8 +1240,14 @@
   letter-spacing: .07em;
 }
 
+.labelPrintActionRow {
+  display: flex;
+  width: 100%;
+  margin-top: 18px;
+}
 .labelPrintButton {
-  min-height: 40px;
+  width: 100%;
+  min-height: 42px;
   padding: 10px 14px;
   border: 1px solid #333;
   border-radius: 8px;
@@ -1278,6 +1323,42 @@
 
   .shippingLabelLogo {
     filter: grayscale(1) contrast(2) !important;
+  }
+
+  .shippingLabelOrder {
+    padding: 8px 0 !important;
+  }
+
+  .shippingLabelMeta {
+    padding: 7px 0 !important;
+    gap: 6px 10px !important;
+  }
+
+  .shippingLabelAmount {
+    padding: 7px 0 !important;
+  }
+
+  .shippingLabelAmount strong {
+    font-size: 14px !important;
+  }
+
+  .shippingLabelSection {
+    padding: 8px 0 !important;
+  }
+
+  .shippingLabelSection h3 {
+    margin-bottom: 5px !important;
+    padding-bottom: 4px !important;
+  }
+
+  .shippingLabelSection p {
+    margin: 2px 0 !important;
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+  }
+
+  .shippingLabelFooter {
+    padding-top: 7px !important;
   }
 }
 
