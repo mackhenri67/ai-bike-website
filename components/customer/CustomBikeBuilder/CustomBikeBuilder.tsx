@@ -188,6 +188,9 @@ export default function CustomBikeBuilder({
       };
     }
     setAiGenerated(false);
+    setEditingStepNumber(null);
+    setEditingSelection(null);
+    setPartEditError(null);
     setAiBudget(null);
     setAiCompatibility(null);
     setAiFitReview(null);
@@ -456,6 +459,9 @@ export default function CustomBikeBuilder({
 
   const requestAiBuild = async () => {
     if (aiLoading) return;
+    setEditingStepNumber(null);
+    setEditingSelection(null);
+    setPartEditError(null);
     setAiError(null);
     setLoginRequired(false);
     setAiCompatibility(null);
