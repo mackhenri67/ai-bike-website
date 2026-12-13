@@ -24,11 +24,6 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
  const submittedProofStatuses=new Set(["pending","pending_verification","awaiting_verification","submitted","processing","paid","refunded","approved","verified","success","successful"]);
  const hasGcashPaymentSubmission=order.payment_method==="gcash"&&Number(order.total)>0&&
   (order.gcash_refund_pending===true||refundableOrderStatuses.has(paymentStatus)||submittedProofStatuses.has(proofStatus));
- const settledPaymentStatuses=new Set(["paid","refunded","approved","verified","success","successful"]);
- const canContinueGcashPayment=order.payment_method==="gcash"&&order.status==="pending"&&order.gcash_refund_pending!==true&&
-  Number(order.total)>0&&!settledPaymentStatuses.has(paymentStatus)&&
-  (!order.payment_receipt||proofStatus==="rejected");
- const paymentContinuationHref=canContinueGcashPayment?"/gcash-payment/"+encodeURIComponent(order.order_number):null;
  const canReturn=order.status==="completed"&&returnableItems.length>0;
  function openReturn(){
   if(!returnableItems.length)return;
