@@ -585,79 +585,100 @@ export default function OrdersManager({
               <>
                 <p className={styles.stageConfirmHint}>
                   {confirmingStage.fulfillmentMethod === "pickup"
-                    ? "A store pickup slip is ready below. Printing is optional; you can continue without printing."
-                    : "A parcel label is ready below. Printing is optional; you can continue without printing."}
+                    ? "A compact pickup slip and receipt are ready below."
+                    : "A compact waybill and itemized receipt are ready below."}
                 </p>
                 <div className={styles.shippingLabelPrintArea}>
-                  <div className={styles.shippingLabel}>
-                    <div className={styles.shippingLabelBrand}>
+                  <article className={styles.shippingLabel}>
+                    <header className={styles.shippingLabelBrand}>
                       <img src="/assets/brand/logo-lnr.png" alt="LNR Cycle Center" className={styles.shippingLabelLogo} />
-                      <span>{confirmingStage.fulfillmentMethod === "pickup" ? "STORE PICKUP SLIP" : "PARCEL SHIPPING LABEL"}</span>
-                    </div>
+                      <span>{confirmingStage.fulfillmentMethod === "pickup" ? "PICKUP SLIP + RECEIPT" : "WAYBILL + RECEIPT"}</span>
+                    </header>
+
                     <div className={styles.shippingLabelOrder}>
-                      <span>ORDER NUMBER</span>
-                      <strong>{confirmingStage.id}</strong>
-                    </div>
-                    <div className={styles.shippingLabelMeta}>
                       <div>
-                        <span>ORDER DATE</span>
-                        <strong>{confirmingStage.date}</strong>
+                        <span>ORDER NO.</span>
+                        <strong>{confirmingStage.id}</strong>
                       </div>
-                      <div>
-                        <span>PAYMENT METHOD</span>
-                        <strong>{confirmingStage.paymentMethod === "Cash on Delivery" ? "COD" : confirmingStage.paymentMethod.toUpperCase()}</strong>
-                      </div>
-                      <div className={styles.shippingLabelPaymentStatus}>
-                        <span>COLLECTION STATUS</span>
-                        <strong>{formatLabelPaymentStatus(confirmingStage)}</strong>
-                      </div>
+                      <time>{confirmingStage.date}</time>
                     </div>
-                    <div className={styles.shippingLabelAmount}>
-                      <span>ORDER AMOUNT</span>
-                      <strong>{formatLabelAmount(confirmingStage.total)}</strong>
-                    </div>
+
                     <section className={styles.shippingLabelSection}>
-                      <h3>{confirmingStage.fulfillmentMethod === "pickup" ? "PICKUP LOCATION" : "SHIP FROM"}</h3>
-                      <strong>{STORE_INFO.name}</strong>
-                      <p>{[STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")}</p>
-                      <p><b>Phone:</b> (052) 830 4409</p>
-                    </section>
-                    {confirmingStage.fulfillmentMethod === "pickup" ? (
-                      <section className={styles.shippingLabelSection}>
-                        <h3>CUSTOMER / PICKUP CONTACT</h3>
-                        <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
-                        <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
-                        <p><b>Email:</b> {confirmingStage.email || "Not provided"}</p>
-                        <p>Please present this slip when collecting the order.</p>
-                      </section>
-                    ) : (
-                      <section className={styles.shippingLabelSection}>
-                        <h3>SHIP TO / DELIVERY ADDRESS</h3>
-                        <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
-                        <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
-                        <p>{confirmingStage.source.shipping_address || "Complete delivery address not provided"}</p>
-                      </section>
-                    )}
-                    <section className={styles.shippingLabelSection}>
-                      <h3>PACKAGE CONTENTS</h3>
-                      {getShippingLabelItems(confirmingStage).length > 0 ? (
-                        <>
-                          {getShippingLabelItems(confirmingStage).slice(0, 5).map((item, index) => (
-                            <p key={`shipping-label-item-${index}`}>{item}</p>
-                          ))}
-                          {getShippingLabelItems(confirmingStage).length > 5 ? (
-                            <p><b>+ {getShippingLabelItems(confirmingStage).length - 5} more item types</b></p>
-                          ) : null}
-                        </>
+                      <h3>{confirmingStage.fulfillmentMethod === "pickup" ? "CUSTOMER / PICKUP" : "SHIP TO"}</h3>
+                      <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
+                      <p><b>PHONE</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
+                      {confirmingStage.fulfillmentMethod === "pickup" ? (
+                        <p>Collect from LNR Cycle Center.</p>
                       ) : (
-                        <p>Order item details unavailable</p>
+                        <p>{confirmingStage.source.shipping_address || "Complete delivery address not provided"}</p>
                       )}
                     </section>
-                    <div className={styles.shippingLabelFooter}>
-                      <span>LNR CYCLE CENTER</span>
+
+                    <section className={styles.shippingLabelSender}>
+                      <span>FROM</span>
+                      <strong>{STORE_INFO.name}</strong>
+                      <p>{[STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")}</p>
+                      <p>(052) 830 4409</p>
+                    </section>
+
+                    <section className={styles.shippingLabelItems}>
+                      <div className={styles.shippingLabelItemsHeading}>
+                        <h3>ITEMIZED RECEIPT</h3>
+                        <span>{(confirmingStage.source.order_items ?? []).length} ITEM TYPES</span>
+                      </div>
+                      {(confirmingStage.source.order_items ?? []).length > 0 ? (
+                        (confirmingStage.source.order_items ?? []).map((item, index) => (
+                          <div className={styles.shippingLabelItemRow} key={item.id || `label-item-${index}`}>
+                            <span>
+                              <strong>{item.product_name}</strong>
+                              <small>{item.quantity} × {formatLabelAmount(item.unit_price)}</small>
+                            </span>
+                            <b>{formatLabelAmount(item.line_total)}</b>
+                          </div>
+                        ))
+                      ) : (
+                        <p className={styles.shippingLabelEmpty}>Order item details unavailable</p>
+                      )}
+                    </section>
+
+                    <section className={styles.shippingLabelReceipt}>
+                      <div className={styles.shippingLabelTotalRow}>
+                        <span>Subtotal</span>
+                        <strong>{formatLabelAmount(confirmingStage.source.subtotal)}</strong>
+                      </div>
+                      {confirmingStage.source.shipping_fee > 0 ? (
+                        <div className={styles.shippingLabelTotalRow}>
+                          <span>Shipping</span>
+                          <strong>{formatLabelAmount(confirmingStage.source.shipping_fee)}</strong>
+                        </div>
+                      ) : null}
+                      {confirmingStage.source.discount > 0 ? (
+                        <div className={styles.shippingLabelTotalRow}>
+                          <span>Discount</span>
+                          <strong>−{formatLabelAmount(confirmingStage.source.discount)}</strong>
+                        </div>
+                      ) : null}
+                      <div className={styles.shippingLabelGrandTotal}>
+                        <span>ORDER TOTAL</span>
+                        <strong>{formatLabelAmount(confirmingStage.total)}</strong>
+                      </div>
+                      <div className={styles.shippingLabelPayment}>
+                        <div>
+                          <span>{confirmingStage.paymentMethod.toUpperCase()}</span>
+                          <strong>{formatLabelPaymentStatus(confirmingStage)}</strong>
+                        </div>
+                        <div>
+                          <span>{confirmingStage.paymentStatus === "paid" ? "AMOUNT PAID" : confirmingStage.paymentStatus === "refunded" ? "AMOUNT REFUNDED" : confirmingStage.paymentMethod === "Cash on Delivery" || confirmingStage.paymentMethod === "Cash" ? "AMOUNT TO COLLECT" : confirmingStage.paymentStatus === "rejected" ? "AMOUNT DUE" : "PAYMENT TO VERIFY"}</span>
+                          <strong>{formatLabelAmount(confirmingStage.total)}</strong>
+                        </div>
+                      </div>
+                    </section>
+
+                    <footer className={styles.shippingLabelFooter}>
+                      <span>LNR CYCLE CENTER · THANK YOU</span>
                       <span>{confirmingStage.fulfillmentMethod === "pickup" ? "PRESENT AT PICKUP" : "HANDLE WITH CARE"}</span>
-                    </div>
-                  </div>
+                    </footer>
+                  </article>
                 </div>
               </>
             ) : (
