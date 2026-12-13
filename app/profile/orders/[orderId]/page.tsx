@@ -428,7 +428,10 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
                     <DetailRow label="GCash sender" value={order.payment_receipt?.sender ?? null} />
                   </dl>
                   {order.payment_receipt?.url ? <ProofOfPaymentViewer src={order.payment_receipt.url} /> : null}
-                  {order.payment_method === "gcash" && (order.gcash_refund_pending || (order.status === "cancelled" && order.payment_status === "refunded")) ? (
+                  {order.payment_method === "gcash" && (
+                    order.gcash_refund_pending ||
+                    (order.status === "cancelled" && (order.payment_status === "paid" || order.payment_status === "refunded"))
+                  ) ? (
                     <CustomerGcashRefundDetails type="order" resourceId={order.id} reference={order.order_number} />
                   ) : null}
                 </div>
