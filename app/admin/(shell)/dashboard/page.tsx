@@ -263,67 +263,6 @@ async function StaffDashboard({ user }: { user: User }) {
         </article>
       </section>
 
-      <section className={styles.operationsSection} aria-label="Staff workspaces">
-        <div className={styles.sectionHeadingRow}>
-          <div>
-            <p className={styles.eyebrow}>YOUR WORK AREAS</p>
-            <h2 className={styles.sectionHeading}>Workspaces</h2>
-            <p className={styles.sectionDescription}>
-              Open the workspaces available to your staff account. Product information is view-only.
-            </p>
-          </div>
-        </div>
-        <div className={styles.operationsGrid}>
-          <article className={styles.operationCard}>
-            <div className={styles.operationHeader}>
-              <div>
-                <span className={styles.panelEyebrow}>ORDER MANAGEMENT</span>
-                <h3 className={styles.panelTitle}>Order queue</h3>
-                <p className={styles.panelMeta}>Review customer orders and continue fulfillment.</p>
-              </div>
-              <span className={styles.headerIcon}><StatIcon name="processing" /></span>
-            </div>
-            <Link href="/admin/orders" className={styles.manageButton}>Open Orders <span aria-hidden="true">→</span></Link>
-          </article>
-
-          <article className={styles.operationCard}>
-            <div className={styles.operationHeader}>
-              <div>
-                <span className={styles.panelEyebrow}>PRODUCT INFORMATION</span>
-                <h3 className={styles.panelTitle}>Product catalogue</h3>
-                <p className={styles.panelMeta}>Look up product details, prices, variations, and available stock. View-only access.</p>
-              </div>
-              <span className={styles.headerIcon}><StatIcon name="inventory" /></span>
-            </div>
-            <Link href="/admin/products" className={styles.manageButton}>Open Products <span aria-hidden="true">→</span></Link>
-          </article>
-
-          <article className={styles.operationCard}>
-            <div className={styles.operationHeader}>
-              <div>
-                <span className={styles.panelEyebrow}>EVENT MANAGEMENT</span>
-                <h3 className={styles.panelTitle}>Events and signups</h3>
-                <p className={styles.panelMeta}>View event details, registrations, payments, and ticket check-ins.</p>
-              </div>
-              <span className={styles.headerIcon}><StatIcon name="events" /></span>
-            </div>
-            <Link href="/admin/events" className={styles.manageButton}>Open Events <span aria-hidden="true">→</span></Link>
-          </article>
-
-          <article className={styles.operationCard}>
-            <div className={styles.operationHeader}>
-              <div>
-                <span className={styles.panelEyebrow}>CUSTOMER SUPPORT</span>
-                <h3 className={styles.panelTitle}>Messages</h3>
-                <p className={styles.panelMeta}>Read and reply to customer conversations and Event Q&amp;A.</p>
-              </div>
-              <span className={styles.headerIcon}><StatIcon name="messages" /></span>
-            </div>
-            <Link href="/admin/messages" className={styles.manageButton}>Open Messages <span aria-hidden="true">→</span></Link>
-          </article>
-        </div>
-      </section>
-
       <section className={styles.operationsSection} aria-label="Upcoming events">
         <div className={styles.sectionHeadingRow}>
           <div>
