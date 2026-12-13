@@ -81,7 +81,7 @@ function ReviewForm({ productId, orderId, existingReview, onDraftStateChange }: 
       <legend>Your rating</legend>
       <div className={reviewFormStyles.stars}>
         {[1,2,3,4,5].map(value=><label key={value} className={rating>=value?reviewFormStyles.starActive:reviewFormStyles.star}>
-          <input type="radio" name="rating" value={value} checked={rating===value} onChange={()=>setRating(value)}/>
+          <input type="radio" name="rating" value={value} checked={rating===value} onChange={()=>{setRating(value);onDraftStateChange?.(true);}}/>
           <span aria-hidden="true">★</span><span className={reviewFormStyles.srOnly}>{value} {value===1?"star":"stars"}</span>
         </label>)}
         <span className={reviewFormStyles.ratingValue}>{rating} / 5</span>
