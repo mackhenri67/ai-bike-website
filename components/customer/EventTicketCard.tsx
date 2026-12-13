@@ -65,17 +65,6 @@ export default function EventTicketCard({
     "https://api.qrserver.com/v1/create-qr-code/?size=288x288&margin=8&format=png&data=" +
     encodeURIComponent(qrPayload);
 
-  const displayRegistrationCode =
-    reg.registration_code.length > 16
-      ? `${reg.registration_code.slice(0, 15)}…`
-      : reg.registration_code;
-
-  const paymentLabel =
-    reg.payment_method === "gcash" ? "GCash ref" : "Payment method";
-  const paymentValue =
-    reg.payment_method === "gcash"
-      ? reg.reference_number || "Not provided"
-      : "Cash on Delivery";
 
   return (
     <section className={styles.ticket} aria-label="LNR Cycle Center event e-ticket">
@@ -126,13 +115,16 @@ export default function EventTicketCard({
               loading="eager"
             />
           )}
-          <strong
-            className={styles.registrationCode}
-            title={reg.registration_code}
-            aria-label={`Registration code ${reg.registration_code}`}
-          >
-            {displayRegistrationCode}
-          </strong>
+          <div className={styles.ticketNumber}>
+            <span>TICKET NUMBER</span>
+            <strong
+              className={styles.registrationCode}
+              title={reg.registration_code}
+              aria-label={`Ticket number ${reg.registration_code}`}
+            >
+              {reg.registration_code}
+            </strong>
+          </div>
         </div>
 
         <dl className={styles.details}>
@@ -173,10 +165,7 @@ export default function EventTicketCard({
       </div>
 
       <footer className={styles.footer}>
-        <div className={styles.paymentReference}>
-          <span className={styles.footerLabel}>{paymentLabel}</span>
-          <strong>{paymentValue}</strong>
-        </div>
+        <span className={styles.footerLabel}>REGISTRATION FEE</span>
         <strong className={styles.amount}>
           {money(Number(reg.amount_paid) || 0)}
         </strong>
