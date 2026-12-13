@@ -733,14 +733,6 @@ export default function OrdersManager({
                 <label className={styles.deliveryLabel} htmlFor="delivery-photos">Proof of delivery photos <span>Required</span></label>
                 <span className={styles.deliveryPhotoCount}>{deliveryPhotos.length}/5 selected</span>
               </div>
-              <label className={styles.deliveryUploadZone} htmlFor="delivery-photos">
-                <span className={styles.deliveryUploadIcon} aria-hidden="true">＋</span>
-                <span className={styles.deliveryUploadCopy}>
-                  <strong>{deliveryPhotos.length ? "Add more delivery photos" : "Choose delivery photos"}</strong>
-                  <small>Select multiple images at once or add them in separate selections.</small>
-                </span>
-                <span className={styles.deliveryUploadLimit}>UP TO 5</span>
-              </label>
               <input
                 id="delivery-photos"
                 className={styles.deliveryFileInput}
@@ -753,6 +745,14 @@ export default function OrdersManager({
                   event.currentTarget.value = "";
                 }}
               />
+              <label className={styles.deliveryUploadZone} htmlFor="delivery-photos">
+                <span className={styles.deliveryUploadIcon} aria-hidden="true">＋</span>
+                <span className={styles.deliveryUploadCopy}>
+                  <strong>{deliveryPhotos.length ? "Add more delivery photos" : "Choose delivery photos"}</strong>
+                  <small>Select multiple images at once or add them in separate selections.</small>
+                </span>
+                <span className={styles.deliveryUploadLimit}>UP TO 5</span>
+              </label>
               <p className={styles.deliveryHint}>PNG, JPG or WebP · up to 10 MB per photo. At least one photo is required.</p>
 
               {deliveryPhotos.length ? (
