@@ -77,6 +77,17 @@ export async function chatBody(request: Request): Promise<Record<string, unknown
 export async function postChat(request: Request, admin: boolean, conversation: string | null) {
   const user = await chatActor(admin);
   const body = await chatBody(request);
+  if (body.operation === "human_support_mode") {
+    if (admin) throw new ChatError("Only the customer can change the assistant mode.", 403);
+    if (typeof body.requested !== "boolean") throw new ChatError("Choose a valid support mode.");
+    const clientId = chatUuid(body.client_id);
+    const conversationId = conversation ?? (body.conversation_id == null ? null : chatUuid(body.conversation_id));
+    const customer = await getOrCreateCustomer(user);
+    if (!customer || customer.status !== "active") throw new ChatError("An active customer account is required.", 403);
+    return chatRpc("lnr_chat_set_human_support_mode", {
+      p_user: user.id, p_conversation: conversationId, p_requested: body.requested, p_client: clientId,
+    });
+  }
   if (body.operation === "read") {
     const id = chatUuid(conversation ?? body.conversation_id);
     const through = chatCursor(body.through);
