@@ -810,3 +810,31 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Staff At-a-glance: restrained, role-specific accents that identify each queue. */
+.staffNewOrdersCard{border-color:#ecdfb8;border-top-color:#bf8c28;background:#fffdf7}
+.staffNewOrdersCard .cardLabel{color:#87651e}
+.staffNewOrdersCard .cardIcon{border-color:#efdfb6;background:#fff3d6;color:#a9781c}
+.staffNewOrdersCard .cardFoot{color:#89764d}
+.staffInProgressCard{border-color:#d7e5f3;border-top-color:#4d83c4;background:#f9fcff}
+.staffInProgressCard .cardLabel{color:#3d628c}
+.staffInProgressCard .cardIcon{border-color:#d9e6f4;background:#eaf2fc;color:#3478c8}
+.staffInProgressCard .cardFoot{color:#637d99}
+.staffSignupsCard{border-color:#e6dcf2;border-top-color:#886ab8;background:#fcfaff}
+.staffSignupsCard .cardLabel{color:#705394}
+.staffSignupsCard .cardIcon{border-color:#e5dcf4;background:#f2ecfb;color:#7955b8}
+.staffSignupsCard .cardFoot{color:#786b8d}
+.staffMessagesCard{border-color:#d7e9e8;border-top-color:#4e9692;background:#f9fdfd}
+.staffMessagesCard .cardLabel{color:#3f7775}
+.staffMessagesCard .cardIcon{border-color:#d8e9e8;background:#eaf5f4;color:#438b87}
+.staffMessagesCard .cardFoot{color:#638481}
+.staffStockCard{border-color:#efd9d6;border-top-color:#c76a62;background:#fffafa}
+.staffStockCard .cardLabel{color:#9d514b}
+.staffStockCard .cardIcon{border-color:#f0d9d6;background:#fff0ed;color:#bd5c53}
+.staffStockCard .cardFoot{color:#946e6a}
+.card.staffNewOrdersCard:hover{border-color:#dfc98d}
+.card.staffInProgressCard:hover{border-color:#bfd4eb}
+.card.staffSignupsCard:hover{border-color:#d4c4e9}
+.card.staffMessagesCard:hover{border-color:#bfdcda}
+.card.staffStockCard:hover{border-color:#e7c4c0}
