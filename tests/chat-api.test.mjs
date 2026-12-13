@@ -73,6 +73,24 @@ test("Customer and admin messaging endpoints require their corresponding login",
  assert.equal((await app.inbox.GET(get())).status,200);
  assert.equal(app.state.calls.at(-1).params.p_user,admin.id);
 });
+test("Customer can request human support and switch back to the AI assistant",async()=>{
+ const app=setup();app.state.customer=customer;
+ const request=async(requested)=>app.customer.POST(post({
+  operation:"human_support_mode",requested,conversation_id:conversation,client_id:client,
+ }));
+ assert.equal((await request(true)).status,200);
+ assert.equal(app.state.calls.at(-1).name,"lnr_chat_set_human_support_mode");
+ assert.deepEqual(app.state.calls.at(-1).params,{
+  p_user:customer.id,p_conversation:conversation,p_requested:true,p_client:client,
+ });
+ assert.equal((await request(false)).status,200);
+ assert.equal(app.state.calls.at(-1).params.p_requested,false);
+ app.state.customer=null;app.state.admin=admin;
+ assert.equal((await app.customer.POST(post({
+  operation:"human_support_mode",requested:true,conversation_id:conversation,client_id:client,
+ }))).status,401);
+});
+
 test("Customer metadata cannot grant access to the admin inbox",async()=>{
  const app=setup();app.state.admin={...customer,user_metadata:{role:"admin"}};
  assert.equal((await app.inbox.GET(get())).status,403);
