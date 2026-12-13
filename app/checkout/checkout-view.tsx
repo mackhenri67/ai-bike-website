@@ -21,6 +21,7 @@ type CheckoutViewProps = {
   location: {
     label: string | null;
     address: string;
+    landmark: string | null;
   } | null;
 };
 
@@ -132,7 +133,12 @@ export default function CheckoutView({
                 <p className={styles.deliveryName}>{customerName}</p>
                 {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
                 {location ? (
-                  <p className={styles.deliveryAddress}>{location.address}</p>
+                  <>
+                    <p className={styles.deliveryAddress}>{location.address}</p>
+                    {location.landmark ? (
+                      <p className={styles.deliveryLabel}>Landmark: {location.landmark}</p>
+                    ) : null}
+                  </>
                 ) : (
                   <p className={styles.error}>Add a delivery address before placing your order.</p>
                 )}
