@@ -9,11 +9,12 @@ import { canCancelEventRegistration, isPaidEventTicketAwaitingCheckIn } from "@/
 import styles from "./RegistrationsManager.module.css";
 import { CloseIcon, SearchIcon } from "./icons";
 
-type TabId = "all" | RegistrationPaymentStatus | "completed" | "returns";
+type TabId = "all" | RegistrationPaymentStatus | "completed" | "cancelled" | "returns";
 const TABS: { id: TabId; label: string }[] = [
   { id: "all", label: "All" }, { id: "pending", label: "Pending" },
   { id: "paid", label: "Paid" }, { id: "rejected", label: "Rejected" },
-  { id: "completed", label: "Completed" }, { id: "returns", label: "Refunds" },
+  { id: "completed", label: "Completed" }, { id: "cancelled", label: "Cancelled" },
+  { id: "returns", label: "Refunds" },
 ];
 const PAYMENT_LABELS: Record<RegistrationPaymentStatus, string> = {
   pending: "Pending Verification", paid: "Paid", rejected: "Rejected", failed: "Failed", refunded: "Refunded",
@@ -38,12 +39,21 @@ export default function RegistrationsManager({ initialRegistrations, error: init
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return registrations.filter((reg) => {
-      if (activeTab !== "returns" && reg.gcash_refund_pending) return false;
-      if (activeTab === "returns" && !reg.gcash_refund_pending) return false;
-      if (activeTab === "pending" && reg.gcash_refund_pending) return false;
-      if (activeTab === "completed" && reg.attendance_status !== "completed") return false;
-      if (activeTab === "paid" && !isPaidEventTicketAwaitingCheckIn(reg)) return false;
-      if (activeTab !== "all" && activeTab !== "returns" && activeTab !== "completed" && activeTab !== "paid" && reg.payment_status !== activeTab) return false;
+      if (activeTab === "returns") {
+        if (!reg.gcash_refund_pending) return false;
+      } else if (reg.gcash_refund_pending) {
+        return false;
+      }
+
+      if (activeTab === "cancelled") {
+        if (reg.status !== "cancelled") return false;
+      } else if (activeTab === "completed") {
+        if (reg.attendance_status !== "completed") return false;
+      } else if (activeTab === "paid") {
+        if (!isPaidEventTicketAwaitingCheckIn(reg)) return false;
+      } else if (activeTab !== "all" && activeTab !== "returns" && reg.payment_status !== activeTab) {
+        return false;
+      }
       if (!q) return true;
       return reg.registration_code.toLowerCase().includes(q) || reg.rider_name.toLowerCase().includes(q) ||
         (reg.event?.title ?? "").toLowerCase().includes(q) || (reg.emergency_contact_name ?? "").toLowerCase().includes(q) ||
