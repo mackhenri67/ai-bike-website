@@ -425,14 +425,6 @@ export default async function AdminDashboardPage() {
 
   const overviewCards = [
     {
-      label: "Total Sales",
-      value: lifetimeSalesCount === null ? "—" : formatPeso(lifetimeSalesCount),
-      icon: "sales" as const,
-      href: "/admin/dashboard#dashboard-revenue-analytics",
-      foot: "All recorded orders, labor, and paid tickets",
-      toneClass: styles.salesCard,
-    },
-    {
       label: "New Sign Ups",
       value: newSignupsCount === null ? "—" : String(newSignupsCount),
       icon: "customers" as const,
@@ -441,20 +433,20 @@ export default async function AdminDashboardPage() {
       toneClass: "",
     },
     {
-      label: "Returns / Refunds",
-      value: refundsCount === null ? "—" : String(refundsCount),
-      icon: "processing" as const,
-      href: "/admin/orders?tab=returns",
-      foot: "Requests and GCash refunds needing attention",
-      cardClass: styles.card,
-    },
-    {
       label: "Products / Low Stock",
       value: stockAlertsCount === null ? "—" : String(stockAlertsCount),
       icon: "inventory" as const,
       href: "/admin/products",
       foot: "Warning, low, or out-of-stock products",
       toneClass: styles.inventoryCard,
+    },
+    {
+      label: "Total Sales",
+      value: lifetimeSalesCount === null ? "—" : formatPeso(lifetimeSalesCount),
+      icon: "sales" as const,
+      href: "/admin/dashboard#dashboard-revenue-analytics",
+      foot: "All recorded orders, labor, and paid tickets",
+      toneClass: styles.salesCard,
     },
   ];
 
