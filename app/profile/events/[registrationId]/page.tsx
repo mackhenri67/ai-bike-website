@@ -7,7 +7,6 @@ import { getMyEventRegistrationById, listEventAnnouncements } from "@/lib/data/c
 import { canViewEventAnnouncements } from "@/lib/account-orders";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
-import CustomerGcashRefundDetails from "@/components/customer/GcashRefundDetails";
 import EventTicketDialog from "@/components/customer/EventTicketDialog";
 import styles from "../event-details-layout.module.css";
 
@@ -312,8 +311,8 @@ export default async function CustomerEventDetailsPage({
                   <h2 id="cancelled-event-title">{isEventCancelled ? "This event will no longer take place" : "Your event registration was cancelled"}</h2>
                   <p>
                     {isEventCancelled
-                      ? "This event has been cancelled by LNR Cycle Center, so your entry pass is no longer valid. If you submitted a GCash payment, use the GCash Refund Details button in the Payment Summary below so the team can arrange your refund."
-                      : "Your entry pass is no longer valid because this registration was cancelled. If you paid through GCash, use the GCash Refund Details button in the Payment Summary below to provide the account for your refund."}
+                      ? "This event has been cancelled by LNR Cycle Center, so your entry pass is no longer valid. If you submitted a GCash payment, contact LNR Cycle Center through Messages for information about any applicable refund."
+                      : "Your entry pass is no longer valid because this registration was cancelled. If you paid through GCash, contact LNR Cycle Center through Messages for information about any applicable refund."}
                   </p>
                 </section>
               ) : (
@@ -351,14 +350,6 @@ export default async function CustomerEventDetailsPage({
                     <strong>Payment review note</strong>
                     <p>{registration.rejection_reason}</p>
                   </div>
-                ) : null}
-
-                {(registration.gcash_refund_pending || canShowGcashRefundDetails) ? (
-                  <CustomerGcashRefundDetails
-                    type="event"
-                    resourceId={registration.id}
-                    reference={registration.registration_code}
-                  />
                 ) : null}
 
                 {registration.status === "registered"
