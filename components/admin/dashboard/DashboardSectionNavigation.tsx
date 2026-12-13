@@ -68,12 +68,12 @@ export default function DashboardSectionNavigation({
       </div>
 
       <section
-        id={activeSection.id}
+        id="dashboard-active-panel"
         className={styles.activePanel}
         role="tabpanel"
         aria-labelledby={activeSection.id + "-tab"}
       >
-        {activeSection.content}
+        <div id={activeSection.id}>{activeSection.content}</div>
       </section>
 
       {showBackToTop ? (
