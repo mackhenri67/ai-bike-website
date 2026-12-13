@@ -22,7 +22,7 @@ export default function EventTicketDialog({
   const isOpen = controlled ? open : internalOpen;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const dialogSectionRef = useRef<HTMLSectionElement>(null);
+  const dialogSectionRef = useRef<HTMLElement>(null);
   const wasOpenRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const closeActionRef = useRef<() => void>(() => {});
@@ -54,10 +54,8 @@ export default function EventTicketDialog({
       if (event.key !== "Tab") return;
       const section = dialogSectionRef.current;
       if (!section) return;
-      const focusable = Array.from(
-        section.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
-        ),
+      const focusable = section.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
       );
       if (!focusable.length) {
         event.preventDefault();
@@ -65,8 +63,8 @@ export default function EventTicketDialog({
         return;
       }
 
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
+      const first = focusable.item(0);
+      const last = focusable.item(focusable.length - 1);
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
