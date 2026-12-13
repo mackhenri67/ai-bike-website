@@ -152,6 +152,59 @@ test('AI-selected products are preserved when compatible instead of being replac
   assert.equal(result.body.selections[0].productId, 'frame-ai');
 });
 
+test('incomplete AI output gets a repair retry before using fallback', async () => {
+  const catalogue = [
+    { stepNumber: 1, name: 'Frame', axes: [], products: [{ id: 'frame', name: 'Road frame', stock: 1, price: 500, variants: [] }] },
+    { stepNumber: 2, name: 'Handlebar', axes: [], products: [{ id: 'bar', name: 'Road drop bar', stock: 1, price: 100, variants: [] }] },
+  ];
+  let calls = 0;
+  const result = await route({
+    catalogue: () => catalogue,
+    generate: async () => {
+      calls++;
+      const selections = calls === 1
+        ? [{ stepNumber: 1, productId: 'frame', variantId: '' }]
+        : [
+            { stepNumber: 1, productId: 'frame', variantId: '' },
+            { stepNumber: 2, productId: 'bar', variantId: '' },
+          ];
+      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections }) } }] }) };
+    },
+  }).POST(request('Road bike', null));
+  assert.equal(calls, 2);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.recommendationSource, 'ai');
+  assert.deepEqual(Array.from(result.body.selections.map(item => item.productId)), ['frame', 'bar']);
+});
+
+test('AI-selected live variation is retained unless rider fit requires frame-size correction', async () => {
+  const catalogue = [{
+    stepNumber: 1,
+    name: 'Frameset',
+    axes: [{ label: 'Size', options: ['Small', 'Medium'] }],
+    products: [{
+      id: 'road-frame',
+      name: 'Road frame',
+      stock: 2,
+      price: 500,
+      variants: [
+        { id: 'frame-small', size: 'Small', color: null, options: { Size: 'Small' }, price: 500, stock: 1, available: true },
+        { id: 'frame-medium', size: 'Medium', color: null, options: { Size: 'Medium' }, price: 600, stock: 1, available: true },
+      ],
+    }],
+  }];
+  const result = await route({
+    catalogue: () => catalogue,
+    generate: async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({
+      selections: [{ stepNumber: 1, productId: 'road-frame', variantId: 'frame-small' }]
+    }) } }] }) }),
+  }).POST(request('Build a road bike', null));
+  assert.equal(result.status, 200);
+  assert.equal(result.body.recommendationSource, 'ai');
+  assert.equal(result.body.selections[0].productId, 'road-frame');
+  assert.equal(result.body.selections[0].axisValues.Size, 'Small');
+});
+
 test('provider timeout falls back to a complete catalogue build', async () => {
   const result = await route({ generate: async () => { const error = new Error(); error.name = 'TimeoutError'; throw error; } }).POST(request());
   assert.equal(result.status, 200);
