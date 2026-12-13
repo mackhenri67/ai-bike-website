@@ -19,9 +19,9 @@
 .imageBlock img{width:220px;height:220px;max-width:min(100%,220px);max-height:220px;object-fit:contain;border:1px solid #e1e7dc;border-radius:9px;background:#fff}
 .qrImageButton small{color:#8a6b0a;font-size:10px;font-weight:700}
 .qrImageButton:focus-visible{outline:2px solid #b99a36;outline-offset:4px;border-radius:9px}
-.qrLightbox{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:20px;background:#111812c9;backdrop-filter:blur(5px)}
-.qrLightboxDialog{position:relative;display:grid;justify-items:center;gap:12px;width:min(100%,560px);max-height:calc(100dvh - 40px);padding:24px;border:1px solid #e3e8df;border-radius:16px;background:#fff;box-shadow:0 24px 80px #0006}
-.qrLightboxDialog img{display:block;width:min(100%,480px);height:min(68vh,480px);object-fit:contain;background:#fff}
-.qrLightboxDialog p{margin:0;color:#687363;font-size:11px;font-weight:650;text-align:center}
-.qrLightboxClose{position:absolute;top:9px;right:9px;z-index:1;display:grid;place-items:center;width:32px;height:32px;border:1px solid #e1e7dc;border-radius:8px;background:#fff;color:#53604f;font-size:22px;cursor:pointer}
-@media(max-width:520px){.qrLightbox{padding:12px}.qrLightboxDialog{padding:18px}.qrLightboxDialog img{height:min(65vh,420px)}}
+/* Enlarged QR uses the same full-screen image viewer as payment screenshots. */
+.enlargeOverlay{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.78);cursor:zoom-out}
+.enlargeClose{position:absolute;top:16px;right:16px;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+.enlargeClose:hover{background:rgba(255,255,255,.22)}
+.enlargedImage{max-width:100%;max-height:calc(100vh - 96px);object-fit:contain;border-radius:6px;background:#fff}
+
