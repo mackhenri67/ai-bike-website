@@ -324,8 +324,6 @@ export default async function AdminDashboardPage() {
     cancelledOrderRefunds,
     cancelledSignupRefunds,
     pendingPaymentResult,
-    lifetimeOrdersResult,
-    lifetimeTicketsResult,
     newSignupsResult,
   ] = adminClient
     ? await Promise.all([
@@ -333,11 +331,9 @@ export default async function AdminDashboardPage() {
         adminClient.from("orders").select("id", { count: "exact", head: true }).eq("status", "cancelled").eq("payment_method", "gcash").eq("payment_status", "paid"),
         adminClient.from("event_registrations").select("id", { count: "exact", head: true }).eq("status", "cancelled").eq("payment_method", "gcash").eq("payment_status", "paid"),
         adminClient.from("gcash_payments").select("id", { count: "exact", head: true }).eq("status", "pending"),
-        adminClient.from("orders").select("subtotal,discount,labor_cost").not("status", "eq", "cancelled"),
-        adminClient.from("event_registrations").select("amount_paid").eq("payment_status", "paid").eq("status", "registered"),
         adminClient.from("customers").select("id", { count: "exact", head: true }).not("auth_user_id", "is", null).gte("created_at", thirtyDaysAgo),
       ])
-    : [null, null, null, null, null, null, null];
+    : [null, null, null, null, null];
 
   const refundQueryResults = [returnRequestsResult, cancelledOrderRefunds, cancelledSignupRefunds];
   const refundsCount = refundQueryResults.every((result) => result && !result.error)
@@ -352,12 +348,7 @@ export default async function AdminDashboardPage() {
   const stockAlertsCount = businessInsights.error
     ? null
     : businessInsights.inventory.warningStock + businessInsights.inventory.lowStock + businessInsights.inventory.outOfStock;
-  const lifetimeSalesCount = lifetimeOrdersResult && !lifetimeOrdersResult.error && lifetimeTicketsResult && !lifetimeTicketsResult.error
-    ? ((lifetimeOrdersResult.data ?? []) as { subtotal: number; discount: number | null; labor_cost: number | null }[])
-        .reduce((sum, order) => sum + Math.max(0, Number(order.subtotal ?? 0) - Number(order.discount ?? 0)) + Number(order.labor_cost ?? 0), 0)
-      + ((lifetimeTicketsResult.data ?? []) as { amount_paid: number }[])
-        .reduce((sum, registration) => sum + Number(registration.amount_paid ?? 0), 0)
-    : null;
+  const todaySales = stats?.todaySales ?? null;
 
   const overviewCards = [
     {
@@ -377,11 +368,11 @@ export default async function AdminDashboardPage() {
       toneClass: styles.inventoryCard,
     },
     {
-      label: "Total Sales",
-      value: lifetimeSalesCount === null ? "—" : formatPeso(lifetimeSalesCount),
+      label: "Today's Sales",
+      value: todaySales === null ? "—" : formatPeso(todaySales),
       icon: "sales" as const,
       href: "/admin/dashboard#dashboard-revenue-analytics",
-      foot: "All recorded orders, labor, and paid tickets",
+      foot: "Today's orders, labor, and paid event tickets",
       toneClass: styles.salesCard,
     },
   ];
