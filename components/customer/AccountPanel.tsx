@@ -82,6 +82,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   const [returnWindowNow,setReturnWindowNow]=useState<number|null>(null);
   const activeProductReviewDrafts = useRef<Set<string>>(new Set());
   const pendingOrderRefresh = useRef(false);
+  const returnsInitialized = useRef(false);
   const refreshOrdersSafely = useCallback(() => {
     if (activeProductReviewDrafts.current.size > 0) {
       pendingOrderRefresh.current = true;
@@ -120,7 +121,9 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
     if(kind!=="orders")return;
     const c=new AbortController();let sequence=0;
     async function load(){
-      const run=++sequence;setReturnsLoading(true);setReturnsError(null);
+      const run=++sequence;
+      const isInitialLoad=!returnsInitialized.current;
+      if(isInitialLoad){setReturnsLoading(true);setReturnsError(null);}
       try{
         const ids=new Set<string>();const blockedIds=new Set<string>();const blockedItemIds=new Set<string>();let page=0;
         do{
@@ -139,9 +142,18 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
           setReturnOrderIds([...ids]);
           setReturnRatingBlockedOrderIds([...blockedIds]);
           setReturnRatingBlockedItemIds([...blockedItemIds]);
+          setReturnsError(null);
         }
-      }catch(e){if(!c.signal.aborted&&run===sequence)setReturnsError(e instanceof Error?e.message:"Could not load returns.");}
-      finally{if(!c.signal.aborted&&run===sequence)setReturnsLoading(false);}
+      }catch(e){
+        if(!c.signal.aborted&&run===sequence&&isInitialLoad){
+          setReturnsError(e instanceof Error?e.message:"Could not load returns.");
+        }
+      }finally{
+        if(!c.signal.aborted&&run===sequence&&isInitialLoad){
+          returnsInitialized.current=true;
+          setReturnsLoading(false);
+        }
+      }
     }
     const refresh=()=>{void load();};refresh();
     window.addEventListener("lnr:returns-updated",refresh);window.addEventListener("focus",refresh);
