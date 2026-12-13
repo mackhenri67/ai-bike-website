@@ -34,7 +34,7 @@ export function BusinessRecommendations({
                   </p>
                 </div>
                 <span className={styles.recommendationCount}>
-                  {data.recommendations.length} {data.recommendations.length === 1 ? "suggestion" : "suggestions"}
+                  {data.error ? "Unavailable" : `${data.recommendations.length} ${data.recommendations.length === 1 ? "suggestion" : "suggestions"}`}
                 </span>
               </div>
     
