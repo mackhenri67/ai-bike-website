@@ -75,7 +75,7 @@ export const maxDuration = 30;
 type HistoryMessage = { sender_role: "customer" | "admin"; body: string; client_id: string };
 const PRODUCT_SIGNALS = /\b(product|products|bike|bicycle|road|mountain|gravel|helmet|frame|fork|handlebar|stem|wheel|rim|tire|tyre|tube|brake|groupset|gear|shifter|derailleur|chain|cassette|crank|pedal|saddle|seatpost|shoe|jersey|glove|bottle|pump|light|accessor\w*|accesor\w*|price|cost|budget|stock|available|availability|size|sizing|colour|color|variant|option|spec|specs|specification|brand|model|recommend|suggest|best|buy|compare)\b/i;
 const SUPPORT_SIGNALS = /\b(order|payment|gcash|refund|return|cancel|delivery|shipping|tracking|account|login|password|repair)\b/i;
-const PERSONAL_SUPPORT_SIGNALS = /\b(?:my order|order status|track(?:ing)? my order|delivery status|my (?:event )?(?:ticket|registration)|registration status|payment status|my payment|my gcash|refund|return|cancel my (?:order|ticket|registration)|repair booking|repair status)\b/i;
+const PERSONAL_SUPPORT_SIGNALS = /\b(?:my order|order (?:status|history|number|no\.?|#)|track(?:ing)? (?:my )?order|delivery status|my payment|payment (?:status|verification)|gcash (?:payment|status|proof)|my gcash|i (?:paid|submitted (?:my )?(?:gcash|payment)|registered)|my refund|refund (?:status|request)|my return|return (?:status|request)|my (?:event )?(?:ticket|registration)|registration (?:status|code)|am i registered|did i register|have i registered|is my (?:event )?ticket|check (?:my )?(?:order|payment|refund|return|registration)|what happened to my (?:order|payment|refund|return|ticket|registration)|has my (?:order|payment|refund|return)|was my payment|did my payment|order\s+#?\d{4,}|registration\s+#?\w{4,})\b/i;
 const EVENT_SIGNALS = /\b(?:events?|fun rides?|group rides?|cycling rides?|races?|competitions?|event schedule|event date|event location|event price|event fee|event registration|registration categories|register for (?:an? )?(?:event|ride|race)|sign up for (?:an? )?(?:event|ride|race)|early[ -]?bird|tickets?|slots?|upcoming|coming up|calendar|cycling activities|when.*(?:held|happen|start)|where.*(?:ride|race|event))\b/i;
 const STORE_HOURS_SIGNALS = /\b(?:hours?|opening times?|closing times?|store times?|operating hours?|business hours?|opening hours?|closing hours?|what time.*(?:open|close)|when.*(?:open|close)|when do you open|when do you close|are you open|are you closed|open today|open now)\b/i;
 const STORE_LOCATION_SIGNALS = /\b(?:where are you|where is (?:the )?(?:shop|store|lnr)|location|address|directions?|map|navigate|how do i get to (?:the )?(?:shop|store))\b/i;
@@ -246,6 +246,288 @@ async function findPublishedEvents(
   });
 }
 
+
+function formatShortDate(value: unknown): string | null {
+  return typeof value === "string" ? formatEventDate(value) : null;
+}
+
+function groupRows<T extends Record<string, unknown>>(
+  rows: T[],
+  key: string,
+): Map<string, T[]> {
+  const grouped = new Map<string, T[]>();
+  for (const row of rows) {
+    const id = textValue(row[key], 80);
+    if (id) grouped.set(id, [...(grouped.get(id) ?? []), row]);
+  }
+  return grouped;
+}
+
+function fulfillmentStageLabel(value: unknown): string {
+  const labels: Record<string, string> = {
+    order_placed: "Order placed",
+    to_pack: "Order approved and awaiting packing",
+    packing: "Being packed",
+    ready_for_dispatch: "Ready for dispatch",
+    out_for_delivery: "Out for delivery",
+    parts_preparation: "Custom-build parts are being prepared",
+    assembly: "Custom bike is being assembled",
+    quality_check: "Custom bike is undergoing quality checks",
+    delivered: "Delivered",
+    cancelled: "Cancelled",
+  };
+  const key = textValue(value, 60);
+  return labels[key] ?? (key ? key.replaceAll("_", " ") : "Not available");
+}
+
+function paymentStatusLabel(value: unknown, proofSubmitted = false): string {
+  const key = textValue(value, 60).toLowerCase();
+  if (["paid", "approved", "verified", "success", "successful"].includes(key)) return "Paid / verified";
+  if (["rejected", "failed"].includes(key)) return "Rejected";
+  if (key === "refunded") return "Refunded";
+  if (key === "pending" && proofSubmitted) return "Submitted; awaiting admin verification";
+  if (key === "pending") return "Pending";
+  return key ? key.replaceAll("_", " ") : "Not available";
+}
+
+function returnStatusLabel(value: unknown): string {
+  const labels: Record<string, string> = {
+    pending: "Awaiting admin review",
+    approved: "Approved; awaiting return method or handover",
+    rejected: "Rejected",
+    return_selected: "Return method selected; awaiting shop processing",
+    received: "Returned item received; awaiting refund",
+    refunded: "Refund completed",
+  };
+  const key = textValue(value, 60).toLowerCase();
+  return labels[key] ?? (key || "Not available");
+}
+
+async function findOwnAccountRecords(
+  admin: NonNullable<ReturnType<typeof getAdminClient>>,
+  customerId: string,
+) {
+  const { data: orderRows, error: orderError } = await admin.from("orders")
+    .select("id,order_number,total,subtotal,shipping_fee,discount,payment_method,payment_status,status,fulfillment_stage,created_at,updated_at,completed_at")
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (orderError) {
+    console.error("[chat-assistant] Own order lookup failed:", orderError.code);
+    throw new ChatError("Your order information could not be checked right now. Your message was still sent to the shop.", 503);
+  }
+
+  const orders = (orderRows ?? []) as unknown as Record<string, unknown>[];
+  const orderIds = orders.map((row) => textValue(row.id, 80)).filter(Boolean);
+
+  let orderItems: Record<string, unknown>[] = [];
+  let paymentRows: Record<string, unknown>[] = [];
+  let orderHistory: Record<string, unknown>[] = [];
+  let fulfillmentHistory: Record<string, unknown>[] = [];
+  let orderRefundRows: Record<string, unknown>[] = [];
+  let returnRows: Record<string, unknown>[] = [];
+
+  if (orderIds.length) {
+    const results = await Promise.all([
+      admin.from("order_items").select("order_id,product_name,size,color,unit_price,quantity,line_total")
+        .in("order_id", orderIds),
+      admin.from("gcash_payments").select("order_id,status,rejection_reason,created_at,reviewed_at")
+        .in("order_id", orderIds),
+      admin.from("order_status_history").select("order_id,status,note,created_at")
+        .in("order_id", orderIds).order("created_at", { ascending: true }),
+      admin.from("order_fulfillment_history").select("order_id,stage,note,created_at")
+        .in("order_id", orderIds).order("created_at", { ascending: true }),
+      admin.from("order_gcash_refund_details").select("order_id,refund_receipt_path,submitted_at,receipt_uploaded_at")
+        .eq("customer_id", customerId).in("order_id", orderIds),
+      admin.from("return_requests").select("id,order_id,order_item_id,reason,status,return_method,review_note,reviewed_at,refund_reference,created_at,updated_at")
+        .eq("customer_id", customerId).in("order_id", orderIds).order("created_at", { ascending: false }).limit(30),
+    ]);
+    const [itemsResult, paymentResult, historyResult, fulfillmentResult, refundResult, returnsResult] = results;
+    for (const [name, result] of [
+      ["order items", itemsResult], ["GCash payment", paymentResult], ["order history", historyResult],
+      ["fulfillment history", fulfillmentResult], ["order refund", refundResult], ["return request", returnsResult],
+    ] as const) {
+      if (result.error) {
+        console.error(`[chat-assistant] Own ${name} lookup failed:`, result.error.code);
+        throw new ChatError("Some of your order or refund information could not be checked. Please try again or contact the shop through Messages.", 503);
+      }
+    }
+    orderItems = (itemsResult.data ?? []) as unknown as Record<string, unknown>[];
+    paymentRows = (paymentResult.data ?? []) as unknown as Record<string, unknown>[];
+    orderHistory = (historyResult.data ?? []) as unknown as Record<string, unknown>[];
+    fulfillmentHistory = (fulfillmentResult.data ?? []) as unknown as Record<string, unknown>[];
+    orderRefundRows = (refundResult.data ?? []) as unknown as Record<string, unknown>[];
+    returnRows = (returnsResult.data ?? []) as unknown as Record<string, unknown>[];
+  }
+
+  const itemsByOrder = groupRows(orderItems, "order_id");
+  const paymentsByOrder = groupRows(paymentRows, "order_id");
+  const statusByOrder = groupRows(orderHistory, "order_id");
+  const fulfillmentByOrder = groupRows(fulfillmentHistory, "order_id");
+  const orderRefundByOrder = groupRows(orderRefundRows, "order_id");
+  const returnsByOrder = groupRows(returnRows, "order_id");
+
+  const returnIds = returnRows.map((row) => textValue(row.id, 80)).filter(Boolean);
+  let returnEvents: Record<string, unknown>[] = [];
+  if (returnIds.length) {
+    const { data, error } = await admin.from("return_request_events")
+      .select("request_id,status,note,created_at,actor_role")
+      .in("request_id", returnIds).order("created_at", { ascending: true });
+    if (error) {
+      console.error("[chat-assistant] Own return timeline lookup failed:", error.code);
+      throw new ChatError("Your return/refund timeline could not be checked right now. Please try again.", 503);
+    }
+    returnEvents = (data ?? []) as unknown as Record<string, unknown>[];
+  }
+  const returnEventsById = groupRows(returnEvents, "request_id");
+
+  const mappedOrders = orders.map((order) => {
+    const id = textValue(order.id, 80);
+    const payment = paymentsByOrder.get(id)?.[0];
+    const proofSubmitted = Boolean(payment);
+    const paymentLabel = paymentStatusLabel(payment?.status ?? order.payment_status, proofSubmitted);
+    const refundRow = orderRefundByOrder.get(id)?.[0];
+    const orderReturns = (returnsByOrder.get(id) ?? []).map((requestRow) => {
+      const requestId = textValue(requestRow.id, 80);
+      return {
+        item: (itemsByOrder.get(id) ?? []).find((item) => textValue(item.id, 80) === textValue(requestRow.order_item_id, 80))?.product_name
+          ?? (itemsByOrder.get(id) ?? []).find((item) => textValue(item.id, 80) === textValue(requestRow.order_item_id, 80))?.product_name
+          ?? "Order item",
+        reason: textValue(requestRow.reason, 500),
+        status: textValue(requestRow.status, 60),
+        statusExplanation: returnStatusLabel(requestRow.status),
+        returnMethod: textValue(requestRow.return_method, 60) || null,
+        reviewNote: textValue(requestRow.review_note, 500) || null,
+        refundReference: textValue(requestRow.refund_reference, 100) || null,
+        submittedAt: formatShortDate(requestRow.created_at),
+        updatedAt: formatShortDate(requestRow.updated_at),
+        timeline: (returnEventsById.get(requestId) ?? []).map((entry) => ({
+          status: returnStatusLabel(entry.status),
+          note: textValue(entry.note, 300) || null,
+          date: formatShortDate(entry.created_at),
+        })),
+      };
+    });
+
+    let gcashRefund: Record<string, unknown> | null = null;
+    if (refundRow) {
+      const receiptUploaded = Boolean(refundRow.refund_receipt_path);
+      const paymentRejected = ["rejected", "failed"].includes(textValue(payment?.status ?? order.payment_status, 40).toLowerCase());
+      gcashRefund = {
+        status: receiptUploaded
+          ? "Refund completed; transfer receipt recorded"
+          : paymentRejected
+            ? "GCash proof rejected; no refund is due until the payment issue is resolved"
+            : "Refund request recorded; awaiting admin payment review or refund settlement",
+        submittedAt: formatShortDate(refundRow.submitted_at),
+        settledAt: formatShortDate(refundRow.receipt_uploaded_at),
+      };
+    }
+
+    return {
+      orderNumber: textValue(order.order_number, 60),
+      placedAt: formatShortDate(order.created_at),
+      orderStatus: textValue(order.status, 40),
+      fulfillmentStage: fulfillmentStageLabel(order.fulfillment_stage),
+      lastUpdatedAt: formatShortDate(order.updated_at),
+      completedAt: formatShortDate(order.completed_at),
+      paymentMethod: textValue(order.payment_method, 30).toUpperCase(),
+      paymentStatus: paymentLabel,
+      paymentRejectionReason: textValue(payment?.rejection_reason, 400) || null,
+      paymentSubmittedAt: formatShortDate(payment?.created_at),
+      paymentReviewedAt: formatShortDate(payment?.reviewed_at),
+      totalPHP: Number(order.total),
+      items: (itemsByOrder.get(id) ?? []).map((item) => ({
+        product: textValue(item.product_name, 140),
+        quantity: Number(item.quantity),
+        lineTotalPHP: Number(item.line_total),
+        size: textValue(item.size, 60) || null,
+        color: textValue(item.color, 60) || null,
+      })),
+      fulfillmentTimeline: (fulfillmentByOrder.get(id) ?? []).map((entry) => ({
+        stage: fulfillmentStageLabel(entry.stage),
+        note: textValue(entry.note, 300) || null,
+        date: formatShortDate(entry.created_at),
+      })),
+      statusTimeline: (statusByOrder.get(id) ?? []).slice(-8).map((entry) => ({
+        status: textValue(entry.status, 40),
+        note: textValue(entry.note, 300) || null,
+        date: formatShortDate(entry.created_at),
+      })),
+      gcashRefund,
+      returnRequests: orderReturns,
+    };
+  });
+
+  const { data: registrationRows, error: registrationError } = await admin.from("event_registrations")
+    .select("id,registration_code,event_id,rider_name,category,amount_paid,payment_method,payment_status,status,proof_screenshot_url,rejection_reason,reviewed_at,created_at,updated_at,attendance_status,completed_at,event:events(title,slug,category,event_date,location,status)")
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (registrationError) {
+    console.error("[chat-assistant] Own event registration lookup failed:", registrationError.code);
+    throw new ChatError("Your event registration information could not be checked right now. Please try again.", 503);
+  }
+  const registrations = (registrationRows ?? []) as unknown as Record<string, unknown>[];
+  const registrationIds = registrations.map((row) => textValue(row.id, 80)).filter(Boolean);
+  let eventRefundRows: Record<string, unknown>[] = [];
+  if (registrationIds.length) {
+    const { data, error } = await admin.from("event_gcash_refund_details")
+      .select("registration_id,refund_receipt_path,submitted_at,receipt_uploaded_at")
+      .eq("customer_id", customerId).in("registration_id", registrationIds);
+    if (error) {
+      console.error("[chat-assistant] Own event refund lookup failed:", error.code);
+      throw new ChatError("Your event refund information could not be checked right now. Please try again.", 503);
+    }
+    eventRefundRows = (data ?? []) as unknown as Record<string, unknown>[];
+  }
+  const eventRefundByRegistration = groupRows(eventRefundRows, "registration_id");
+  const mappedRegistrations = registrations.map((registration) => {
+    const id = textValue(registration.id, 80);
+    const rawEvent = Array.isArray(registration.event) ? registration.event[0] : registration.event;
+    const event = isRecord(rawEvent) ? rawEvent : {};
+    const paymentProofSubmitted = Boolean(registration.proof_screenshot_url);
+    const refundRow = eventRefundByRegistration.get(id)?.[0];
+    const receiptUploaded = Boolean(refundRow?.refund_receipt_path);
+    const paymentRejected = textValue(registration.payment_status, 40).toLowerCase() === "rejected";
+    return {
+      eventName: textValue(event.title, 140),
+      eventDate: formatShortDate(event.event_date),
+      eventLocation: textValue(event.location, 180),
+      eventPage: textValue(event.slug, 180) ? "/events/" + textValue(event.slug, 180) : "/events",
+      registrationCode: textValue(registration.registration_code, 80),
+      riderName: textValue(registration.rider_name, 100),
+      category: textValue(registration.category, 80),
+      registrationStatus: textValue(registration.status, 40),
+      paymentStatus: paymentStatusLabel(registration.payment_status, paymentProofSubmitted),
+      paymentRejectionReason: textValue(registration.rejection_reason, 400) || null,
+      amountPHP: Number(registration.amount_paid),
+      paymentMethod: textValue(registration.payment_method, 30).toUpperCase(),
+      paymentReviewedAt: formatShortDate(registration.reviewed_at),
+      checkedIn: textValue(registration.attendance_status, 40) === "completed",
+      attendanceStatus: textValue(registration.attendance_status, 40) || "not_checked_in",
+      completedAt: formatShortDate(registration.completed_at),
+      registeredAt: formatShortDate(registration.created_at),
+      lastUpdatedAt: formatShortDate(registration.updated_at),
+      gcashRefund: refundRow ? {
+        status: receiptUploaded
+          ? "Refund completed; transfer receipt recorded"
+          : paymentRejected
+            ? "GCash proof rejected; no refund is due until the payment issue is resolved"
+            : "Refund request recorded; awaiting admin payment review or refund settlement",
+        submittedAt: formatShortDate(refundRow.submitted_at),
+        settledAt: formatShortDate(refundRow.receipt_uploaded_at),
+      } : null,
+    };
+  });
+
+  return {
+    recordScope: "Only records belonging to the currently signed-in active customer account were queried.",
+    orders: mappedOrders,
+    eventRegistrations: mappedRegistrations,
+  };
+}
+
 export async function POST(request: Request) {
   return chatRequest(async () => {
     const user = await chatActor(false);
@@ -292,9 +574,12 @@ export async function POST(request: Request) {
     const history = ((recentRows ?? []) as HistoryMessage[]).reverse();
     const customerHistory = history.filter((message) => message.sender_role === "customer" && message.body).map((message) => message.body);
     const historyText = customerHistory.join("\n");
-    const eventContextRequested = EVENT_SIGNALS.test(question) || EVENT_SIGNALS.test(historyText);
-    const supportOnlyQuestion = SUPPORT_SIGNALS.test(question) && !PRODUCT_SIGNALS.test(question) && !eventContextRequested;
-    if (supportOnlyQuestion || PERSONAL_SUPPORT_SIGNALS.test(question)) return { handled: false, reason: "human_support" };
+    const ownCustomerRecordsRequested = PERSONAL_SUPPORT_SIGNALS.test(question) || PERSONAL_SUPPORT_SIGNALS.test(historyText);
+    const eventContextRequested = EVENT_SIGNALS.test(question) || EVENT_SIGNALS.test(historyText)
+      || (ownCustomerRecordsRequested && /\\b(event|ticket|registration)\\b/i.test(question + " " + historyText));
+    const supportOnlyQuestion = SUPPORT_SIGNALS.test(question) && !PRODUCT_SIGNALS.test(question)
+      && !eventContextRequested && !ownCustomerRecordsRequested;
+    if (supportOnlyQuestion) return { handled: false, reason: "human_support" };
 
     const storeAnswer = answerStoreInformation(question);
     if (storeAnswer) {
@@ -366,10 +651,11 @@ export async function POST(request: Request) {
     const productContextRequested = PRODUCT_SIGNALS.test(question)
       || PRODUCT_SIGNALS.test(historyText)
       || isRecommendationRequest(historyText);
-    // Reuse the event-context classification made before the human-support check.
-    const [products, events] = await Promise.all([
+    // All private record queries are scoped to the active customer resolved from this session.
+    const [products, events, ownCustomerRecords] = await Promise.all([
       productContextRequested ? findProducts(admin, historyText) : Promise.resolve([]),
       eventContextRequested ? findPublishedEvents(admin, new URL(request.url).origin) : Promise.resolve([]),
+      ownCustomerRecordsRequested ? findOwnAccountRecords(admin, customer.id) : Promise.resolve(null),
     ]);
 
     const response = await requestGroq(apiKey, {
@@ -387,6 +673,10 @@ export async function POST(request: Request) {
             "When discussing bike fit or compatibility, do not guarantee a fit unless supplied specifications establish it. For broad accessory recommendations, tailor suggestions to the customer's riding preference. You may ask one useful follow-up about riding preference or budget when needed. If the customer has already answered that follow-up, use the answer and do not ask another question. Treat “anything is fine”, “whatever”, “surprise me”, or no stated preference as flexible and choose suitable catalogue options.",
             "For event answers, use only the supplied published event records. Never invent an event, date, location, price, category, organizer, registration status, or number of slots. Use the event's current fee and early-bird fields as supplied. If no matching published event exists or a detail is not listed, say so clearly and direct the customer to the Events page or the event page link supplied in the records. Distinguish open registration, fully booked, and closed registration exactly as supplied. Do not claim to know a customer's own ticket, payment, or registration status.",
             "For general registration questions, explain that customers can open the supplied event page and follow its Register now flow. Do not claim to register someone, reserve a slot, accept payment, or change a booking in chat.",
+            "Private customer support: when ownCustomerRecords is supplied, use it to answer the customer's questions about their own orders, order fulfillment, submitted GCash payments, payment review, GCash refunds, item returns, event tickets, event registrations, event payments, or event refunds. The server queried these records using only the customer ID linked to the currently signed-in active customer session. This boundary is mandatory: never request, infer, search for, or disclose another customer's records; never reveal internal customer IDs or database identifiers.",
+            "Use the exact account records provided. If there is no matching record, say you could not find a matching order, payment, refund, return, or registration under this signed-in account. If multiple records could match, ask for the order number or event name. Do not invent statuses, dates, amounts, rejection reasons, or next steps that are not supported by the supplied records. Distinguish order fulfillment status from payment status.",
+            "For GCash order or event refunds, distinguish a submitted refund awaiting admin payment review/settlement from a completed refund with a recorded transfer receipt. If the payment proof was rejected, explain that the payment issue must be resolved and that the record does not show a completed refund. For item-level returns, explain the exact request status and any supplied admin review note or timeline.",
+            "You are read-only for private account support. Never approve or reject payments, cancel orders or event registrations, submit a refund request, change a return status, edit account information, or claim to have taken any action. You may explain where the customer can use the existing website controls or suggest contacting the shop through Messages when admin action is required.",
             "Do not answer private order, payment-status, GCash refund, return, cancellation, delivery-tracking, account-login, password, or repair-booking requests as though you can access those records. Those are handed to a human shop representative. You may answer general event information questions, even when they mention registration or event fees.",
             "For questions unrelated to LNR products, events, store information, or simple polite conversation, briefly explain that you are here to help with LNR Cycle Center and gently redirect to those topics rather than attempting a deep or potentially unreliable answer.",
             "Use Philippine pesos (₱/PHP) for prices. Keep answers friendly and concise, normally under 100 words. Do not mention private customer information or claim to have checked a customer's order.",
@@ -400,7 +690,8 @@ export async function POST(request: Request) {
             continuingRecommendation: pendingRecommendationFollowup,
             products,
             publishedEvents: events,
-            storeAssistantScope: ["basic polite conversation", "LNR products and accessories", "published LNR events", "store hours and location"],
+            ownCustomerRecords,
+            storeAssistantScope: ["basic polite conversation", "LNR products and accessories", "published LNR events", "store hours and location", "read-only signed-in customer order, payment, refund, return, and event registration support"],
           }) },
         ],
       });
