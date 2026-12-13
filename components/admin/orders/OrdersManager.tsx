@@ -87,10 +87,9 @@ function formatLabelPaymentStatus(order: DisplayOrder): string {
 }
 
 function getShippingLabelItems(order: DisplayOrder): string[] {
-  return (order.source.order_items ?? []).map((item) => {
-    const options = [item.size, item.color].filter(Boolean).join(" / ");
-    return `${item.product_name}${options ? ` (${options})` : ""} × ${item.quantity}`;
-  });
+  return (order.source.order_items ?? []).map(
+    (item) => `${item.product_name} × ${item.quantity}`
+  );
 }
 
 function formatDate(value: string): string {
