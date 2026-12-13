@@ -60,6 +60,7 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
                     longitude: profile.location.longitude,
                     address: profile.location.address,
                     label: profile.location.label,
+                    landmark: profile.location.landmark,
                   }
                 : null
             }
