@@ -31,7 +31,7 @@ const NAV_ITEMS = [
   { href: "/admin/events", label: "Events", icon: CalendarIcon },
   { href: "/admin/products", label: "Products", icon: CubeIcon },
   { href: "/admin/customers", label: "Accounts", icon: UsersIcon },
-  { href: "/admin/messages", label: "Messages", icon: ChatIcon },
+  { href: "/admin/messages", label: "Engagements", icon: ChatIcon },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
 
