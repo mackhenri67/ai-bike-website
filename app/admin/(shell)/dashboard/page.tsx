@@ -505,7 +505,7 @@ export default async function AdminDashboardPage() {
         <div className={styles.stats}>
           <NewOrdersStatCard initialCount={stats?.newOrders ?? 0} />
           {overviewCards.map((card) => (
-            <Link key={card.label} href={card.href} className={card.cardClass}>
+            <Link key={card.label} href={card.href} className={`${styles.card} ${card.cardClass}`}>
               <div className={styles.cardTop}>
                 <p className={styles.cardLabel}>{card.label}</p>
                 <span className={styles.cardIcon}>
