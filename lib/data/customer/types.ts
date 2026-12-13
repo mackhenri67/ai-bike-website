@@ -5,6 +5,7 @@ export type CustomerLocation = {
   id: string;
   customer_id: string;
   label: string | null;
+  landmark: string | null;
   address: string;
   latitude: number;
   longitude: number;
@@ -16,6 +17,7 @@ export type CustomerLocation = {
 /** Fields a client may send when saving/updating a location. */
 export type CustomerLocationInput = {
   label: string | null;
+  landmark: string | null;
   address: string;
   latitude: number;
   longitude: number;
