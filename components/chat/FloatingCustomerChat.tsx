@@ -40,11 +40,17 @@ function CustomerChat() {
           }
         }}>
           <header className={styles.heading}>
-            <div>
-              <h2 id="customer-chat-title">Message the shop</h2>
-              <p>AI product help and direct shop support</p>
+            <div className={styles.brand}>
+              <span className={styles.brandMark} aria-hidden="true">LNR</span>
+              <div className={styles.brandCopy}>
+                <h2 id="customer-chat-title">LNR Cycle Center</h2>
+                <p>
+                  <span className={styles.statusDot} aria-hidden="true" />
+                  {chat.humanSupportRequestedAt ? "Human support requested" : "AI product and store assistant"}
+                </p>
+              </div>
             </div>
-            <button type="button" onClick={close} aria-label="Close chat">×</button>
+            <button type="button" className={styles.closeButton} onClick={close} aria-label="Close chat">×</button>
           </header>
           <ChatThread
             key={inquiryDraft?.id ?? "standard"}
@@ -85,11 +91,14 @@ function GuestChat({ ready }: { ready: boolean }) {
           }
         }}>
           <header className={styles.heading}>
-            <div>
-              <h2 id="guest-chat-title">Message the shop</h2>
-              <p>LNR Cycle Center</p>
+            <div className={styles.brand}>
+              <span className={styles.brandMark} aria-hidden="true">LNR</span>
+              <div className={styles.brandCopy}>
+                <h2 id="guest-chat-title">LNR Cycle Center</h2>
+                <p>Customer support</p>
+              </div>
             </div>
-            <button type="button" onClick={close} aria-label="Close chat">×</button>
+            <button type="button" className={styles.closeButton} onClick={close} aria-label="Close chat">×</button>
           </header>
           <div className={styles.guest}>
             <span className={styles.guestIcon}><ChatIcon size={34} /></span>
