@@ -7,6 +7,7 @@
 .receiptButton { border: 0; background: transparent; padding: 0; color: #5b4b11; text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; }
 .receiptImage { display: block; max-width: 100%; max-height: 65svh; object-fit: contain; margin: 20px auto 0; }
 .ticketDialog { background: transparent; box-shadow: none; overflow: visible; padding-top: 42px; }
+.ticketDialog::backdrop { background: rgba(0, 0, 0, .42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .ticketDialog .dialogContent { padding: 0; overflow: visible; }
 .ticketDialog .close { top: -38px; right: 0; width: 32px; height: 32px; background: #fff; box-shadow: 0 2px 8px #0002; }
 .ticketSurface { max-height: calc(100svh - 110px); overflow-y: auto; border-radius: 16px; }
