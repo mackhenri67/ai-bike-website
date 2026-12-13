@@ -1149,8 +1149,8 @@ export default function CustomBikeBuilder({
           <details className={styles.optionsCard + " " + styles.fitCompatibilityPanel}>
             <summary className={styles.fitCompatibilitySummary}>
               <span className={styles.fitCompatibilityHeading}>
-                <strong>Fit &amp; parts compatibility</strong>
-                <span>Review rider sizing and how the selected parts work together</span>
+                <strong>Fit &amp; Compatibility</strong>
+                <span>Rider sizing and component checks</span>
               </span>
               <span className={styles.fitCompatibilityMetrics}>
                 <span>Height <strong>{aiFitReview?.heightCm !== null && aiFitReview?.heightCm !== undefined ? aiFitReview.heightCm + " cm" : "Not entered"}</strong></span>
