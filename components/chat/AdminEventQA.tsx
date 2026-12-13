@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./AdminEventQA.module.css";
 
 type Answer={id:string;questionId:string;authorName:string;authorRole:"customer"|"admin";body:string;createdAt:string};
@@ -16,6 +16,15 @@ export default function AdminEventQA(){
  const [error,setError]=useState<string|null>(null);
  const [notice,setNotice]=useState<string|null>(null);
  const [eventFilter,setEventFilter]=useState("all");
+ const [questionToDelete,setQuestionToDelete]=useState<Question|null>(null);
+ const [questionDeleteError,setQuestionDeleteError]=useState<string|null>(null);
+ const deleteQuestionDialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{
+  const dialog=deleteQuestionDialog.current;
+  if(!dialog)return;
+  if(questionToDelete&&!dialog.open)dialog.showModal();
+  else if(!questionToDelete&&dialog.open)dialog.close();
+ },[questionToDelete]);
 
  const refresh=useCallback(async(signal?:AbortSignal)=>{
   const response=await fetch("/api/admin/event-qa",{cache:"no-store",credentials:"same-origin",signal});
@@ -43,13 +52,19 @@ export default function AdminEventQA(){
  };
 
  const remove=async(kind:"question"|"answer",id:string)=>{
-  const prompt=kind==="question"?"Remove this question and all of its answers? This cannot be undone.":"Remove this answer? This cannot be undone.";
-  if(busy||!window.confirm(prompt))return;setBusy(id);setError(null);setNotice(null);
+  if(busy)return;
+  if(kind==="answer"&&!window.confirm("Remove this answer? This cannot be undone."))return;
+  if(kind==="question"&&questionToDelete?.id!==id)return;
+  setBusy(id);setError(null);setQuestionDeleteError(null);setNotice(null);
   try{
    const response=await fetch("/api/admin/event-qa",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,id})});
    const result=await response.json();if(!response.ok)throw new Error(result.error||"The item could not be removed.");
+   if(kind==="question")setQuestionToDelete(null);
    setNotice(kind==="question"?"Question and its answers removed.":"Answer removed.");await refresh();
-  }catch(e){setError(e instanceof Error?e.message:"The item could not be removed.");}finally{setBusy(null);}
+  }catch(e){
+   const message=e instanceof Error?e.message:"The item could not be removed.";
+   if(kind==="question")setQuestionDeleteError(message);else setError(message);
+  }finally{setBusy(null);}
  };
 
  const eventOptions=[...new Map(questions.filter(q=>q.event).map(q=>[q.eventId,{id:q.eventId,title:q.event!.title}])).values()];
@@ -78,7 +93,7 @@ export default function AdminEventQA(){
     <div className={styles.eventLine}><span className={styles.eventMarker} aria-hidden="true"/><strong>{q.event?.title??"Event"}</strong>{q.event?.slug?<Link href={"/events/"+q.event.slug+"#event-questions"} target="_blank" rel="noreferrer">Open event page ↗</Link>:null}<span className={q.answers.length?styles.answeredStatus:styles.pendingStatus}>{q.answers.length?"Answered":"Needs reply"}</span></div>
     <header className={styles.questionHeader}>
      <div className={styles.author}><span className={styles.avatar} aria-hidden="true">{initials(q.authorName)}</span><span className={styles.authorDetails}><strong>{q.authorName}</strong><time dateTime={q.createdAt}>{prettyDate(q.createdAt)}</time></span></div>
-     <button type="button" className={styles.removeQuestion} disabled={busy!==null} onClick={()=>void remove("question",q.id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>Remove question</button>
+     <button type="button" className={styles.removeQuestion} disabled={busy!==null} onClick={()=>{setQuestionDeleteError(null);setQuestionToDelete(q);}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>Remove question</button>
     </header>
     <p className={styles.questionBody}>{q.body}</p>
     <div className={styles.replyHeading}><span>{q.answers.length?"Replies ("+q.answers.length+")":"No replies yet"}</span></div>
@@ -98,6 +113,17 @@ export default function AdminEventQA(){
     </form>
    </article>)}
   </div>
+  <dialog ref={deleteQuestionDialog} className={styles.deleteQuestionDialog} aria-labelledby="delete-event-question-title" onCancel={event=>{if(busy)event.preventDefault();else{setQuestionToDelete(null);setQuestionDeleteError(null);}}}>
+   <div className={styles.deleteQuestionIcon} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></div>
+   <h3 id="delete-event-question-title">Delete this question?</h3>
+   <p>This permanently deletes the customer question and every answer attached to it. This action cannot be undone.</p>
+   {questionToDelete?<blockquote>{questionToDelete.body}</blockquote>:null}
+   {questionDeleteError?<p className={styles.deleteQuestionError} role="alert">{questionDeleteError}</p>:null}
+   <div className={styles.deleteQuestionActions}>
+    <button type="button" disabled={Boolean(busy)} onClick={()=>{setQuestionToDelete(null);setQuestionDeleteError(null);}}>Keep question</button>
+    <button type="button" className={styles.deleteQuestionConfirm} disabled={Boolean(busy)||!questionToDelete} onClick={()=>questionToDelete&&void remove("question",questionToDelete.id)}>{busy&&questionToDelete?"Deleting…":"Delete question"}</button>
+   </div>
+  </dialog>
   <p className={styles.footerNote}>Removing a question also permanently removes all answers attached to it.</p>
  </section>;
 }
