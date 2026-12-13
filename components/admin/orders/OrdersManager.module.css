@@ -903,18 +903,21 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 5px;
   min-width: 0;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
 }
 
 .actionUtilityRow,
 .actionStatusRow {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .actionUtilityRow > button:first-child {
@@ -1278,3 +1281,7 @@
   color:#68745f; font-size:10px; font-weight:750; white-space:nowrap;
 }
 @media(max-width:760px) { .dateSectionContent{gap:8px}.table .dateSection th{padding:11px 13px} }
+
+
+/* Keep refund actions fully visible when the order table is constrained. */
+.table td:last-child { overflow: visible; }
