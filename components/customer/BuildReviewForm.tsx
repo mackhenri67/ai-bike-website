@@ -63,7 +63,7 @@ export default function BuildReviewForm({
   }
 
   return (
-    <form ref={formRef} className={styles.form} onSubmit={handleSubmit}>
+    <form ref={formRef} className={styles.form} onSubmit={handleSubmit} data-stop-order-navigation onClick={(event) => event.stopPropagation()}>
       <input type="hidden" name="orderId" value={orderId} />
       {review?.admin_reply ? <div className={styles.adminReply}><strong>Reply from LNR Cycle Center</strong><span>{review.admin_reply}</span></div> : null}
       <div className={styles.heading}>
