@@ -548,7 +548,9 @@ export default function ProductsManager({
                   {initialError
                     ? "Products could not be loaded. See the message above."
                     : products.length === 0
-                      ? "No products found. Click “Add Product” to create the first one."
+                      ? readOnly
+                        ? "No active products are currently available."
+                        : "No products found. Click “Add Product” to create the first one."
                       : "No products match the current filter. Adjust the category or search term."}
                 </td>
               </tr>
