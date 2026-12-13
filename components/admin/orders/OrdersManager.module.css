@@ -1671,3 +1671,303 @@
   .deliveryModalActions{gap:8px}
   .deliveryModalActions .modalCancelButton,.deliveryModalActions .confirmButton{flex:1;padding:0 9px;font-size:11px}
 }
+
+
+
+/* Compact 4 × 6 inch waybill with a customer-ready itemized receipt. */
+.shippingLabelPrintArea{
+  margin:12px 0;
+  padding:9px;
+  border:1px dashed #d8ddd5;
+  border-radius:9px;
+  background:#f7f8f5;
+}
+.shippingLabel{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  width:min(100%,340px);
+  min-height:0;
+  padding:12px;
+  border:1px solid #111;
+  background:#fff;
+  color:#111;
+  font-family:Arial,Helvetica,sans-serif;
+}
+.shippingLabelBrand{
+  align-items:center;
+  padding-bottom:6px;
+  border-bottom:2px solid #111;
+}
+.shippingLabelLogo{
+  width:88px;
+  height:30px;
+}
+.shippingLabelBrand>span{
+  max-width:116px;
+  font-size:8px;
+  line-height:1.2;
+  letter-spacing:.06em;
+}
+.shippingLabelOrder{
+  flex-direction:row;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:8px;
+  padding:6px 0;
+  border-bottom:1px solid #777;
+}
+.shippingLabelOrder>div{
+  display:grid;
+  gap:2px;
+  min-width:0;
+}
+.shippingLabelOrder span{
+  font-size:7px;
+  letter-spacing:.1em;
+}
+.shippingLabelOrder strong{
+  font-size:16px;
+  line-height:1.1;
+}
+.shippingLabelOrder time{
+  flex-shrink:0;
+  color:#444;
+  font-size:7px;
+  text-align:right;
+}
+.shippingLabelSection{
+  padding:6px 0;
+  border-bottom:1px solid #999;
+}
+.shippingLabelSection h3,
+.shippingLabelItemsHeading h3{
+  margin:0 0 4px;
+  padding:0 0 3px;
+  border-bottom:1px solid #c4c4c4;
+  font-size:7px;
+  letter-spacing:.09em;
+}
+.shippingLabelSection>strong{
+  margin-bottom:2px;
+  font-size:10px;
+  line-height:1.2;
+}
+.shippingLabelSection p{
+  margin:1px 0;
+  font-size:7.3px;
+  line-height:1.25;
+  white-space:pre-wrap;
+}
+.shippingLabelSection p b{font-weight:800}
+.shippingLabelSender{
+  display:grid;
+  gap:1px;
+  padding:5px 0;
+  border-bottom:1px solid #999;
+}
+.shippingLabelSender>span{
+  color:#333;
+  font-size:6.5px;
+  font-weight:800;
+  letter-spacing:.1em;
+}
+.shippingLabelSender>strong{
+  font-size:8px;
+  line-height:1.2;
+}
+.shippingLabelSender p{
+  margin:0;
+  color:#333;
+  font-size:6.5px;
+  line-height:1.2;
+  overflow-wrap:anywhere;
+}
+.shippingLabelItems{
+  padding:6px 0;
+  border-bottom:1px solid #999;
+}
+.shippingLabelItemsHeading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:2px;
+}
+.shippingLabelItemsHeading h3{flex:1}
+.shippingLabelItemsHeading>span{
+  color:#444;
+  font-size:6px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.shippingLabelItemRow{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:8px;
+  padding:2px 0;
+  border-bottom:1px dotted #d0d0d0;
+  font-size:7px;
+  line-height:1.15;
+}
+.shippingLabelItemRow:last-child{border-bottom:0}
+.shippingLabelItemRow>span{
+  display:grid;
+  flex:1;
+  min-width:0;
+  gap:1px;
+}
+.shippingLabelItemRow>span strong{
+  color:#111;
+  font-size:7px;
+  font-weight:750;
+  overflow-wrap:anywhere;
+}
+.shippingLabelItemRow small{
+  color:#555;
+  font-size:6px;
+}
+.shippingLabelItemRow>b{
+  flex-shrink:0;
+  color:#111;
+  font-size:7px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.shippingLabelEmpty{
+  margin:2px 0;
+  font-size:7px;
+}
+.shippingLabelReceipt{
+  display:grid;
+  gap:3px;
+  padding:6px 0 0;
+}
+.shippingLabelTotalRow{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  color:#333;
+  font-size:7px;
+  line-height:1.2;
+}
+.shippingLabelTotalRow strong{font-weight:700}
+.shippingLabelGrandTotal{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:2px;
+  padding:5px 0;
+  border-top:1px solid #111;
+  border-bottom:1px solid #111;
+  color:#111;
+  font-size:8px;
+  font-weight:900;
+}
+.shippingLabelGrandTotal strong{font-size:12px}
+.shippingLabelPayment{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+  padding:6px 7px;
+  border:1px solid #111;
+  background:#f5f5f5;
+}
+.shippingLabelPayment>div{
+  display:grid;
+  min-width:0;
+  gap:2px;
+}
+.shippingLabelPayment>div+div{
+  text-align:right;
+}
+.shippingLabelPayment span{
+  color:#333;
+  font-size:6px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.shippingLabelPayment strong{
+  color:#111;
+  font-size:7px;
+  font-weight:900;
+  line-height:1.2;
+  overflow-wrap:anywhere;
+}
+.shippingLabelFooter{
+  padding-top:5px;
+  font-size:6px;
+  line-height:1.2;
+  letter-spacing:.04em;
+}
+@media(max-width:760px){
+  .shippingLabel{min-height:0}
+}
+@media print{
+  @page{size:100mm 150mm;margin:0}
+  :global(html),:global(body){
+    width:100mm!important;
+    min-width:100mm!important;
+    margin:0!important;
+    padding:0!important;
+    background:#fff!important;
+  }
+  :global(body *){visibility:hidden!important}
+  .shippingLabelPrintArea,.shippingLabelPrintArea *{visibility:visible!important}
+  .shippingLabelPrintArea{
+    position:fixed!important;
+    inset:0 auto auto 0!important;
+    display:block!important;
+    width:100mm!important;
+    height:150mm!important;
+    min-height:150mm!important;
+    margin:0!important;
+    padding:3mm!important;
+    border:0!important;
+    border-radius:0!important;
+    background:#fff!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+  }
+  .shippingLabel{
+    display:flex!important;
+    flex-direction:column!important;
+    width:94mm!important;
+    height:144mm!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:3mm!important;
+    border:1px solid #111!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    background:#fff!important;
+    color:#000!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    print-color-adjust:exact;
+    -webkit-print-color-adjust:exact;
+  }
+  .shippingLabelBrand{padding-bottom:4px!important}
+  .shippingLabelLogo{width:80px!important;height:26px!important}
+  .shippingLabelOrder{padding:4px 0!important}
+  .shippingLabelOrder strong{font-size:14px!important}
+  .shippingLabelSection{padding:4px 0!important}
+  .shippingLabelSection h3,.shippingLabelItemsHeading h3{margin-bottom:3px!important;padding-bottom:2px!important}
+  .shippingLabelSection>strong{font-size:9px!important}
+  .shippingLabelSection p{font-size:6.5px!important;line-height:1.15!important}
+  .shippingLabelSender{padding:4px 0!important}
+  .shippingLabelSender>strong{font-size:7.5px!important}
+  .shippingLabelSender p{font-size:6px!important}
+  .shippingLabelItems{padding:4px 0!important}
+  .shippingLabelItemRow{padding:1.5px 0!important;font-size:6.5px!important}
+  .shippingLabelItemRow>span strong{font-size:6.5px!important}
+  .shippingLabelItemRow small{font-size:5.7px!important}
+  .shippingLabelItemRow>b{font-size:6.5px!important}
+  .shippingLabelReceipt{gap:2px!important;padding-top:4px!important}
+  .shippingLabelGrandTotal{padding:3px 0!important}
+  .shippingLabelGrandTotal strong{font-size:10px!important}
+  .shippingLabelPayment{padding:4px 5px!important}
+  .shippingLabelFooter{padding-top:4px!important}
+}
