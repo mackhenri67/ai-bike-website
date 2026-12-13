@@ -1037,7 +1037,13 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
         }
       } catch (error) {
         const name = isRecord(error) && typeof error.name === "string" ? error.name : "";
-        if (signal.aborted || request.signal.aborted || /Timeout|Deadline|ContinuationInterrupted/.test(name)) {
+        if (
+          signal.aborted ||
+          request.signal.aborted ||
+          error instanceof AiDeadlineError ||
+          name === "AbortError" ||
+          /Deadline|ContinuationInterrupted/.test(name)
+        ) {
           throw error;
         }
         console.error("[bike-recommendation] Provider connection failed; using catalogue fallback", {
