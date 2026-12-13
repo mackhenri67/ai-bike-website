@@ -125,6 +125,7 @@ export type CustomerProductReviewSummary = {
   display_name: string;
   image_url: string | null;
   created_at: string;
+  admin_reply: string | null;
 };
 export type CustomerProductOwnReview = {
   id: string;
@@ -134,6 +135,7 @@ export type CustomerProductOwnReview = {
   review_text: string;
   image_url: string | null;
   admin_note: string | null;
+  admin_reply: string | null;
 };
 export type ProductReviewPageData = {
   reviews: CustomerProductReviewSummary[];
