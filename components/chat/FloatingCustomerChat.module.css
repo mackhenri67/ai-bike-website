@@ -6,3 +6,23 @@
 .heading{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#242424;color:#fff;padding:17px 19px}.heading h2{font-size:16px;font-weight:750;margin:0}.heading p{font-size:12px;margin:4px 0 0;color:#d2d2d2}.heading button{border:0;background:transparent;color:#fff;font-size:27px;line-height:1;cursor:pointer;width:30px;height:30px}
 .guest{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 26px;background:#fafafa;color:#303030;gap:16px}.guestIcon{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#fff3bc;color:#6b5510}.guest h3{font-size:19px;line-height:1.4;font-weight:750;margin:0}.guest p{font-size:14px;line-height:1.7;margin:0;color:#71717a}.signIn{display:inline-flex;align-items:center;justify-content:center;padding:12px 22px;border-radius:7px;background:#edc630;color:#191919;text-decoration:none;font-size:14px;font-weight:700;margin-top:4px}.signIn:focus-visible{outline:2px solid #191919;outline-offset:3px}
 @media(max-width:600px){.widget{right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}.panel{width:calc(100vw - 32px)}.bubble{width:54px;height:54px}}
+
+/* Refined floating chat shell */
+.panel{width:390px;height:590px;border-radius:18px;border-color:#e6e2d8;box-shadow:0 18px 55px #17171730;animation:chatPanelEnter .18s ease-out}
+.heading{min-height:76px;padding:14px 17px;background:linear-gradient(135deg,#242424 0%,#303030 100%);border-bottom:1px solid #464646}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brandMark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:#edc630;color:#1b1b1b;font-size:12px;font-weight:900;letter-spacing:-.04em;box-shadow:inset 0 0 0 1px #ffffff24}
+.brandCopy{min-width:0}
+.brandCopy h2{font-size:15px;letter-spacing:-.01em}
+.brandCopy p{display:flex;align-items:center;gap:7px;font-size:11px;color:#d4d4d4}
+.statusDot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#eac63e;box-shadow:0 0 0 3px #edc63020}
+.closeButton{display:grid;place-items:center;border:1px solid #ffffff25!important;border-radius:9px;background:#ffffff0b!important;color:#fff;font-size:23px!important;transition:background .15s ease,border-color .15s ease}
+.closeButton:hover{background:#ffffff18!important;border-color:#ffffff50!important}
+.bubble{transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+.bubble:hover{transform:translateY(-2px);box-shadow:0 7px 22px #0004;background:#f1d24e}
+@keyframes chatPanelEnter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){
+ .panel{height:min(620px,calc(100dvh - 104px - env(safe-area-inset-bottom)));border-radius:16px}
+ .heading{min-height:70px;padding:12px 14px}
+}
+@media(prefers-reduced-motion:reduce){.panel{animation:none}.bubble{transition:none}}
