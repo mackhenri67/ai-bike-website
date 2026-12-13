@@ -208,7 +208,7 @@ function makeCandidates(
     const basePreference =
       textMatchScore(productText(product), terms) * 4 +
       textMatchScore(productText(product), intentTerms) * 8 +
-      (isPreferredProduct ? 3 : 0) +
+      (isPreferredProduct ? (favorPreferred ? 1_000 : 3) : 0) +
       selectionTierScore(product, products, intent);
     const availableVariants = (product.variants ?? []).filter(
       (variant) => variant.available && variant.stock > 0,
