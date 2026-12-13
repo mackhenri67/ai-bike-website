@@ -36,6 +36,7 @@ export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [unread, setUnread] = useState(0);
+  const [humanSupportRequestedAt, setHumanSupportRequestedAt] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +67,7 @@ export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" 
       }
       setConversationId(data.conversation_id);
       setUnread(data.unread_count);
+      setHumanSupportRequestedAt(data.human_support_requested_at ?? null);
       if (!loadedOlder.current) setHasMore(data.has_more);
       setLoaded(true);
       setError(null);
@@ -142,9 +144,31 @@ export function useChatThread(endpoint: string, pollMs = 5000, role: "customer" 
     return result;
   };
 
+  const setHumanSupportMode = async (requested: boolean) => {
+    const result = await chatFetch<{
+      conversation_id: string;
+      message: ChatMessage;
+      human_support_requested_at: string | null;
+    }>(endpoint, {
+      operation: "human_support_mode",
+      requested,
+      conversation_id: currentConversation.current,
+      client_id: crypto.randomUUID(),
+    });
+    if (!alive.current) return;
+    currentConversation.current = result.conversation_id;
+    setConversationId(result.conversation_id);
+    setHumanSupportRequestedAt(result.human_support_requested_at ?? null);
+    setMessages(previous => mergeMessages(previous, [result.message]));
+    setLoaded(true);
+    setError(null);
+    window.dispatchEvent(new CustomEvent("lnr:messages-updated"));
+    void refresh();
+  };
+
   return {
-    messages, conversationId, unread, hasMore, loaded, error, loadingOlder,
-    loadOlder, markRead, send, refresh, attachmentEndpoint: `${endpoint}/attachment`,
+    messages, conversationId, unread, humanSupportRequestedAt, hasMore, loaded, error, loadingOlder,
+    loadOlder, markRead, send, setHumanSupportMode, refresh, attachmentEndpoint: `${endpoint}/attachment`,
   };
 }
 
