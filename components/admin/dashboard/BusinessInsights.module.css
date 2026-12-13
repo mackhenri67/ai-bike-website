@@ -1128,3 +1128,5 @@
 .recommendationEmptyActions a:hover{border-color:#d5bd62;background:#fffaf0}
 .recommendationEmptyActions a:focus-visible,.restockMore:focus-visible{outline:3px solid #9a7610;outline-offset:3px}
 @media(max-width:640px){.recommendationEmptyActions{display:grid;grid-template-columns:1fr}.recommendationEmptyActions a{justify-content:center}}
+
+.topProductRevenue>strong,.includedRevenue{color:#805f00}
