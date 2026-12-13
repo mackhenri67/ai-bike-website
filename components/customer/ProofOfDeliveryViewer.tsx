@@ -45,7 +45,7 @@ export default function ProofOfDeliveryViewer({
       <div className={styles.proofLinks}>
         {photos.length ? (
           <button type="button" className={styles.link} onClick={() => { setActiveIndex(0); setOpen(true); }}>
-            View Proof of Delivery{photos.length > 1 ? ` (${photos.length} photos)` : ""}
+            View Proof of Delivery
           </button>
         ) : null}
         {note ? <p className={styles.note}>{note}</p> : null}
