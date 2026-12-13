@@ -23,8 +23,6 @@ export function BusinessRecommendations({
 }: {
   data: BusinessInsightsData;
 }) {
-  if (data.error) return null;
-
   return (
     <section className={styles.decisionSupport} aria-label="Business decision recommendations">
               <div className={styles.decisionHeader}>
@@ -32,7 +30,7 @@ export function BusinessRecommendations({
                   <span className={styles.panelEyebrow}>ACTIONABLE RECOMMENDATIONS</span>
                   <h3>Recommended actions for management</h3>
                   <p>
-                    Management follow-ups based on sustained changes in sales and event engagement. Product-level stock and capacity details stay in their dedicated panels.
+                    Management follow-ups based on recent sales and event-engagement trends. Product-level stock and capacity details stay in their dedicated panels.
                   </p>
                 </div>
                 <span className={styles.recommendationCount}>
@@ -40,7 +38,11 @@ export function BusinessRecommendations({
                 </span>
               </div>
     
-              {data.recommendations.length ? (
+              {data.error ? (
+                <p className={styles.recommendationEmpty} role="alert">
+                  {data.error}
+                </p>
+              ) : data.recommendations.length ? (
                 <div className={`${styles.recommendationGrid}${[2, 4].includes(data.recommendations.length) ? " " + styles.recommendationGridTwoColumn : ""}`}>
                   {data.recommendations.map((recommendation) => (
                     <article className={styles.recommendationCard} key={recommendation.id}>
@@ -76,15 +78,9 @@ export function BusinessRecommendations({
                   ))}
                 </div>
               ) : (
-                <>
-                  <p className={styles.recommendationEmpty}>
-                    No sales or event-engagement trend has crossed the current review thresholds. Continue routine checks on stock replenishment, upcoming-event capacity, and customer questions; new recommendations will appear here when the recorded trends call for management review.
-                  </p>
-                  <div className={styles.recommendationEmptyActions}>
-                    <Link href="#dashboard-priority-actions">Review priority actions</Link>
-                    <Link href="#dashboard-insights-performance">Review business insights</Link>
-                  </div>
-                </>
+                <p className={styles.recommendationEmpty}>
+                  No management recommendations are available from the recorded sales and event activity yet.
+                </p>
               )}
               <p className={styles.recommendationFootnote}>
                 Recommendations are rule-based decision aids, not automatic purchasing or event changes. Review the supporting figures before acting.
