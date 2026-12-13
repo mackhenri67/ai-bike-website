@@ -646,3 +646,12 @@
 .priorityTaskCopy small{color:#64748b;font-size:10px;line-height:1.45}
 .priorityTask .attentionCount{min-width:76px}
 @media(max-width:620px){.priorityTasks{grid-template-columns:1fr}.overviewFootnote{font-size:10px}}
+
+
+/* Sales remains a yellow LNR highlight, not a separate green theme. */
+.salesCard{border-color:#eadca6;border-top-color:#e5c034;background:#fffaf0;box-shadow:0 3px 12px #a9810d0d}
+.salesCard:hover{border-color:#ddc252;box-shadow:0 10px 24px #a9810d16}
+.salesCard .cardLabel{color:#805f00}
+.salesCard .cardIcon{border-color:#eadca6;background:#fff4cc;color:#805f00}
+.salesCard .cardValue{color:#1f2937}
+.salesCard .cardFoot{color:#705a18;font-weight:600}
