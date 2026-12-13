@@ -4,6 +4,7 @@ import RevenueAnalytics from "@/components/admin/dashboard/RevenueAnalytics";
 import DashboardSectionNavigation from "@/components/admin/dashboard/DashboardSectionNavigation";
 import NewOrdersStatCard from "@/components/admin/dashboard/NewOrdersStatCard";
 import BusinessInsights, { BusinessRecommendations, UpcomingEventCapacity } from "@/components/admin/dashboard/BusinessInsights";
+import StaffInsights from "@/components/admin/dashboard/StaffInsights";
 import {
   getDashboardStats,
   getRevenueSeries,
@@ -92,10 +93,8 @@ async function StaffDashboard({ user }: { user: User }) {
   let pendingSignups: number | null = null;
   let unreadMessages: number | null = null;
   let pendingPayments: number | null = null;
-  let pendingReturns: number | null = null;
   let todaysCheckins: number | null = null;
   let stockAlerts: number | null = null;
-  let upcomingEvents: { id: string; title: string; event_date: string; location: string }[] = [];
 
   if (admin) {
     const dateParts = new Intl.DateTimeFormat("en-CA", {
@@ -117,7 +116,6 @@ async function StaffDashboard({ user }: { user: User }) {
       signupsResult,
       messagesResult,
       paymentsResult,
-      returnsResult,
       checkinsResult,
       stockResult,
     ] = await Promise.all([
@@ -136,7 +134,6 @@ async function StaffDashboard({ user }: { user: User }) {
         p_before_id: null,
       }),
       admin.from("gcash_payments").select("id", { count: "exact", head: true }).eq("status", "pending"),
-      admin.from("return_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "received"]),
       admin.from("event_registrations").select("id", { count: "exact", head: true })
         .eq("attendance_status", "completed").gte("completed_at", dayStart).lt("completed_at", dayEnd),
       admin.from("products").select("id", { count: "exact", head: true })
@@ -152,34 +149,26 @@ async function StaffDashboard({ user }: { user: User }) {
       ? null
       : messageSummary.unread_count;
     pendingPayments = paymentsResult.error ? null : paymentsResult.count ?? 0;
-    pendingReturns = returnsResult.error ? null : returnsResult.count ?? 0;
     todaysCheckins = checkinsResult.error ? null : checkinsResult.count ?? 0;
     stockAlerts = stockResult.error ? null : stockResult.count ?? 0;
-    upcomingEvents = eventsResult.error ? [] : (eventsResult.data ?? []) as typeof upcomingEvents;
   }
 
   const cards = [
-    { label: "New Orders", value: newOrders, foot: "Orders awaiting action", href: "/admin/orders?tab=pending", icon: "processing" as const },
-    { label: "In Progress", value: inProgressOrders, foot: "Orders being fulfilled", href: "/admin/orders?tab=shipping", icon: "inventory" as const },
-    { label: "Pending Event Payments", value: pendingSignups, foot: "Registrations awaiting payment review", href: "/admin/events?tab=signups", icon: "events" as const },
-    { label: "Unread Messages", value: unreadMessages, foot: "Customer messages awaiting reply", href: "/admin/messages", icon: "messages" as const },
-    { label: "Stock Alerts", value: stockAlerts, foot: "Products with fewer than 10 in stock", href: "/admin/products", icon: "inventory" as const },
+    { label: "New Orders", value: newOrders, foot: "Orders awaiting action", href: "/admin/orders?tab=pending", icon: "processing" as const, toneClass: styles.staffNewOrdersCard },
+    { label: "In Progress", value: inProgressOrders, foot: "Orders being fulfilled", href: "/admin/orders?tab=shipping", icon: "inventory" as const, toneClass: styles.staffInProgressCard },
+    { label: "Pending Sign-ups", value: pendingSignups, foot: "Event registrations awaiting payment review", href: "/admin/events?tab=signups", icon: "events" as const, toneClass: styles.staffSignupsCard },
+    { label: "Unread Messages", value: unreadMessages, foot: "Customer messages awaiting reply", href: "/admin/messages", icon: "messages" as const, toneClass: styles.staffMessagesCard },
+    { label: "Stock Alerts", value: stockAlerts, foot: "Products with fewer than 10 in stock", href: "/admin/products", icon: "inventory" as const, toneClass: styles.staffStockCard },
   ];
 
   const priorityTasks = [
-    { label: "GCash verification", detail: "Customer payment submissions waiting for review", count: pendingPayments, unit: "payments", href: "/admin/orders?tab=pending" },
-    { label: "Returns / refunds", detail: "Requests or transfers requiring attention", count: pendingReturns, unit: "requests", href: "/admin/orders?tab=returns" },
+    { label: "GCash verification", detail: "Order payment submissions waiting for review", count: pendingPayments, unit: "payments", href: "/admin/orders?tab=pending" },
+    { label: "Signup payment reviews", detail: "Event registrations awaiting payment review", count: pendingSignups, unit: "sign-ups", href: "/admin/events?tab=signups" },
     { label: "Event check-ins", detail: "Tickets checked in today", count: todaysCheckins, unit: "check-ins", href: "/admin/events" },
     { label: "Upcoming events", detail: "Published community events still ahead", count: upcomingEventCount, unit: "events", href: "/admin/events" },
   ];
 
-  const formatEventDate = (value: string) =>
-    new Date(value).toLocaleDateString("en-PH", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "Asia/Manila",
-    });
+  const insights = await getBusinessInsights();
 
   return (
     <section className={styles.page} id="dashboard-top">
@@ -211,7 +200,7 @@ async function StaffDashboard({ user }: { user: User }) {
         </div>
         <div className={`${styles.stats} ${styles.staffStats}`}>
           {cards.map((card) => (
-            <Link key={card.label} href={card.href} className={`${styles.card} ${card.icon === "inventory" ? styles.inventoryCard : styles.processingCard}`}>
+            <Link key={card.label} href={card.href} className={`${styles.card} ${card.toneClass}`}>
               <div className={styles.cardTop}>
                 <p className={styles.cardLabel}>{card.label}</p>
                 <span className={styles.cardIcon}><StatIcon name={card.icon} /></span>
@@ -263,32 +252,40 @@ async function StaffDashboard({ user }: { user: User }) {
         </article>
       </section>
 
-      <section className={styles.operationsSection} aria-label="Upcoming events">
-        <div className={styles.sectionHeadingRow}>
-          <div>
-            <h2 className={styles.sectionHeading}>Upcoming events</h2>
-            <p className={styles.sectionDescription}>The next published events on the store calendar.</p>
-          </div>
-          <Link href="/admin/events" className={styles.textLink}>View all events <span aria-hidden="true">→</span></Link>
-        </div>
-        <article className={styles.operationCard}>
-          {upcomingEvents.length ? (
-            <ul className={styles.attentionList}>
-              {upcomingEvents.map((event) => (
-                <li key={event.id} className={styles.attentionItem}>
-                  <span className={styles.attentionCopy}>
-                    <strong>{event.title}</strong>
-                    <small>{event.location} · {formatEventDate(event.event_date)}</small>
-                  </span>
-                  <Link href="/admin/events" className={styles.manageButton}>View</Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={styles.emptyEvent}>{admin ? "No upcoming published events." : "The store service is unavailable."}</p>
-          )}
-        </article>
-      </section>
+      <StaffInsights
+        error={insights.error}
+        products={insights.products.map((product) => ({
+          id: product.id,
+          name: product.name,
+          quantitySold: product.quantitySold,
+          retailQuantitySold: product.retailQuantitySold,
+          customBuildQuantitySold: product.customBuildQuantitySold,
+          availableStock: product.availableStock,
+        }))}
+        inventory={{
+          warningStock: insights.inventory.warningStock,
+          lowStock: insights.inventory.lowStock,
+          outOfStock: insights.inventory.outOfStock,
+        }}
+        events={insights.events.map((event) => ({
+          id: event.id,
+          title: event.title,
+          registrations: event.registrations,
+          categoryBreakdown: event.categoryBreakdown.map((category) => ({
+            name: category.name,
+            count: category.count,
+          })),
+        }))}
+        upcomingEvents={insights.upcomingEvents.map((event) => ({
+          id: event.id,
+          title: event.title,
+          capacity: event.capacity,
+          slotsBooked: event.slotsBooked,
+          eventDate: event.eventDate,
+        }))}
+        paidRegistrations={insights.eventComparison.currentRegistrations}
+        previousPaidRegistrations={insights.eventComparison.previousRegistrations}
+      />
     </section>
   );
 }
