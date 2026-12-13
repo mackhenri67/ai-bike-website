@@ -843,7 +843,7 @@ export default function OrdersManager({
                             setRejectReason("");
                           }}
                         >
-                          Cancel
+                          Back
                         </button>
                       ) : null}
                     </div>
@@ -866,15 +866,17 @@ export default function OrdersManager({
               </p>
             )}
 
-            <div className={styles.modalFooter}>
-              <button
-                type="button"
-                className={styles.modalCancelButton}
-                onClick={closeVerification}
-              >
-                Close
-              </button>
-            </div>
+            {!rejecting ? (
+              <div className={styles.modalFooter}>
+                <button
+                  type="button"
+                  className={styles.modalCancelButton}
+                  onClick={closeVerification}
+                >
+                  Close
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
