@@ -96,6 +96,11 @@ test('road-bike-only prompt is not interpreted as mountain biking or comfort', (
   assert.equal(intent.selectionMode, 'balanced');
 });
 
+test('explicit road-bike wording is not overridden by commute or distance wording', () => {
+  assert.equal(bikeIntent.inferBikeIntent('Build a road bicycle for daily commuting').ridingStyle, 'road');
+  assert.equal(bikeIntent.inferBikeIntent('Road riding and long distances').ridingStyle, 'road');
+});
+
 test('the three preset prompts preserve their own riding intent', () => {
   const commute = bikeIntent.inferBikeIntent('Daily commute on mixed city roads, rainy weather, 170cm');
   const mountain = bikeIntent.inferBikeIntent('Mountain trails, rocky terrain, 4\'11", comfort and control');
