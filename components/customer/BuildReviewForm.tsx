@@ -57,6 +57,7 @@ export default function BuildReviewForm({
         <strong>Your review is published</strong>
         <span>{review.rating}/5 stars · {review.review_text}</span>
         {review.image_url ? <img src={review.image_url} alt="Your submitted build review" /> : null}
+        {review.admin_reply ? <div className={styles.adminReply}><strong>Reply from LNR Cycle Center</strong><span>{review.admin_reply}</span></div> : null}
       </div>
     );
   }
@@ -64,6 +65,7 @@ export default function BuildReviewForm({
   return (
     <form ref={formRef} className={styles.form} onSubmit={handleSubmit}>
       <input type="hidden" name="orderId" value={orderId} />
+      {review?.admin_reply ? <div className={styles.adminReply}><strong>Reply from LNR Cycle Center</strong><span>{review.admin_reply}</span></div> : null}
       <div className={styles.heading}>
         <strong>Review your custom build</strong>
         <span>Your review and photo will be published as soon as you submit.</span>
