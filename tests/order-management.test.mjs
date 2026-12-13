@@ -33,3 +33,20 @@ test('Customer proof of delivery opens a dark full-screen gallery with previous 
  assert.match(css,/\.previous\{left:22px\}/);
  assert.match(css,/\.next\{right:22px\}/);
 });
+
+test('Fulfillment printouts combine a compact 4x6 waybill with an itemized receipt',()=>{
+ const manager=readFileSync(new URL('../components/admin/orders/OrdersManager.tsx',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../components/admin/orders/OrdersManager.module.css',import.meta.url),'utf8');
+ assert.match(manager,/WAYBILL \+ RECEIPT/);
+ assert.match(manager,/PICKUP SLIP \+ RECEIPT/);
+ assert.match(manager,/item\.product_name/);
+ assert.match(manager,/item\.quantity/);
+ assert.match(manager,/item\.unit_price/);
+ assert.match(manager,/item\.line_total/);
+ assert.match(manager,/source\.subtotal/);
+ assert.match(manager,/source\.shipping_fee/);
+ assert.match(manager,/source\.discount/);
+ assert.match(manager,/AMOUNT TO COLLECT/);
+ assert.match(css,/@page\{size:100mm 150mm;margin:0\}/);
+ assert.match(css,/\.shippingLabelPayment/);
+});
