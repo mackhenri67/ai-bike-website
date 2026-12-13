@@ -9,6 +9,7 @@ export type CustomerBuildReviewSummary = {
   review_text: string;
   image_url: string | null;
   admin_note: string | null;
+  admin_reply: string | null;
 };
 
 export type AdminBuildReview = CustomerBuildReviewSummary & {
@@ -29,6 +30,7 @@ type ReviewRow = {
   image_path: string;
   status: "pending" | "approved" | "rejected";
   admin_note: string | null;
+  admin_reply: string | null;
   public_display_name: string;
   created_at: string;
 };
@@ -50,7 +52,7 @@ export async function listCustomerBuildReviews(
 
   const { data, error } = await admin
     .from("customer_build_reviews")
-    .select("id,order_id,customer_id,rating,review_text,image_path,status,admin_note,public_display_name,created_at")
+    .select("id,order_id,customer_id,rating,review_text,image_path,status,admin_note,admin_reply,public_display_name,created_at")
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false });
 
@@ -66,6 +68,7 @@ export async function listCustomerBuildReviews(
       review_text: row.review_text,
       image_url: await signedImageUrl(row.image_path),
       admin_note: row.admin_note,
+      admin_reply: row.admin_reply,
     } satisfies CustomerBuildReviewSummary,
   ] as const));
 
@@ -79,13 +82,14 @@ export async function listApprovedBuildReviews(limit = 12): Promise<Array<{
   image_url: string | null;
   display_name: string;
   created_at: string;
+  admin_reply: string | null;
 }>> {
   const admin = getAdminClient();
   if (!admin) return [];
 
   const { data, error } = await admin
     .from("customer_build_reviews")
-    .select("id,rating,review_text,image_path,public_display_name,created_at")
+    .select("id,rating,review_text,image_path,public_display_name,created_at,admin_reply")
     .eq("status", "approved")
     .order("created_at", { ascending: false })
     .limit(Math.min(Math.max(limit, 1), 30));
@@ -94,7 +98,7 @@ export async function listApprovedBuildReviews(limit = 12): Promise<Array<{
 
   return Promise.all((data as Array<{
     id: string; rating: number; review_text: string; image_path: string;
-    public_display_name: string; created_at: string;
+    public_display_name: string; created_at: string; admin_reply: string | null;
   }>).map(async (row) => ({
     id: row.id,
     rating: Number(row.rating),
@@ -102,6 +106,7 @@ export async function listApprovedBuildReviews(limit = 12): Promise<Array<{
     image_url: await signedImageUrl(row.image_path),
     display_name: row.public_display_name,
     created_at: row.created_at,
+    admin_reply: row.admin_reply,
   })));
 }
 
@@ -111,7 +116,7 @@ export async function listAdminBuildReviews(): Promise<AdminBuildReview[]> {
 
   const { data, error } = await admin
     .from("customer_build_reviews")
-    .select("id,order_id,customer_id,rating,review_text,image_path,status,admin_note,public_display_name,created_at")
+    .select("id,order_id,customer_id,rating,review_text,image_path,status,admin_note,admin_reply,public_display_name,created_at")
     .order("created_at", { ascending: false });
 
   if (error || !data || data.length === 0) return [];
@@ -142,6 +147,7 @@ export async function listAdminBuildReviews(): Promise<AdminBuildReview[]> {
       review_text: row.review_text,
       image_url: await signedImageUrl(row.image_path),
       admin_note: row.admin_note,
+      admin_reply: row.admin_reply,
       status: row.status,
       created_at: row.created_at,
     };
