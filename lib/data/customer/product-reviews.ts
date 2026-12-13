@@ -36,7 +36,7 @@ export async function getProductReviewPageData(
 
   const { data: publicRows, error: publicError } = await admin
     .from("customer_product_reviews")
-    .select("id,rating,review_text,image_path,public_display_name,created_at")
+    .select("id,rating,review_text,image_path,public_display_name,created_at,admin_reply")
     .eq("product_id", productId)
     .eq("status", "approved")
     .order("created_at", { ascending: false })
@@ -50,6 +50,7 @@ export async function getProductReviewPageData(
       display_name: row.public_display_name,
       image_url: await productReviewImageUrl(row.image_path),
       created_at: row.created_at,
+      admin_reply: row.admin_reply,
     })),
   );
   const averageRating = reviews.length
@@ -62,7 +63,7 @@ export async function getProductReviewPageData(
 
   const { data: ownRow } = await admin
     .from("customer_product_reviews")
-    .select("id,order_id,status,rating,review_text,image_path,admin_note")
+    .select("id,order_id,status,rating,review_text,image_path,admin_note,admin_reply")
     .eq("product_id", productId)
     .eq("customer_id", customerId)
     .maybeSingle();
@@ -75,6 +76,7 @@ export async function getProductReviewPageData(
     review_text: ownRow.review_text,
     image_url: await productReviewImageUrl(ownRow.image_path),
     admin_note: ownRow.admin_note,
+    admin_reply: ownRow.admin_reply,
   } : null;
 
   const { data: reviewEligibleOrders } = await admin
@@ -130,7 +132,7 @@ export async function listCustomerProductReviews(
   if (!admin || !customerId) return new Map();
   const { data, error } = await admin
     .from("customer_product_reviews")
-    .select("id,product_id,order_id,status,rating,review_text,image_path,admin_note")
+    .select("id,product_id,order_id,status,rating,review_text,image_path,admin_note,admin_reply")
     .eq("customer_id", customerId);
   if (error || !data) return new Map();
 
@@ -144,7 +146,78 @@ export async function listCustomerProductReviews(
       review_text: row.review_text,
       image_url: await productReviewImageUrl(row.image_path),
       admin_note: row.admin_note,
+      admin_reply: row.admin_reply,
     },
   ] as const));
   return new Map(entries);
+}
+
+
+export type AdminProductReview = {
+  id: string;
+  product_id: string;
+  product_slug: string;
+  product_name: string;
+  order_id: string;
+  order_number: string;
+  customer_id: string;
+  customer_name: string;
+  customer_email: string | null;
+  rating: number;
+  review_text: string;
+  image_url: string | null;
+  status: "approved" | "rejected";
+  admin_note: string | null;
+  admin_reply: string | null;
+  created_at: string;
+};
+
+export async function listAdminProductReviews(): Promise<AdminProductReview[]> {
+  const admin = getAdminClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin
+    .from("customer_product_reviews")
+    .select("id,product_id,order_id,customer_id,rating,review_text,image_path,status,admin_note,admin_reply,created_at")
+    .order("created_at", { ascending: false });
+
+  if (error || !data?.length) return [];
+
+  const productIds = [...new Set(data.map((row) => row.product_id))];
+  const customerIds = [...new Set(data.map((row) => row.customer_id))];
+  const orderIds = [...new Set(data.map((row) => row.order_id))];
+
+  const [{ data: products }, { data: customers }, { data: orders }] = await Promise.all([
+    admin.from("products").select("id,name,slug").in("id", productIds),
+    admin.from("customers").select("id,full_name,email").in("id", customerIds),
+    admin.from("orders").select("id,order_number").in("id", orderIds),
+  ]);
+
+  const productMap = new Map((products ?? []).map((row) => [row.id, row]));
+  const customerMap = new Map((customers ?? []).map((row) => [row.id, row]));
+  const orderMap = new Map((orders ?? []).map((row) => [row.id, row]));
+
+  return Promise.all(data.map(async (row) => {
+    const product = productMap.get(row.product_id);
+    const customer = customerMap.get(row.customer_id);
+    const order = orderMap.get(row.order_id);
+    return {
+      id: row.id,
+      product_id: row.product_id,
+      product_slug: product?.slug ?? "",
+      product_name: product?.name ?? "Product unavailable",
+      order_id: row.order_id,
+      order_number: order?.order_number ?? "Order unavailable",
+      customer_id: row.customer_id,
+      customer_name: customer?.full_name ?? "Customer",
+      customer_email: customer?.email ?? null,
+      rating: Number(row.rating),
+      review_text: row.review_text,
+      image_url: await productReviewImageUrl(row.image_path),
+      status: row.status as AdminProductReview["status"],
+      admin_note: row.admin_note,
+      admin_reply: row.admin_reply,
+      created_at: row.created_at,
+    };
+  }));
 }
