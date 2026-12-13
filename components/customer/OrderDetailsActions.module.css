@@ -1,6 +1,24 @@
 .actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
 .returnButton,.cancelButton{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:8px 12px;border:1px solid transparent;border-radius:8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s ease,border-color .15s ease}
-.returnButton{background:#edcd58;border-color:#dfbe45;color:#2a3022}.returnButton:hover{background:#dfbd42}
+.returnButton{
+  background:#fffdf7;
+  border-color:#e6d9a8;
+  color:#6b581d;
+  box-shadow:0 1px 2px rgba(38,45,29,.05);
+}
+.returnButton:hover{
+  background:#fff7df;
+  border-color:#cfb24a;
+  color:#51420f;
+}
+.returnButton:active{
+  background:#f8efcf;
+  transform:translateY(0);
+}
+.returnButton:focus-visible{
+  outline:3px solid rgba(190,157,54,.28);
+  outline-offset:2px;
+}
 .cancelButton{background:#fff;border-color:#e4caca;color:#a43b35}.cancelButton:hover{background:#fff5f4;border-color:#d9aaa5}
 .success{font-size:11px;font-weight:650;color:#28764d}
 .overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:#17201880;backdrop-filter:blur(3px)}
