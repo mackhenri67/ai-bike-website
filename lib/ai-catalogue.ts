@@ -11,32 +11,24 @@ export function compactAiCatalogue(
   steps: BuilderStep[],
   prompt: string,
   maxBytes = 8_000,
+  additionalTerms: string[] = [],
 ) {
-  const terms = [...new Set(prompt.toLowerCase().match(/[a-z0-9-]{3,}/g) ?? [])];
+  const terms = [...new Set([
+    ...(prompt.toLowerCase().match(/[a-z0-9-]{3,}/g) ?? []),
+    ...additionalTerms.map((term) => term.toLowerCase()),
+  ])];
 
   const compact = (
     product: BuilderProduct,
-    variantLimit = 4,
     includeSpecs = true,
   ) => ({
     id: product.id,
     name: product.name.slice(0, 100),
+    description: (product.description ?? "").slice(0, 180),
     price: product.price,
     specs: includeSpecs
-      ? JSON.stringify(product.specs ?? {}).slice(0, 160)
+      ? JSON.stringify(product.specs ?? {}).slice(0, 240)
       : "",
-    variants: (product.variants ?? [])
-      .filter((variant) => variant.available && variant.stock > 0)
-      .slice(0, variantLimit)
-      .map((variant) => ({
-        options: Object.fromEntries(
-          Object.entries(variant.options ?? {})
-            .slice(0, 4)
-            .map(([label, value]) => [label.slice(0, 32), value.slice(0, 48)]),
-        ),
-        price: variant.price,
-        stock: variant.stock,
-      })),
   });
 
   const rank = (product: BuilderProduct) => {
@@ -71,32 +63,17 @@ export function compactAiCatalogue(
 
   const bytes = () => Buffer.byteLength(JSON.stringify(catalogue), "utf8");
 
-  // First reduce variation rows. The API still has the complete live product
-  // data and performs final variation/stock selection on the server.
-  const reduceVariants = (limit: number) => {
-    for (const step of catalogue) {
-      for (const product of step.products) {
-        product.variants = product.variants.slice(0, limit);
-      }
-    }
-  };
-
-  if (bytes() > maxBytes) reduceVariants(2);
-  if (bytes() > maxBytes) reduceVariants(1);
-
-  // If variation metadata alone is unusually large, remove specs before
-  // dropping variations altogether.
+  // Variations are deliberately resolved server-side against full live stock.
   if (bytes() > maxBytes) {
     for (const step of catalogue) {
       for (const product of step.products) product.specs = "";
     }
   }
-  if (bytes() > maxBytes) reduceVariants(0);
   if (bytes() > maxBytes) return null;
 
   // Add relevant alternatives round-robin without exceeding the provider
   // budget. Each additional product is compacted to the current payload tier.
-  for (let round = 0; round < 3; round += 1) {
+  for (let round = 0; round < 5; round += 1) {
     for (let index = 0; index < catalogue.length; index += 1) {
       const target = catalogue[index];
       const candidate = candidates[index].find(
@@ -104,7 +81,7 @@ export function compactAiCatalogue(
       );
       if (!candidate) continue;
 
-      const item = compact(candidate, 1, false);
+      const item = compact(candidate, false);
       target.products.push(item);
       if (bytes() > maxBytes) target.products.pop();
     }
