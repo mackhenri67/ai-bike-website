@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type KeyboardEvent } from "react";
+import { ChevronDownIcon, SearchIcon } from "@/components/customer/icons";
 import styles from "@/app/events/events.module.css";
+import productStyles from "@/components/customer/BikeEquipment/BikeEquipment.module.css";
 
 export type EventListingItem = {
   id: string;
@@ -20,7 +22,7 @@ export type EventListingItem = {
   registrationOpen: boolean;
 };
 
-type SortMode = "soonest" | "latest" | "price-low" | "price-high" | "name";
+type SortMode = "soonest" | "latest" | "price-low" | "price-high" | "name-asc" | "name-desc";
 
 function dateParts(value: string) {
   const date = new Date(value);
@@ -43,15 +45,21 @@ function money(value: number) {
 }
 
 export default function EventsExplorer({ events, showAll }: { events: EventListingItem[]; showAll: boolean }) {
+  const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<SortMode>("soonest");
 
-  const categories = useMemo(
-    () => [...new Set(events.map((event) => event.category.trim()).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b)),
-    [events],
-  );
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const event of events) {
+      const name = event.category.trim();
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, count]) => ({ name, count }));
+  }, [events]);
 
   const filteredEvents = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
@@ -66,7 +74,8 @@ export default function EventsExplorer({ events, showAll }: { events: EventListi
       if (sort === "latest") return new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime();
       if (sort === "price-low") return a.startingPrice - b.startingPrice;
       if (sort === "price-high") return b.startingPrice - a.startingPrice;
-      if (sort === "name") return a.title.localeCompare(b.title);
+      if (sort === "name-asc") return a.title.localeCompare(b.title);
+      if (sort === "name-desc") return b.title.localeCompare(a.title);
       return new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime();
     });
   }, [events, query, category, sort]);
@@ -78,37 +87,109 @@ export default function EventsExplorer({ events, showAll }: { events: EventListi
     setSort("soonest");
   };
 
+  const handleCategoryKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, value: string) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      setCategory(value);
+    }
+  };
+
+  const countLabel = `${filteredEvents.length} ${filteredEvents.length === 1 ? "event" : "events"}`;
+
   return (
     <section className={styles.explorer} aria-label="Browse cycling events">
-      <div className={styles.toolbar}>
-        <label className={styles.searchBox}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-          <span className={styles.visuallyHidden}>Search events</span>
+      <div className={productStyles.toolbar}>
+        <button
+          type="button"
+          className={productStyles.filterToggle}
+          onClick={() => setFilterOpen((open) => !open)}
+          aria-expanded={filterOpen}
+          aria-controls="event-category-filters"
+        >
+          Filter
+          <ChevronDownIcon
+            size={14}
+            className={filterOpen ? productStyles.chevronOpen : productStyles.chevron}
+          />
+        </button>
+
+        <form className={productStyles.searchForm} role="search" onSubmit={(event) => event.preventDefault()}>
+          <SearchIcon size={16} className={productStyles.searchIcon} />
           <input
-            type="search"
+            type="text"
+            className={productStyles.searchInput}
+            placeholder="Search events ..."
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by event, location or category"
+            aria-label="Search events"
           />
-        </label>
-        <label className={styles.selectField}>
-          <span>Category</span>
-          <select value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="all">All categories</option>
-            {categories.map((item) => <option value={item} key={item}>{item}</option>)}
-          </select>
-        </label>
-        <label className={styles.selectField}>
-          <span>Sort by</span>
-          <select value={sort} onChange={(event) => setSort(event.target.value as SortMode)}>
+        </form>
+
+        <label className={productStyles.sortLabel}>
+          <span className={productStyles.sortLabelText}>Sort</span>
+          <select
+            className={productStyles.sortSelect}
+            value={sort}
+            onChange={(event) => setSort(event.target.value as SortMode)}
+          >
             <option value="soonest">Date: soonest first</option>
             <option value="latest">Date: latest first</option>
-            <option value="price-low">Price: low to high</option>
-            <option value="price-high">Price: high to low</option>
-            <option value="name">Event name</option>
+            <option value="price-low">Registration fee: low to high</option>
+            <option value="price-high">Registration fee: high to low</option>
+            <option value="name-asc">Event name: A–Z</option>
+            <option value="name-desc">Event name: Z–A</option>
           </select>
         </label>
       </div>
+
+      {filterOpen ? (
+        <div className={productStyles.filterPanel} id="event-category-filters">
+          <div className={productStyles.tableWrap}>
+            <table className={productStyles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  <th scope="col" className={productStyles.itemsCol}>Events</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  className={category === "all" ? productStyles.activeRow : productStyles.row}
+                  onClick={() => setCategory("all")}
+                  onKeyDown={(event) => handleCategoryKeyDown(event, "all")}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={category === "all"}
+                >
+                  <td className={productStyles.categoryCell}>All events</td>
+                  <td className={productStyles.itemsCell}>{events.length}</td>
+                </tr>
+                {categories.map((item) => (
+                  <Fragment key={item.name}>
+                    <tr
+                      className={category === item.name ? productStyles.activeRow : productStyles.row}
+                      onClick={() => setCategory(item.name)}
+                      onKeyDown={(event) => handleCategoryKeyDown(event, item.name)}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={category === item.name}
+                    >
+                      <td className={productStyles.categoryCell}>{item.name}</td>
+                      <td className={productStyles.itemsCell}>{item.count}</td>
+                    </tr>
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      <p className={productStyles.count} aria-live="polite">
+        {countLabel}
+        {query.trim() ? <> matching &ldquo;{query.trim()}&rdquo;</> : null}
+        {category !== "all" ? <> in {category}</> : null}
+      </p>
 
       {filteredEvents.length ? (
         <ul className={styles.grid}>
