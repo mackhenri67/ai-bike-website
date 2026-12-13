@@ -1057,7 +1057,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
 
           // Reasoning models can spend much of a completion allowance thinking.
           // Give an incomplete response one focused retry before falling back.
-          if (output.validStepCount < steps.length) {
+          if (output.validStepCount < steps.length || output.selectionCount !== steps.length) {
             const validStepNumbers = new Set<number>();
             if (isRecord(output.parsed) && Array.isArray(output.parsed.selections)) {
               for (const selection of output.parsed.selections) {
@@ -1158,11 +1158,17 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       }
 
       const variantId = typeof choice.variantId === "string" ? choice.variantId : "";
-      const selectedVariant = variantId
+      const frameSizeMustBeFitChecked = step.stepNumber === 1 && riderFit.heightCm !== null;
+      const selectedVariant = variantId && !frameSizeMustBeFitChecked
         ? product.variants?.find((variant) => variant.id === variantId && variant.available && variant.stock > 0)
         : undefined;
       const variantOptions = selectedVariant?.options ?? {};
-      if (product.variants?.some((variant) => variant.available && variant.stock > 0) && !selectedVariant) {
+      if (
+        product.variants?.some((variant) => variant.available && variant.stock > 0) &&
+        (!selectedVariant || frameSizeMustBeFitChecked)
+      ) {
+        // Rider height remains the authority for the frameset size; the server
+        // chooses the closest live size rather than trusting a model guess.
         variantsResolvedByServer += 1;
       }
 
