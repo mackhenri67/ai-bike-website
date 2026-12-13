@@ -259,10 +259,12 @@ export default function OrdersManager({
   const fulfillmentConfirmation = (order: DisplayOrder) => {
     const messages: Record<string, { title: string; message: string }> = {
       to_pack: { title: "Confirm packing", message: "Do you confirm that this order is now being packed?" },
-      packing: { title: "Confirm ready for dispatch", message: "Do you confirm that this order has been fully packed and is ready for dispatch?" },
+      packing: order.fulfillmentMethod === "pickup"
+        ? { title: "Confirm ready for pickup", message: "Do you confirm that this order has been fully packed and is ready for the customer to collect at LNR Cycle Center?" }
+        : { title: "Confirm ready for dispatch", message: "Do you confirm that this order has been fully packed and is ready for dispatch?" },
       parts_preparation: { title: "Confirm parts preparation", message: "Do you confirm that all required parts are ready and the bike can move to assembly?" },
       assembly: { title: "Confirm assembly complete", message: "Do you confirm that the bike assembly is complete and ready for quality inspection?" },
-      quality_check: { title: "Confirm quality check", message: "Do you confirm that the bike passed quality inspection and is ready for dispatch?" },
+      quality_check: { title: "Confirm quality check", message: order.fulfillmentMethod === "pickup" ? "Do you confirm that the bike passed quality inspection and is ready for customer pickup?" : "Do you confirm that the bike passed quality inspection and is ready for dispatch?" },
       ready_for_dispatch: { title: "Confirm out for delivery", message: "Do you confirm that this order has been handed over for delivery and is now out for delivery?" },
       ready_for_pickup: { title: "Confirm customer pickup", message: "Do you confirm that the customer has collected this order from LNR Cycle Center?" },
     };
@@ -271,7 +273,7 @@ export default function OrdersManager({
 
   const fulfillmentButtonLabel = (order: DisplayOrder) => {
     const labels: Record<string, string> = {
-      to_pack: "Start packing", packing: "Mark ready for dispatch",
+      to_pack: "Start packing", packing: order.fulfillmentMethod === "pickup" ? "Mark ready for pickup" : "Mark ready for dispatch",
       parts_preparation: "Start assembly", assembly: "Start quality check",
       quality_check: order.fulfillmentMethod === "pickup" ? "Mark ready for pickup" : "Mark ready for dispatch",
       ready_for_pickup: "Mark as picked up",
@@ -280,14 +282,15 @@ export default function OrdersManager({
     return labels[order.fulfillmentStage] ?? "Update stage";
   };
 
-  // Show the parcel label only when an order is first entering packing.
-  // A custom bike skips the standalone packing stage, so show it after QC
-  // when the completed build is released to ready-for-dispatch.
-  const shouldShowShippingLabel = (order: DisplayOrder) =>
-    order.fulfillmentMethod === "delivery" && (
-      order.fulfillmentStage === "to_pack" ||
-      (Boolean(order.source.custom_build_id) && order.fulfillmentStage === "quality_check")
-    );
+  // Print a parcel label when delivery orders enter packing, or a pickup slip
+  // immediately before a store-pickup order is marked ready for collection.
+  // Custom builds reach that release point after quality check.
+  const shouldShowFulfillmentPrintout = (order: DisplayOrder) =>
+    order.fulfillmentMethod === "pickup"
+      ? order.fulfillmentStage === "packing" ||
+        (Boolean(order.source.custom_build_id) && order.fulfillmentStage === "quality_check")
+      : order.fulfillmentStage === "to_pack" ||
+        (Boolean(order.source.custom_build_id) && order.fulfillmentStage === "quality_check");
 
   const openReview = (order: DisplayOrder) => {
     setRejecting(false);
@@ -544,14 +547,18 @@ export default function OrdersManager({
             </div>
             <p className={styles.deliveryIntro}>Order {confirmingStage.id} · {confirmingStage.customer}</p>
             <p className={styles.stageConfirmMessage}>{fulfillmentConfirmation(confirmingStage).message}</p>
-            {shouldShowShippingLabel(confirmingStage) ? (
+            {shouldShowFulfillmentPrintout(confirmingStage) ? (
               <>
-                <p className={styles.stageConfirmHint}>A parcel label is ready below. Printing is optional; you can continue without printing.</p>
+                <p className={styles.stageConfirmHint}>
+                  {confirmingStage.fulfillmentMethod === "pickup"
+                    ? "A store pickup slip is ready below. Printing is optional; you can continue without printing."
+                    : "A parcel label is ready below. Printing is optional; you can continue without printing."}
+                </p>
                 <div className={styles.shippingLabelPrintArea}>
                   <div className={styles.shippingLabel}>
                     <div className={styles.shippingLabelBrand}>
                       <img src="/assets/brand/logo-lnr.png" alt="LNR Cycle Center" className={styles.shippingLabelLogo} />
-                      <span>PARCEL SHIPPING LABEL</span>
+                      <span>{confirmingStage.fulfillmentMethod === "pickup" ? "STORE PICKUP SLIP" : "PARCEL SHIPPING LABEL"}</span>
                     </div>
                     <div className={styles.shippingLabelOrder}>
                       <span>ORDER NUMBER</span>
@@ -576,17 +583,27 @@ export default function OrdersManager({
                       <strong>{formatLabelAmount(confirmingStage.total)}</strong>
                     </div>
                     <section className={styles.shippingLabelSection}>
-                      <h3>SHIP FROM</h3>
+                      <h3>{confirmingStage.fulfillmentMethod === "pickup" ? "PICKUP LOCATION" : "SHIP FROM"}</h3>
                       <strong>{STORE_INFO.name}</strong>
                       <p>{[STORE_INFO.addressLine1, STORE_INFO.addressLine2].filter(Boolean).join(" ")}</p>
                       <p><b>Phone:</b> (052) 830 4409</p>
                     </section>
-                    <section className={styles.shippingLabelSection}>
-                      <h3>SHIP TO / DELIVERY ADDRESS</h3>
-                      <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
-                      <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
-                      <p>{confirmingStage.source.shipping_address || "Complete delivery address not provided"}</p>
-                    </section>
+                    {confirmingStage.fulfillmentMethod === "pickup" ? (
+                      <section className={styles.shippingLabelSection}>
+                        <h3>CUSTOMER / PICKUP CONTACT</h3>
+                        <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
+                        <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
+                        <p><b>Email:</b> {confirmingStage.email || "Not provided"}</p>
+                        <p>Please present this slip when collecting the order.</p>
+                      </section>
+                    ) : (
+                      <section className={styles.shippingLabelSection}>
+                        <h3>SHIP TO / DELIVERY ADDRESS</h3>
+                        <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
+                        <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
+                        <p>{confirmingStage.source.shipping_address || "Complete delivery address not provided"}</p>
+                      </section>
+                    )}
                     <section className={styles.shippingLabelSection}>
                       <h3>PACKAGE CONTENTS</h3>
                       {getShippingLabelItems(confirmingStage).length > 0 ? (
@@ -604,7 +621,7 @@ export default function OrdersManager({
                     </section>
                     <div className={styles.shippingLabelFooter}>
                       <span>LNR CYCLE CENTER</span>
-                      <span>HANDLE WITH CARE</span>
+                      <span>{confirmingStage.fulfillmentMethod === "pickup" ? "PRESENT AT PICKUP" : "HANDLE WITH CARE"}</span>
                     </div>
                   </div>
                 </div>
@@ -614,7 +631,7 @@ export default function OrdersManager({
             )}
 
             {actionError ? <div className={styles.errorBanner} role="alert">{actionError}</div> : null}
-            {shouldShowShippingLabel(confirmingStage) ? (
+            {shouldShowFulfillmentPrintout(confirmingStage) ? (
               <div className={styles.labelPrintActionRow}>
                 <button
                   type="button"
@@ -622,7 +639,9 @@ export default function OrdersManager({
                   onClick={() => { window.print(); setShippingLabelPrintOpened(true); }}
                   disabled={savingStage}
                 >
-                  {shippingLabelPrintOpened ? "Print label again" : "Print shipping label"}
+                  {shippingLabelPrintOpened
+                    ? (confirmingStage.fulfillmentMethod === "pickup" ? "Print pickup slip again" : "Print shipping label again")
+                    : (confirmingStage.fulfillmentMethod === "pickup" ? "Print store pickup slip" : "Print shipping label")}
                 </button>
               </div>
             ) : null}
@@ -634,7 +653,7 @@ export default function OrdersManager({
                 onClick={() => void confirmFulfillmentStage()}
                 disabled={savingStage}
               >
-                {savingStage ? "Updating…" : shouldShowShippingLabel(confirmingStage) && !shippingLabelPrintOpened ? "Continue without printing" : "Confirm Update"}
+                {savingStage ? "Updating…" : shouldShowFulfillmentPrintout(confirmingStage) && !shippingLabelPrintOpened ? "Continue without printing" : "Confirm Update"}
               </button>
             </div>
           </div>
