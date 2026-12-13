@@ -102,6 +102,41 @@ export function extractPromptBudget(prompt: string): number | null {
 }
 
 
+/**
+ * Extract an explicitly requested new complete-build target from an AI
+ * refinement instruction. Unlike extractPromptBudget, this recognizes
+ * phrases such as "lower the total to 300k" and gives the latest target
+ * amount precedence over the build's original budget.
+ */
+export function extractRefinementTargetBudget(prompt: string): number | null {
+  const text = prompt.toLowerCase().replace(/,/g, "");
+  const patterns = [
+    /\b(?:new\s+target(?:\s+(?:budget|price|total))?|target(?:\s+(?:budget|price|total))?|aim\s+for|goal(?:\s+of)?|(?:lower|reduce|bring|drop).{0,48}?\bto)\s*(?:(?:is|of|at|around|about|approximately|approx\.?|a|an)\s*)?(₱|php|p)?\s*(\d+(?:\.\d+)?)\s*(k|m)?\b/i,
+    /\b(?:to|under|below|within|up\s+to|no\s+more\s+than|not\s+more\s+than|at\s+most|maximum|max|cap(?:ped)?(?:\s+at)?|budget(?:\s+(?:of|is|around|about|approximately))?)\s*(₱|php|p)?\s*(\d+(?:\.\d+)?)\s*(k|m)?\b/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (!match) continue;
+    const currency = match[1];
+    const rawAmount = Number(match[2]);
+    const suffix = match[3]?.toLowerCase();
+    const multiplier = suffix === "m" ? 1_000_000 : suffix === "k" ? 1_000 : 1;
+    const amount = rawAmount * multiplier;
+
+    // An unqualified small number is more likely to be a part dimension or
+    // size than a PHP target. Currency symbols/codes or k/m suffixes remove
+    // that ambiguity; full unqualified peso amounts must be four digits.
+    if (!currency && !suffix && amount < 1_000) continue;
+    if (Number.isFinite(amount) && amount > 0 && Number.isSafeInteger(Math.round(amount * 100))) {
+      return amount;
+    }
+  }
+
+  return null;
+}
+
+
 export type BikeRiderFit = {
   heightCm: number | null;
   inseamCm: number | null;

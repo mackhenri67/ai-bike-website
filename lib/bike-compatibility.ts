@@ -178,9 +178,15 @@ function makeCandidates(
     textMatchScore(productText(product), intentTerms) * 8 +
     (product.id === preferred?.productId ? (favorPreferred ? 1_000 : 3) : 0) +
     selectionTierScore(product, products, intent);
-  const rankedProducts = [...products].sort((a, b) =>
-    scoreProduct(b) - scoreProduct(a) || a.id.localeCompare(b.id),
-  );
+  const rankedProducts = [...products].sort((a, b) => {
+    if (pricePriority === "cheapest") {
+      return a.price - b.price || scoreProduct(b) - scoreProduct(a) || a.id.localeCompare(b.id);
+    }
+    if (pricePriority === "most_expensive") {
+      return b.price - a.price || scoreProduct(b) - scoreProduct(a) || a.id.localeCompare(b.id);
+    }
+    return scoreProduct(b) - scoreProduct(a) || a.id.localeCompare(b.id);
+  });
   const preferredProduct = products.find((product) => product.id === preferred?.productId);
   const selectedProducts = preservePreferred
     ? (preferredProduct ? [preferredProduct] : [])

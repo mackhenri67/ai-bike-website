@@ -1,5 +1,5 @@
 import { compactAiCatalogue } from "@/lib/ai-catalogue";
-import { describeBikeIntent, extractPromptBudget, inferBikeIntent, resolveBikeRiderFit, type BikeRiderFit } from "@/lib/bike-intent";
+import { describeBikeIntent, extractPromptBudget, extractRefinementTargetBudget, inferBikeIntent, resolveBikeRiderFit, type BikeRiderFit } from "@/lib/bike-intent";
 import { bikeCompatibilityRelatedSteps, resolveCompatibleBikeBuild, type PreferredBikeSelection } from "@/lib/bike-compatibility";
 import { builderAxes, builderVariant } from "@/lib/builder-options";
 import { withAiDeadline, AiDeadlineError } from "@/lib/ai-request-deadline";
@@ -80,15 +80,21 @@ async function refineBikeBuild(
     return reply({ error: "The original AI build details are missing. Generate a new build before refining it." }, 400);
   }
 
-  const budget = body.budget === undefined || body.budget === null ? null : body.budget;
+  const suppliedBudget = body.budget === undefined || body.budget === null ? null : body.budget;
   if (
-    budget !== null &&
-    (typeof budget !== "number" || !Number.isFinite(budget) || budget <= 0 ||
-      !Number.isSafeInteger(Math.round(budget * 100)))
+    suppliedBudget !== null &&
+    (typeof suppliedBudget !== "number" || !Number.isFinite(suppliedBudget) || suppliedBudget <= 0 ||
+      !Number.isSafeInteger(Math.round(suppliedBudget * 100)))
   ) {
     return reply({ error: "Budget must be a positive number in PHP." }, 400);
   }
+
+  const requestedTargetBudget = extractRefinementTargetBudget(prompt);
+  const budget = requestedTargetBudget ?? suppliedBudget;
   const budgetCents = budget === null ? null : Math.round(budget * 100);
+  const requestedTargetBudgetCents = requestedTargetBudget === null
+    ? null
+    : Math.round(requestedTargetBudget * 100);
 
   if (body.riderFit !== undefined && body.riderFit !== null && !isRecord(body.riderFit)) {
     return reply({ error: "Rider fit measurements must be sent as an object." }, 400);
@@ -128,7 +134,7 @@ async function refineBikeBuild(
   }
 
   const preferred = new Map<number, PreferredBikeSelection>();
-  const currentByStep = new Map<number, { productId: string; axisValues: Record<string, string>; productName: string; category: string }>();
+  const currentByStep = new Map<number, { productId: string; axisValues: Record<string, string>; productName: string; category: string; priceCents: number }>();
   for (const entry of rawCurrent) {
     if (
       !isRecord(entry) ||
@@ -163,11 +169,14 @@ async function refineBikeBuild(
       }, 409);
     }
 
+    const selectedVariant = builderVariant(product, axisValues);
+    const selectedPrice = selectedVariant?.price ?? product.price;
     currentByStep.set(step.stepNumber, {
       productId: product.id,
       axisValues,
       productName: product.name,
       category: step.name,
+      priceCents: Math.round(selectedPrice * 100),
     });
     preferred.set(step.stepNumber, {
       productId: product.id,
@@ -179,6 +188,13 @@ async function refineBikeBuild(
   if (currentByStep.size !== steps.length || steps.some((step) => !currentByStep.has(step.stepNumber))) {
     return reply({ error: "The current build no longer matches the builder categories. Refresh and try again." }, 409);
   }
+
+  const currentTotalCents = [...currentByStep.values()].reduce((sum, selection) => sum + selection.priceCents, 0);
+  const targetBudgetNeedsReduction = requestedTargetBudgetCents !== null &&
+    requestedTargetBudgetCents < currentTotalCents;
+  // Keep an untouched copy so the current build can be restored if the
+  // catalogue has no lower-cost complete alternative that preserves fit.
+  const currentPreferred = new Map(preferred);
 
   const combinedPrompt = originalPrompt + "\nRequested modification: " + prompt;
   const catalogue = compactAiCatalogue(steps, combinedPrompt);
@@ -250,6 +266,11 @@ async function refineBikeBuild(
             "Use only product IDs and in-stock variants from the supplied catalogue. Never invent product IDs, prices, stock, sizes, specifications, or options.",
             "Preserve the original rider height, frame size, riding style, and budget unless the customer explicitly asks to change one of them.",
             "If the customer requests a general price reduction, change only the fewest components needed to lower the total while retaining the bike's original purpose and fit.",
+            ...(requestedTargetBudgetCents !== null ? [
+              "The customer explicitly supplied a new complete-build target budget. Treat it as the new spending ceiling, replacing the original budget for this refinement.",
+              "Actively consider lower-cost in-stock alternatives across any component category when needed to approach the target. Do not restrict price optimization to only categories the model initially identifies as changed.",
+              "Preserve the original riding style, essential riding priorities, rider measurements, and component compatibility. Prefer meeting the target without compromising those requirements.",
+            ] : []),
             "For every changed category, return its exact stepNumber, a productId from that same category, a short reason, and exact label/value variantOptions from the listed in-stock variants. If the product has no variants, return an empty variantOptions array.",
             "Do not calculate or mention a total price. The server will recheck live stock, variants, prices, and complete-bike compatibility.",
           ].join("\n"),
@@ -260,6 +281,8 @@ async function refineBikeBuild(
             originalRiderRequest: originalPrompt,
             requestedModification: prompt,
             budgetPHP: budget,
+            requestedTargetBudgetPHP: requestedTargetBudget,
+            currentBuildTotalPHP: currentTotalCents / 100,
             currentBuild,
             catalogue,
           }),
@@ -344,7 +367,7 @@ async function refineBikeBuild(
     !isRecord(recommendation) ||
     recommendation.status !== "ok" ||
     !Array.isArray(recommendation.selections) ||
-    recommendation.selections.length === 0
+    (recommendation.selections.length === 0 && requestedTargetBudgetCents === null)
   ) {
     return reply({ error: "The AI did not identify any valid part changes. Try describing the specific component you want to modify." }, 422);
   }
@@ -394,14 +417,16 @@ async function refineBikeBuild(
     });
   }
 
-  const flexibleSteps = bikeCompatibilityRelatedSteps(changedSteps);
+  const flexibleSteps = requestedTargetBudgetCents !== null
+    ? new Set(steps.map((step) => step.stepNumber))
+    : bikeCompatibilityRelatedSteps(changedSteps);
   const preserveSteps = new Set(
     steps
       .map((step) => step.stepNumber)
       .filter((stepNumber) => !flexibleSteps.has(stepNumber)),
   );
   const intent = inferBikeIntent(combinedPrompt);
-  const pricePriority = detectPricePriority(prompt);
+  const pricePriority = targetBudgetNeedsReduction ? "cheapest" : detectPricePriority(prompt);
   let resolved = resolveCompatibleBikeBuild(
     steps,
     preferred,
@@ -413,7 +438,8 @@ async function refineBikeBuild(
     preserveSteps,
     true,
   );
-  const budgetFallbackApplied = budgetCents !== null && !resolved;
+  const budgetFallbackApplied = budgetCents !== null &&
+    (!resolved || (targetBudgetNeedsReduction && resolved.compatibility.status === "best_match"));
   if (budgetFallbackApplied) {
     resolved = resolveCompatibleBikeBuild(
       steps,
@@ -429,6 +455,24 @@ async function refineBikeBuild(
   }
   if (!resolved) {
     return reply({ error: "The requested changes could not be combined into a complete in-stock build. Your existing build has not been changed." }, 422);
+  }
+
+  // A failed target must never make the customer's complete build more
+  // expensive. If no suitable cheaper combination exists, retain their
+  // validated selections and explain why the requested target was not met.
+  if (targetBudgetNeedsReduction && resolved.totalCents >= currentTotalCents) {
+    const retained = resolveCompatibleBikeBuild(
+      steps,
+      currentPreferred,
+      combinedPrompt,
+      null,
+      null,
+      intent,
+      riderFit,
+      new Set(steps.map((step) => step.stepNumber)),
+      true,
+    );
+    if (retained) resolved = retained;
   }
 
   const modifications = resolved.selections.flatMap((selection) => {
@@ -473,6 +517,17 @@ async function refineBikeBuild(
 
   const budgetExceeded = budgetCents !== null && resolved.totalCents > budgetCents;
   const budgetOverageCents = budgetExceeded ? resolved.totalCents - budgetCents : 0;
+  const formatPesoCents = (cents: number) =>
+    "₱" + (cents / 100).toLocaleString("en-PH", { maximumFractionDigits: 2 });
+  const budgetNotice = requestedTargetBudgetCents !== null && budgetExceeded
+    ? resolved.totalCents < currentTotalCents
+      ? "The requested target of " + formatPesoCents(requestedTargetBudgetCents) +
+        " could not be met with the currently available in-stock parts while maintaining the original riding requirements, rider fit, and component compatibility. A lower-cost combination of alternatives has been selected to preserve those priorities and bring the revised build as close to the requested target as the catalogue allows. Revised build total: " +
+        formatPesoCents(resolved.totalCents) + "."
+      : "The requested target of " + formatPesoCents(requestedTargetBudgetCents) +
+        " could not be met with the currently available in-stock parts without compromising the original riding requirements, rider fit, or component compatibility. No lower-cost complete alternative was suitable, so your existing selections have been retained. Current build total: " +
+        formatPesoCents(resolved.totalCents) + "."
+    : null;
   return reply({
     selections: resolved.selections,
     explanation,
@@ -484,6 +539,7 @@ async function refineBikeBuild(
     budget,
     budgetExceeded,
     budgetOverageCents,
+    budgetNotice,
     compatibilityStatus: resolved.compatibility.status,
     compatibilityNotice: resolved.compatibility.notice,
     compatibilityChecks: resolved.compatibility.checks,

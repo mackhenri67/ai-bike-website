@@ -422,3 +422,61 @@ test("explicit fit form values take precedence over measurements parsed from the
   });
   assert.deepEqual({ ...fit }, { heightCm: 178, inseamCm: 84 });
 });
+
+
+test("refinement prompts extract a newly requested target total without confusing component dimensions for prices", () => {
+  assert.equal(
+    bikeIntent.extractRefinementTargetBudget("Lower the build total from PHP 350,000 to ₱300,000"),
+    300000,
+  );
+  assert.equal(
+    bikeIntent.extractRefinementTargetBudget("Please target a budget of 300k"),
+    300000,
+  );
+  assert.equal(
+    bikeIntent.extractRefinementTargetBudget("Bring the total down to PHP 285k"),
+    285000,
+  );
+  assert.equal(
+    bikeIntent.extractRefinementTargetBudget("Change the stem to 19 inches"),
+    null,
+  );
+});
+
+test("target budget resolver finds a cheaper complete build within the ceiling or the nearest lower-cost complete option", () => {
+  const steps = [{
+    stepNumber: 1,
+    name: "Frameset",
+    axes: [],
+    products: [
+      product("target-premium", "Premium Frameset", [], { price: 350000 }),
+      product("target-mid", "Trail Frameset", [], { price: 320000 }),
+      product("target-value", "Value Frameset", [], { price: 290000 }),
+    ],
+  }];
+  const preferred = new Map([[1, {
+    productId: "target-premium",
+    variantOptions: {},
+    reason: "Current selection",
+  }]]);
+  const intent = bikeIntent.inferBikeIntent("Mountain trail riding with durable components");
+
+  const withinTarget = compatibility.resolveCompatibleBikeBuild(
+    steps, preferred, "Mountain trail riding", 30000000, "cheapest", intent, null, new Set(), true,
+  );
+  assert.ok(withinTarget);
+  assert.equal(withinTarget.totalCents, 29000000);
+  assert.equal(withinTarget.selections[0].product.id, "target-value");
+
+  const noFitUnderTarget = compatibility.resolveCompatibleBikeBuild(
+    steps, preferred, "Mountain trail riding", 28000000, "cheapest", intent, null, new Set(), true,
+  );
+  assert.equal(noFitUnderTarget, null);
+
+  const closestAvailableAboveTarget = compatibility.resolveCompatibleBikeBuild(
+    steps, preferred, "Mountain trail riding", null, "cheapest", intent, null, new Set(), true,
+  );
+  assert.ok(closestAvailableAboveTarget);
+  assert.equal(closestAvailableAboveTarget.totalCents, 29000000);
+  assert.equal(closestAvailableAboveTarget.selections[0].product.id, "target-value");
+});

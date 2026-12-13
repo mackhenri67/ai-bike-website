@@ -142,6 +142,7 @@ export default function CustomBikeBuilder({
   const [refineLoading, setRefineLoading] = useState(false);
   const [refineError, setRefineError] = useState<string | null>(null);
   const [refineOpen, setRefineOpen] = useState(false);
+  const [refineBudgetNotice, setRefineBudgetNotice] = useState<string | null>(null);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -191,6 +192,7 @@ export default function CustomBikeBuilder({
     setRefinePrompt("");
     setRefineError(null);
     setRefineOpen(false);
+    setRefineBudgetNotice(null);
     setAiError(null);
     setLoginRequired(false);
     setSelections(initial);
@@ -204,6 +206,7 @@ export default function CustomBikeBuilder({
     // Any customer edit invalidates the AI compatibility check for the
     // original complete combination.
     setAiCompatibility(null);
+    setRefineBudgetNotice(null);
     setSelections((previous) => {
       const selection = previous[stepNumber];
       if (!selection) return previous;
@@ -227,6 +230,7 @@ export default function CustomBikeBuilder({
     setAiExplanation("");
     setAiBudget(null);
     setRefineOpen(false);
+    setRefineBudgetNotice(null);
     const riderPrompt = prompt.trim();
     if (riderPrompt.length < 3 || riderPrompt.length > 2_000) {
       setAiError(
@@ -571,6 +575,9 @@ export default function CustomBikeBuilder({
           ? data.budget
           : null,
       );
+      setRefineBudgetNotice(
+        typeof data.budgetNotice === "string" ? data.budgetNotice.slice(0, 1_000) : null,
+      );
       const fitValue = isRecord(data.fitReview) ? data.fitReview : null;
       const nextFitReview: AiFitReview | null =
         fitValue &&
@@ -865,6 +872,7 @@ export default function CustomBikeBuilder({
 
     const chooseProduct = (product: BuilderProduct) => {
       setAdded(false);
+      setRefineBudgetNotice(null);
       const first = product.variants?.find((row) => row.available && row.stock > 0);
       if (first) product = { ...product, price: first.price, stock: Math.min(product.catalogueStock ?? product.stock, first.stock) };
       setAiExplanation("");
@@ -1141,7 +1149,11 @@ export default function CustomBikeBuilder({
           </section>
         ) : null}
 
-        {aiGenerated && aiBudget !== null && total > aiBudget ? (
+        {aiGenerated && refineBudgetNotice ? (
+          <p className={styles.budgetNotice} role="status">
+            {refineBudgetNotice}
+          </p>
+        ) : aiGenerated && aiBudget !== null && total > aiBudget ? (
           <p className={styles.budgetNotice} role="status">
             This complete build is {formatPeso(total - aiBudget)} above your {formatPeso(aiBudget)} budget.
             No complete in-stock build could satisfy your request within that amount, so the AI selected
