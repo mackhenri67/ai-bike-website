@@ -319,6 +319,41 @@ export default function OrdersManager({
   const openDeliveryConfirmation = (order: DisplayOrder) => {
     setActionError(null); setDeliveryNote(""); setDeliveryPhotos([]); setCompletingOrder(order);
   };
+  const addDeliveryPhotos = (files: FileList | null) => {
+    const selected = Array.from(files ?? []);
+    if (!selected.length) return;
+
+    const invalid = selected.filter((file) =>
+      !["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024
+    );
+    const valid = selected.filter((file) =>
+      ["image/png", "image/jpeg", "image/webp"].includes(file.type) && file.size > 0 && file.size <= 10 * 1024 * 1024
+    );
+    const existingKeys = new Set(deliveryPhotos.map((file) => `${file.name}:${file.size}:${file.lastModified}`));
+    const additions = valid.filter((file) => {
+      const key = `${file.name}:${file.size}:${file.lastModified}`;
+      if (existingKeys.has(key)) return false;
+      existingKeys.add(key);
+      return true;
+    });
+    const slots = Math.max(0, 5 - deliveryPhotos.length);
+    const accepted = additions.slice(0, slots);
+    if (accepted.length) setDeliveryPhotos((current) => [...current, ...accepted]);
+
+    if (invalid.length) {
+      setActionError("Only PNG, JPG or WebP photos up to 10 MB each are supported. Valid photos were kept.");
+    } else if (additions.length > slots) {
+      setActionError("You can attach up to five photos in total. Remove a selected photo to add another.");
+    } else {
+      setActionError(null);
+    }
+  };
+
+  const removeDeliveryPhoto = (index: number) => {
+    setDeliveryPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index));
+    setActionError(null);
+  };
+
   const confirmDelivery = async () => {
     if (!completingOrder || savingDelivery) return;
     if (deliveryPhotos.length === 0) { setActionError("Upload at least one proof of delivery photo before completing this order."); return; }
@@ -662,16 +697,87 @@ export default function OrdersManager({
 
       {completingOrder ? (
         <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget && !savingDelivery) setCompletingOrder(null); }}>
-          <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="delivery-proof-title">
-            <div className={styles.modalHeader}><h2 id="delivery-proof-title" className={styles.modalTitle}>Confirm order delivery</h2><button type="button" className={styles.closeButton} onClick={() => setCompletingOrder(null)} disabled={savingDelivery} aria-label="Close">×</button></div>
-            <p className={styles.deliveryIntro}>Order {completingOrder.id} · {completingOrder.customer}</p>
-            <label className={styles.deliveryLabel} htmlFor="delivery-note">Delivery note <span>(optional)</span></label>
-            <textarea id="delivery-note" className={styles.deliveryTextarea} rows={3} maxLength={1000} placeholder="Add a short note for the customer, such as who received the order." value={deliveryNote} onChange={(event) => setDeliveryNote(event.target.value)} />
-            <label className={styles.deliveryLabel} htmlFor="delivery-photos">Proof of delivery photos <span>(required · upload 1 to 5 photos)</span></label>
-            <input id="delivery-photos" className={styles.deliveryFileInput} type="file" required accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => setDeliveryPhotos(Array.from(event.target.files ?? []).slice(0, 5))} />
-            <p className={styles.deliveryHint}>{deliveryPhotos.length ? deliveryPhotos.length + " photo" + (deliveryPhotos.length === 1 ? "" : "s") + " selected" : "Required · PNG, JPG or WebP · max 10 MB each"}</p>
+          <div className={`${styles.modal} ${styles.deliveryModal}`} role="dialog" aria-modal="true" aria-labelledby="delivery-proof-title">
+            <div className={styles.deliveryModalHeader}>
+              <div>
+                <span className={styles.deliveryEyebrow}>FINAL FULFILLMENT STEP</span>
+                <h2 id="delivery-proof-title" className={styles.deliveryTitle}>Confirm delivery</h2>
+                <p className={styles.deliverySubtitle}>Add proof that the order has safely reached the customer.</p>
+              </div>
+              <button type="button" className={styles.closeButton} onClick={() => setCompletingOrder(null)} disabled={savingDelivery} aria-label="Close">×</button>
+            </div>
+
+            <div className={styles.deliveryOrderSummary}>
+              <div><span>ORDER NUMBER</span><strong>{completingOrder.id}</strong></div>
+              <div><span>CUSTOMER</span><strong>{completingOrder.customer}</strong></div>
+              <div><span>ORDER TOTAL</span><strong>{formatLabelAmount(completingOrder.total)}</strong></div>
+            </div>
+
+            <div className={styles.deliveryField}>
+              <label className={styles.deliveryLabel} htmlFor="delivery-note">Delivery note <span>Optional</span></label>
+              <textarea
+                id="delivery-note"
+                className={styles.deliveryTextarea}
+                rows={3}
+                maxLength={1000}
+                placeholder="Add a short note, such as who received the order or where it was left."
+                value={deliveryNote}
+                onChange={(event) => setDeliveryNote(event.target.value)}
+                disabled={savingDelivery}
+              />
+              <span className={styles.deliveryCharacterCount}>{deliveryNote.length}/1,000 characters</span>
+            </div>
+
+            <div className={styles.deliveryField}>
+              <div className={styles.deliveryUploadHeading}>
+                <label className={styles.deliveryLabel} htmlFor="delivery-photos">Proof of delivery photos <span>Required</span></label>
+                <span className={styles.deliveryPhotoCount}>{deliveryPhotos.length}/5 selected</span>
+              </div>
+              <label className={styles.deliveryUploadZone} htmlFor="delivery-photos">
+                <span className={styles.deliveryUploadIcon} aria-hidden="true">＋</span>
+                <span className={styles.deliveryUploadCopy}>
+                  <strong>{deliveryPhotos.length ? "Add more delivery photos" : "Choose delivery photos"}</strong>
+                  <small>Select multiple images at once or add them in separate selections.</small>
+                </span>
+                <span className={styles.deliveryUploadLimit}>UP TO 5</span>
+              </label>
+              <input
+                id="delivery-photos"
+                className={styles.deliveryFileInput}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+                disabled={savingDelivery || deliveryPhotos.length >= 5}
+                onChange={(event) => {
+                  addDeliveryPhotos(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+              />
+              <p className={styles.deliveryHint}>PNG, JPG or WebP · up to 10 MB per photo. At least one photo is required.</p>
+
+              {deliveryPhotos.length ? (
+                <ul className={styles.deliveryPhotoList} aria-label="Selected proof of delivery photos">
+                  {deliveryPhotos.map((photo, index) => (
+                    <li className={styles.deliveryPhotoItem} key={`${photo.name}-${photo.lastModified}-${index}`}>
+                      <span className={styles.deliveryPhotoIndex}>{index + 1}</span>
+                      <span className={styles.deliveryPhotoDetails}>
+                        <strong>{photo.name}</strong>
+                        <small>{(photo.size / (1024 * 1024)).toFixed(2)} MB</small>
+                      </span>
+                      <button type="button" className={styles.removeDeliveryPhoto} onClick={() => removeDeliveryPhoto(index)} disabled={savingDelivery} aria-label={`Remove ${photo.name}`}>×</button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+
             {actionError ? <div className={styles.errorBanner} role="alert">{actionError}</div> : null}
-            <div className={styles.modalActions}><button type="button" className={styles.modalCancelButton} onClick={() => setCompletingOrder(null)} disabled={savingDelivery}>Back</button><button type="button" className={styles.confirmButton} onClick={() => void confirmDelivery()} disabled={savingDelivery || deliveryPhotos.length === 0}>{savingDelivery ? "Saving…" : "Confirm delivery"}</button></div>
+            <div className={styles.deliveryModalActions}>
+              <button type="button" className={styles.modalCancelButton} onClick={() => setCompletingOrder(null)} disabled={savingDelivery}>Back</button>
+              <button type="button" className={styles.confirmButton} onClick={() => void confirmDelivery()} disabled={savingDelivery || deliveryPhotos.length === 0}>
+                {savingDelivery ? "Saving delivery…" : `Confirm delivery · ${deliveryPhotos.length}/5 photos`}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
