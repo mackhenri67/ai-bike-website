@@ -50,3 +50,9 @@ test('Fulfillment printouts combine a compact 4x6 waybill with an itemized recei
  assert.match(css,/@page\{size:100mm 150mm;margin:0\}/);
  assert.match(css,/\.shippingLabelPayment/);
 });
+
+test('Proof of delivery link does not display a misleading photo count',()=>{
+ const viewer=readFileSync(new URL('../components/customer/ProofOfDeliveryViewer.tsx',import.meta.url),'utf8');
+ assert.match(viewer,/View Proof of Delivery/);
+ assert.doesNotMatch(viewer,/photos\.length\s*>\s*1\s*\?\s*`\s*\(/);
+});
