@@ -80,15 +80,6 @@ export default function EventsExplorer({ events, showAll }: { events: EventListi
 
   return (
     <section className={styles.explorer} aria-label="Browse cycling events">
-      <div className={styles.explorerHeading}>
-        <div>
-          <p className={styles.sectionEyebrow}>{showAll ? "LNR EVENT ARCHIVE" : "FIND YOUR NEXT RIDE"}</p>
-          <h2>{showAll ? "Explore all events" : "Upcoming rides and races"}</h2>
-          <p>{showAll ? "Browse published events and revisit their details." : "Find an event that matches your ride and schedule."}</p>
-        </div>
-        <span className={styles.resultCount}>{filteredEvents.length} {filteredEvents.length === 1 ? "event" : "events"}</span>
-      </div>
-
       <div className={styles.toolbar}>
         <label className={styles.searchBox}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
