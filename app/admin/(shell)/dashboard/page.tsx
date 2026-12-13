@@ -94,18 +94,40 @@ async function StaffDashboard({ user }: { user: User }) {
   let pendingPayments: number | null = null;
   let pendingReturns: number | null = null;
   let todaysCheckins: number | null = null;
+  let stockAlerts: number | null = null;
   let upcomingEvents: { id: string; title: string; event_date: string; location: string }[] = [];
 
   if (admin) {
-    const dateParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+    const dateParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
     const dateValue = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
-    const dayStart = new Date(dateValue.year + "-" + dateValue.month + "-" + dateValue.day + "T00:00:00+08:00").toISOString();
+    const dayStart = new Date(
+      dateValue.year + "-" + dateValue.month + "-" + dateValue.day + "T00:00:00+08:00",
+    ).toISOString();
     const dayEnd = new Date(new Date(dayStart).getTime() + 86400000).toISOString();
-    const [newOrderResult, inProgressResult, eventsResult, signupsResult, messagesResult, paymentsResult, returnsResult, checkinsResult] = await Promise.all([
+
+    const [
+      newOrderResult,
+      inProgressResult,
+      eventsResult,
+      signupsResult,
+      messagesResult,
+      paymentsResult,
+      returnsResult,
+      checkinsResult,
+      stockResult,
+    ] = await Promise.all([
       admin.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
       admin.from("orders").select("id", { count: "exact", head: true }).eq("status", "shipping"),
-      admin.from("events").select("id,title,event_date,location", { count: "exact" }).eq("status", "published").gte("event_date", now.toISOString()).order("event_date", { ascending: true }).limit(4),
-      admin.from("event_registrations").select("id", { count: "exact", head: true }).eq("status", "registered").eq("payment_status", "pending"),
+      admin.from("events").select("id,title,event_date,location", { count: "exact" })
+        .eq("status", "published").gte("event_date", now.toISOString())
+        .order("event_date", { ascending: true }).limit(4),
+      admin.from("event_registrations").select("id", { count: "exact", head: true })
+        .eq("status", "registered").eq("payment_status", "pending"),
       admin.rpc("lnr_chat_inbox", {
         p_user: user.id,
         p_query: "",
@@ -115,7 +137,10 @@ async function StaffDashboard({ user }: { user: User }) {
       }),
       admin.from("gcash_payments").select("id", { count: "exact", head: true }).eq("status", "pending"),
       admin.from("return_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "received"]),
-      admin.from("event_registrations").select("id", { count: "exact", head: true }).eq("attendance_status", "completed").gte("completed_at", dayStart).lt("completed_at", dayEnd),
+      admin.from("event_registrations").select("id", { count: "exact", head: true })
+        .eq("attendance_status", "completed").gte("completed_at", dayStart).lt("completed_at", dayEnd),
+      admin.from("products").select("id", { count: "exact", head: true })
+        .lt("stock", 10).neq("status", "archived"),
     ]);
 
     newOrders = newOrderResult.error ? null : newOrderResult.count ?? 0;
@@ -129,18 +154,23 @@ async function StaffDashboard({ user }: { user: User }) {
     pendingPayments = paymentsResult.error ? null : paymentsResult.count ?? 0;
     pendingReturns = returnsResult.error ? null : returnsResult.count ?? 0;
     todaysCheckins = checkinsResult.error ? null : checkinsResult.count ?? 0;
-    upcomingEvents = (eventsResult.data ?? []) as typeof upcomingEvents;
+    stockAlerts = stockResult.error ? null : stockResult.count ?? 0;
+    upcomingEvents = eventsResult.error ? [] : (eventsResult.data ?? []) as typeof upcomingEvents;
   }
 
   const cards = [
     { label: "New Orders", value: newOrders, foot: "Orders awaiting action", href: "/admin/orders?tab=pending", icon: "processing" as const },
     { label: "In Progress", value: inProgressOrders, foot: "Orders being fulfilled", href: "/admin/orders?tab=shipping", icon: "inventory" as const },
-    { label: "Upcoming Events", value: upcomingEventCount, foot: "Published events ahead", href: "/admin/events", icon: "events" as const },
     { label: "Pending Event Payments", value: pendingSignups, foot: "Registrations awaiting payment review", href: "/admin/events?tab=signups", icon: "events" as const },
     { label: "Unread Messages", value: unreadMessages, foot: "Customer messages awaiting reply", href: "/admin/messages", icon: "messages" as const },
-    { label: "Payment Verification", value: pendingPayments, foot: "GCash submissions to review", href: "/admin/orders?tab=pending", icon: "processing" as const },
-    { label: "Returns / Refunds", value: pendingReturns, foot: "Requests needing attention", href: "/admin/orders?tab=returns", icon: "processing" as const },
-    { label: "Today's Check-ins", value: todaysCheckins, foot: "Event tickets completed today", href: "/admin/events", icon: "events" as const },
+    { label: "Stock Alerts", value: stockAlerts, foot: "Products with fewer than 10 in stock", href: "/admin/products", icon: "inventory" as const },
+  ];
+
+  const priorityTasks = [
+    { label: "GCash verification", detail: "Customer payment submissions waiting for review", count: pendingPayments, unit: "payments", href: "/admin/orders?tab=pending" },
+    { label: "Returns / refunds", detail: "Requests or transfers requiring attention", count: pendingReturns, unit: "requests", href: "/admin/orders?tab=returns" },
+    { label: "Event check-ins", detail: "Tickets checked in today", count: todaysCheckins, unit: "check-ins", href: "/admin/events" },
+    { label: "Upcoming events", detail: "Published community events still ahead", count: upcomingEventCount, unit: "events", href: "/admin/events" },
   ];
 
   const formatEventDate = (value: string) =>
@@ -158,15 +188,12 @@ async function StaffDashboard({ user }: { user: User }) {
           <p className={styles.eyebrow}>STORE OPERATIONS</p>
           <h1 className={styles.title}>Dashboard</h1>
           <p className={styles.pageDescription}>
-            Your operational overview of orders, event registrations, and customer messages.
+            Your operational overview of orders, product availability, event registrations, and customer messages.
           </p>
         </div>
         <div className={styles.headerMeta}>
           <span className={styles.dateBadge}>{todayLabel}</span>
-          <span className={styles.liveBadge}>
-            <span className={styles.liveDot} />
-            Live overview
-          </span>
+          <span className={styles.liveBadge}>Dashboard snapshot</span>
         </div>
       </header>
 
@@ -175,7 +202,10 @@ async function StaffDashboard({ user }: { user: User }) {
           <div>
             <h2 className={styles.sectionHeading}>At a glance</h2>
             <p className={styles.sectionDescription}>
-              The items that need attention across your accessible work areas.
+              The key numbers for the work areas available to your staff account.
+            </p>
+            <p className={styles.overviewFootnote}>
+              Most figures refresh when the dashboard is reloaded. New Orders updates automatically.
             </p>
           </div>
         </div>
@@ -193,13 +223,53 @@ async function StaffDashboard({ user }: { user: User }) {
         </div>
       </section>
 
-      <section className={styles.operationsSection} aria-label="Staff work areas">
+      <section className={styles.operationsSection} aria-label="Staff priority actions">
+        <div className={styles.sectionHeadingRow}>
+          <div>
+            <p className={styles.eyebrow}>YOUR PRIORITIES</p>
+            <h2 className={styles.sectionHeading}>Priority actions</h2>
+            <p className={styles.sectionDescription}>
+              Quick access to payment reviews, customer requests, and event activity.
+            </p>
+          </div>
+        </div>
+        <article className={styles.operationCard}>
+          <div className={styles.priorityTasks}>
+            {priorityTasks.map((task) => {
+              const stateClass = task.count === null
+                ? styles.attentionNeutral
+                : task.count > 0
+                  ? styles.attentionWarning
+                  : styles.attentionClear;
+              const stateLabel = task.count === null
+                ? "unavailable"
+                : task.count === 0
+                  ? "clear"
+                  : task.unit;
+              return (
+                <Link href={task.href} key={task.label} className={styles.priorityTask}>
+                  <span className={styles.priorityTaskCopy}>
+                    <strong>{task.label}</strong>
+                    <small>{task.detail}</small>
+                  </span>
+                  <span className={`${styles.attentionCount} ${stateClass}`}>
+                    {task.count === null ? "—" : task.count}
+                    <span>{stateLabel}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </article>
+      </section>
+
+      <section className={styles.operationsSection} aria-label="Staff workspaces">
         <div className={styles.sectionHeadingRow}>
           <div>
             <p className={styles.eyebrow}>YOUR WORK AREAS</p>
             <h2 className={styles.sectionHeading}>Workspaces</h2>
             <p className={styles.sectionDescription}>
-              Open the shared Orders, Events, and Messages workspaces.
+              Open the workspaces available to your staff account. Product information is view-only.
             </p>
           </div>
         </div>
@@ -209,7 +279,7 @@ async function StaffDashboard({ user }: { user: User }) {
               <div>
                 <span className={styles.panelEyebrow}>ORDER MANAGEMENT</span>
                 <h3 className={styles.panelTitle}>Order queue</h3>
-                <p className={styles.panelMeta}>Review orders and continue fulfillment.</p>
+                <p className={styles.panelMeta}>Review customer orders and continue fulfillment.</p>
               </div>
               <span className={styles.headerIcon}><StatIcon name="processing" /></span>
             </div>
@@ -219,13 +289,37 @@ async function StaffDashboard({ user }: { user: User }) {
           <article className={styles.operationCard}>
             <div className={styles.operationHeader}>
               <div>
+                <span className={styles.panelEyebrow}>PRODUCT INFORMATION</span>
+                <h3 className={styles.panelTitle}>Product catalogue</h3>
+                <p className={styles.panelMeta}>Look up product details, prices, variations, and available stock. View-only access.</p>
+              </div>
+              <span className={styles.headerIcon}><StatIcon name="inventory" /></span>
+            </div>
+            <Link href="/admin/products" className={styles.manageButton}>Open Products <span aria-hidden="true">→</span></Link>
+          </article>
+
+          <article className={styles.operationCard}>
+            <div className={styles.operationHeader}>
+              <div>
                 <span className={styles.panelEyebrow}>EVENT MANAGEMENT</span>
                 <h3 className={styles.panelTitle}>Events and signups</h3>
-                <p className={styles.panelMeta}>View event details, registrations, payments, and check-ins.</p>
+                <p className={styles.panelMeta}>View event details, registrations, payments, and ticket check-ins.</p>
               </div>
               <span className={styles.headerIcon}><StatIcon name="events" /></span>
             </div>
             <Link href="/admin/events" className={styles.manageButton}>Open Events <span aria-hidden="true">→</span></Link>
+          </article>
+
+          <article className={styles.operationCard}>
+            <div className={styles.operationHeader}>
+              <div>
+                <span className={styles.panelEyebrow}>CUSTOMER SUPPORT</span>
+                <h3 className={styles.panelTitle}>Messages</h3>
+                <p className={styles.panelMeta}>Read and reply to customer conversations and Event Q&amp;A.</p>
+              </div>
+              <span className={styles.headerIcon}><StatIcon name="messages" /></span>
+            </div>
+            <Link href="/admin/messages" className={styles.manageButton}>Open Messages <span aria-hidden="true">→</span></Link>
           </article>
         </div>
       </section>
@@ -238,41 +332,27 @@ async function StaffDashboard({ user }: { user: User }) {
           </div>
           <Link href="/admin/events" className={styles.textLink}>View all events <span aria-hidden="true">→</span></Link>
         </div>
-        <div className={styles.operationsGrid}>
-          <article className={styles.operationCard}>
-            {upcomingEvents.length ? (
-              <ul className={styles.attentionList}>
-                {upcomingEvents.map((event) => (
-                  <li key={event.id} className={styles.attentionItem}>
-                    <span className={styles.attentionCopy}>
-                      <strong>{event.title}</strong>
-                      <small>{event.location} · {formatEventDate(event.event_date)}</small>
-                    </span>
-                    <Link href="/admin/events" className={styles.manageButton}>View</Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={styles.emptyEvent}>{admin ? "No upcoming published events." : "The store service is unavailable."}</p>
-            )}
-          </article>
-          <article className={styles.operationCard}>
-            <div className={styles.operationHeader}>
-              <div>
-                <span className={styles.panelEyebrow}>CUSTOMER SUPPORT</span>
-                <h3 className={styles.panelTitle}>Messages</h3>
-                <p className={styles.panelMeta}>Read customer conversations, reply, and participate in Event Q&amp;A.</p>
-              </div>
-              <span className={styles.headerIcon}><StatIcon name="messages" /></span>
-            </div>
-            <Link href="/admin/messages" className={styles.manageButton}>Open Messages <span aria-hidden="true">→</span></Link>
-          </article>
-        </div>
+        <article className={styles.operationCard}>
+          {upcomingEvents.length ? (
+            <ul className={styles.attentionList}>
+              {upcomingEvents.map((event) => (
+                <li key={event.id} className={styles.attentionItem}>
+                  <span className={styles.attentionCopy}>
+                    <strong>{event.title}</strong>
+                    <small>{event.location} · {formatEventDate(event.event_date)}</small>
+                  </span>
+                  <Link href="/admin/events" className={styles.manageButton}>View</Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={styles.emptyEvent}>{admin ? "No upcoming published events." : "The store service is unavailable."}</p>
+          )}
+        </article>
       </section>
     </section>
   );
 }
-
 export default async function AdminDashboardPage() {
   const user = await requireAdminOrStaff();
   if (isStaff(user)) return <StaffDashboard user={user} />;
