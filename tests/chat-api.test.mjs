@@ -245,6 +245,9 @@ test("Broad accessory requests ask for one useful riding preference and never re
  const ask=flow.shouldAskForAccessoryPreference;
  assert.equal(ask("What accessories do you recommend?","What accessories do you recommend?"),true);
  assert.equal(ask("Can you recommend accesorries like glovess?","Can you recommend accesorries like glovess?"),true);
+ assert.equal(ask("Can you reccomend accessories?","Can you reccomend accessories?"),true);
+ assert.equal(ask("What accessories should I buy?","What accessories should I buy?"),true);
+ assert.equal(ask("How much do accessories cost?","How much do accessories cost?"),false);
  assert.equal(ask("What accessories are useful for mountain biking?","What accessories are useful for mountain biking?"),false);
  assert.equal(ask("What accessories do you recommend?","What accessories do you recommend?\nI mostly commute.",true),false);
  assert.equal(ask("Mostly road riding","What accessories do you recommend?\nMostly road riding",true),false);
