@@ -31,7 +31,7 @@ export function compactAiCatalogue(
     variantLimit = 6,
     includeSpecs = true,
   ) => {
-    const variants = (product.variants ?? [])
+    const rankedVariants = (product.variants ?? [])
       .filter((variant) => variant.available && variant.stock > 0)
       .map((variant) => ({
         variant,
@@ -47,14 +47,28 @@ export function compactAiCatalogue(
         return rankText(bText) - rankText(aText) ||
           a.variant.price - b.variant.price ||
           a.variant.id.localeCompare(b.variant.id);
-      })
-      .slice(0, variantLimit)
-      .map(({ variant, options }) => ({
-        id: variant.id,
-        options,
-        price: variant.price,
-        stock: variant.stock,
-      } satisfies CompactVariant));
+      });
+    const pickedVariants: typeof rankedVariants = [];
+    const seenVariantSignatures = new Set<string>();
+    const technicalLabels = /size|frame|diameter|clamp|steerer|axle|wheel|thread|freehub|driver|width/i;
+    for (const entry of rankedVariants) {
+      const technicalOptions = Object.entries(entry.options)
+        .filter(([label]) => technicalLabels.test(label))
+        .sort(([a], [b]) => a.localeCompare(b));
+      const signature = technicalOptions.length
+        ? JSON.stringify(technicalOptions)
+        : JSON.stringify(Object.entries(entry.options).sort(([a], [b]) => a.localeCompare(b)));
+      if (seenVariantSignatures.has(signature)) continue;
+      seenVariantSignatures.add(signature);
+      pickedVariants.push(entry);
+      if (pickedVariants.length >= variantLimit) break;
+    }
+    const variants = pickedVariants.map(({ variant, options }) => ({
+      id: variant.id,
+      options,
+      price: variant.price,
+      stock: variant.stock,
+    } satisfies CompactVariant));
 
     return {
       id: product.id,
