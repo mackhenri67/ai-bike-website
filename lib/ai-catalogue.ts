@@ -1,16 +1,21 @@
 import type { BuilderStep, BuilderProduct } from "@/lib/data/customer/bike-builder";
 
+type CompactVariant = {
+  id: string;
+  options: Record<string, string>;
+  price: number;
+  stock: number;
+};
+
 /**
- * Build a compact, request-specific shortlist for the AI provider.
- *
- * Variant rows can be numerous, so their payload is reduced progressively
- * before the complete-build shortlist is rejected. The live catalogue is
- * never mutated; the API re-reads it when validating the AI response.
+ * Build an intent-aware catalogue shortlist for the AI provider.
+ * The AI chooses products and a live variant ID; the server rechecks both
+ * against the full catalogue before resolving the complete compatible build.
  */
 export function compactAiCatalogue(
   steps: BuilderStep[],
   prompt: string,
-  maxBytes = 8_000,
+  maxBytes = 18_000,
   additionalTerms: string[] = [],
 ) {
   const terms = [...new Set([
@@ -18,25 +23,54 @@ export function compactAiCatalogue(
     ...additionalTerms.map((term) => term.toLowerCase()),
   ])];
 
+  const rankText = (value: string) =>
+    terms.reduce((score, term) => score + (value.includes(term) ? 1 : 0), 0);
+
   const compact = (
     product: BuilderProduct,
+    variantLimit = 6,
     includeSpecs = true,
-  ) => ({
-    id: product.id,
-    name: product.name.slice(0, 100),
-    description: (product.description ?? "").slice(0, 180),
-    price: product.price,
-    specs: includeSpecs
-      ? JSON.stringify(product.specs ?? {}).slice(0, 240)
-      : "",
-  });
+  ) => {
+    const searchable = `${product.name} ${product.description ?? ""} ${JSON.stringify(product.specs ?? {})}`.toLowerCase();
+    const variants = (product.variants ?? [])
+      .filter((variant) => variant.available && variant.stock > 0)
+      .map((variant) => ({
+        variant,
+        options: Object.fromEntries(
+          Object.entries(variant.options ?? {})
+            .slice(0, 4)
+            .map(([label, value]) => [label.slice(0, 32), value.slice(0, 48)]),
+        ),
+      }))
+      .sort((a, b) => {
+        const aText = Object.values(a.options).join(" ").toLowerCase();
+        const bText = Object.values(b.options).join(" ").toLowerCase();
+        return rankText(bText) - rankText(aText) ||
+          a.variant.price - b.variant.price ||
+          a.variant.id.localeCompare(b.variant.id);
+      })
+      .slice(0, variantLimit)
+      .map(({ variant, options }) => ({
+        id: variant.id,
+        options,
+        price: variant.price,
+        stock: variant.stock,
+      } satisfies CompactVariant));
+
+    return {
+      id: product.id,
+      name: product.name.slice(0, 100),
+      description: (product.description ?? "").slice(0, 220),
+      price: product.price,
+      specs: includeSpecs ? JSON.stringify(product.specs ?? {}).slice(0, 280) : "",
+      variants,
+      searchable,
+    };
+  };
 
   const rank = (product: BuilderProduct) => {
     const searchable = `${product.name} ${JSON.stringify(product.specs ?? {})} ${product.description ?? ""}`.toLowerCase();
-    return terms.reduce(
-      (score, term) => score + (searchable.includes(term) ? 1 : 0),
-      0,
-    );
+    return rankText(searchable);
   };
 
   const candidates = steps.map((step) =>
@@ -48,8 +82,8 @@ export function compactAiCatalogue(
     ),
   );
 
-  // Keep the cheapest in-stock product for every step so the AI can always
-  // consider a complete build, even when the rest of the catalogue is large.
+  // Start with the lowest-priced in-stock choice in every category, then add
+  // intent-matching alternatives so the model is not forced into a cheap pick.
   const catalogue = steps.map((step) => {
     const cheapest = [...step.products].sort(
       (a, b) => a.price - b.price || a.id.localeCompare(b.id),
@@ -57,23 +91,30 @@ export function compactAiCatalogue(
     return {
       stepNumber: step.stepNumber,
       category: step.name.slice(0, 60),
-      products: cheapest ? [compact(cheapest)] : [],
+      products: cheapest ? [compact(cheapest, 10)] : [],
     };
   });
 
   const bytes = () => Buffer.byteLength(JSON.stringify(catalogue), "utf8");
+  const reduceVariantRows = (limit: number) => {
+    for (const step of catalogue) {
+      for (const product of step.products) product.variants = product.variants.slice(0, limit);
+    }
+  };
 
-  // Variations are deliberately resolved server-side against full live stock.
+  if (bytes() > maxBytes) reduceVariantRows(6);
+  if (bytes() > maxBytes) reduceVariantRows(4);
   if (bytes() > maxBytes) {
     for (const step of catalogue) {
       for (const product of step.products) product.specs = "";
     }
   }
+  if (bytes() > maxBytes) reduceVariantRows(2);
   if (bytes() > maxBytes) return null;
 
-  // Add relevant alternatives round-robin without exceeding the provider
-  // budget. Each additional product is compacted to the current payload tier.
-  for (let round = 0; round < 5; round += 1) {
+  // Add up to seven relevant alternatives per category, with a few live
+  // variants each. Drop an addition rather than ever exceeding the payload cap.
+  for (let round = 0; round < 7; round += 1) {
     for (let index = 0; index < catalogue.length; index += 1) {
       const target = catalogue[index];
       const candidate = candidates[index].find(
@@ -81,11 +122,14 @@ export function compactAiCatalogue(
       );
       if (!candidate) continue;
 
-      const item = compact(candidate, false);
+      const item = compact(candidate, 3, false);
       target.products.push(item);
       if (bytes() > maxBytes) target.products.pop();
     }
   }
 
-  return catalogue;
+  return catalogue.map((step) => ({
+    ...step,
+    products: step.products.map(({ searchable: _searchable, ...product }) => product),
+  }));
 }
