@@ -13,33 +13,26 @@
   padding: 48px 24px 80px;
 }
 
-/* --- Breadcrumb ---------------------------------------------------------- */
-
-.breadcrumb {
-  display: flex;
+.allProducts {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 40px;
-  font-size: 18.5px;
-}
-
-.crumb {
-  color: #111827;
+  gap: 7px;
+  margin: 0 0 17px;
+  color: #687165;
+  font-size: 12px;
+  font-weight: 750;
   text-decoration: none;
+  transition: color .15s ease;
 }
 
-.crumb:hover {
-  color: #f2c300;
+.allProducts:hover {
+  color: #262d22;
 }
 
-.crumbSeparator {
-  color: #9ca3af;
-  font-size: 18px;
-}
-
-.crumbCurrent {
-  color: #6b7280;
+.allProducts:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid #a78b22;
+  outline-offset: 3px;
 }
 
 /* --- Two-column layout --------------------------------------------------- */
@@ -333,9 +326,6 @@
     max-width: 420px;
   }
 
-  .breadcrumb {
-    margin-bottom: 32px;
-  }
 }
 
 @media (max-width: 480px) {
