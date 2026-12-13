@@ -51,3 +51,38 @@
 .humanSupportAdminNote{margin:0 0 10px;padding:8px 11px;border:1px solid #eadb8f;border-radius:8px;background:#fff8e3;color:#6b5510;font-size:11px;line-height:1.5}
 .humanSupportError{margin:0 0 8px;color:#a32727;font-size:11px;line-height:1.45}
 @media(max-width:600px){.humanSupportBar{align-items:flex-start;flex-direction:column}.humanSupportButton{align-self:flex-start}}
+
+/* Cleaner chat welcome, quick prompts and message composer */
+.messages{padding:16px;background:linear-gradient(180deg,#f8f8f7 0%,#f5f5f4 100%)}
+.message{border-radius:15px;box-shadow:0 2px 7px #1616160a}
+.own{border:1px solid #ecd86f}
+.incoming{border-color:#e7e5df}
+.assistantWelcome{width:100%;max-width:100%;padding:15px;border-color:#e9dfb9;background:linear-gradient(145deg,#fffef9 0%,#fffdf3 100%);border-radius:16px}
+.welcomeIdentity{display:flex;align-items:center;gap:9px;margin-bottom:13px}
+.welcomeAvatar{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#242424;color:#f3d24b;font-size:11px;font-weight:900;letter-spacing:-.03em}
+.welcomeIdentity>span:last-child{display:flex;flex-direction:column;gap:2px}
+.welcomeIdentity strong{font-size:12px;color:#252525}
+.welcomeIdentity small{font-size:10px;color:#858078}
+.assistantWelcome .welcomeGreeting{margin:0 0 6px;font-size:15px;font-weight:750;color:#26231b}
+.assistantWelcome .welcomeDescription{margin:0;color:#666158;font-size:12px;line-height:1.55}
+.quickQuestions{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 10px}
+.quickQuestions button{border:1px solid #e5d9ad;border-radius:999px;background:#fff;color:#4d4325;padding:7px 10px;font:inherit;font-size:10px;font-weight:700;line-height:1.25;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.quickQuestions button:hover{background:#fff6d6;border-color:#d7bc59;transform:translateY(-1px)}
+.quickQuestions button:focus-visible{outline:2px solid #997800;outline-offset:2px}
+.assistantWelcome .welcomeFootnote{display:block;margin-top:7px;color:#8a857b;font-size:10px;line-height:1.45}
+.composer{padding:12px 14px 14px;background:#fff}
+.composer textarea{min-height:58px;border-color:#deded9;border-radius:11px;background:#fafaf8;padding:10px 12px;font-size:13px;transition:border-color .15s ease,box-shadow .15s ease}
+.composer textarea:focus{outline:0;border-color:#c4a72c;box-shadow:0 0 0 3px #edc6302b}
+.composer textarea::placeholder{color:#96948d}
+.composeActions{margin-top:9px}
+.composeActions button{border-radius:9px;padding:9px 16px;transition:background .15s ease,transform .15s ease}
+.composeActions button[type=submit]:not(:disabled):hover{background:#f3d34e;transform:translateY(-1px)}
+.composeActions .attachButton{border-radius:9px}
+.assistantNotice{border-top:1px solid #eee1b6}
+@media(max-width:600px){
+ .messages{padding:13px}
+ .assistantWelcome{padding:13px}
+ .composer{padding:10px 11px calc(11px + env(safe-area-inset-bottom))}
+ .quickQuestions{gap:6px}
+}
+@media(prefers-reduced-motion:reduce){.quickQuestions button,.composeActions button,.composer textarea{transition:none}}
