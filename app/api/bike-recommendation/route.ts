@@ -918,7 +918,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     if (apiKey && catalogue) {
       try {
         const model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b";
-        const messages = [
+        const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
           {
             role: "system",
             content: [
@@ -1009,7 +1009,19 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
             // A second, explicit completion attempt below can repair truncated or malformed output.
           }
           const selections = isRecord(parsed) && Array.isArray(parsed.selections) ? parsed.selections : [];
-          return { parsed, outputText, selectionCount: selections.length };
+          const validSteps = new Set<number>();
+          for (const selection of selections) {
+            if (
+              isRecord(selection) &&
+              typeof selection.stepNumber === "number" &&
+              Number.isInteger(selection.stepNumber) &&
+              typeof selection.productId === "string" &&
+              offeredIds.get(selection.stepNumber)?.has(selection.productId)
+            ) {
+              validSteps.add(selection.stepNumber);
+            }
+          }
+          return { parsed, outputText, selectionCount: selections.length, validStepCount: validSteps.size };
         };
 
         let response = await callProvider(messages, 2_400);
@@ -1045,20 +1057,34 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
 
           // Reasoning models can spend much of a completion allowance thinking.
           // Give an incomplete response one focused retry before falling back.
-          if (output.selectionCount < steps.length) {
-            const retryMessages = [
+          if (output.validStepCount < steps.length) {
+            const validStepNumbers = new Set<number>();
+            if (isRecord(output.parsed) && Array.isArray(output.parsed.selections)) {
+              for (const selection of output.parsed.selections) {
+                if (
+                  isRecord(selection) &&
+                  typeof selection.stepNumber === "number" &&
+                  typeof selection.productId === "string" &&
+                  offeredIds.get(selection.stepNumber)?.has(selection.productId)
+                ) validStepNumbers.add(selection.stepNumber);
+              }
+            }
+            const missingStepNumbers = steps
+              .filter((step) => !validStepNumbers.has(step.stepNumber))
+              .map((step) => step.stepNumber);
+            const retryMessages: typeof messages = [
               ...messages,
-              ...(output.outputText ? [{ role: "assistant", content: output.outputText }] : []),
+              ...(output.outputText ? [{ role: "assistant" as const, content: output.outputText }] : []),
               {
                 role: "user",
-                content: "Your previous response was incomplete. Return the complete JSON selections array now, with exactly one valid productId and variantId for every supplied step. Do not explain your reasoning or omit any category.",
+                content: `Your previous response is incomplete or contains invalid product IDs. Correct these missing categories: ${missingStepNumbers.join(", ")}. Return exactly one selection for every supplied step, using only product and variant IDs listed in that category. Do not explain your reasoning or omit any category.`,
               },
             ];
             const retryResponse = await callProvider(retryMessages, 3_200);
             if (retryResponse.ok) {
               const retryOutput = await readProviderOutput(retryResponse);
               signal.throwIfAborted();
-              if (retryOutput.selectionCount > output.selectionCount) output = retryOutput;
+              if (retryOutput.validStepCount > output.validStepCount) output = retryOutput;
             } else {
               console.warn("[bike-recommendation] Completion retry was rejected", {
                 status: retryResponse.status,
