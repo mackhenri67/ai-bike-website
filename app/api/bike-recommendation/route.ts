@@ -902,7 +902,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
     nextRequestAt.set(user.id, now + COOLDOWN_MS);
 
     const intent = inferBikeIntent(prompt);
-    const catalogue = compactAiCatalogue(steps, prompt, 12_000, bikeIntentSearchTerms(intent));
+    const catalogue = compactAiCatalogue(steps, prompt, 18_000, bikeIntentSearchTerms(intent));
     const offeredIds = new Map(
       (catalogue ?? []).map((step) => [step.stepNumber, new Set(step.products.map((product) => product.id))]),
     );
@@ -1157,7 +1157,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       providerFallback = true;
       const fallbackReason = preferred.size > 0
         ? "partial_ai_selection"
-        : rejectedReasons.values().next().value ?? providerFallbackReason || "no_valid_ai_product_selections";
+        : (rejectedReasons.values().next().value ?? providerFallbackReason) || "no_valid_ai_product_selections";
       providerFallbackReason ||= fallbackReason;
       console.warn("[bike-recommendation] AI selections required catalogue completion", {
         reason: fallbackReason,
