@@ -556,7 +556,7 @@ async function refineBikeBuild(
 async function editBikePart(
   signal: AbortSignal,
   body: Record<string, unknown>,
- ) {
+) {
   const originalPrompt = typeof body.originalPrompt === "string" ? body.originalPrompt.trim() : "";
   if (originalPrompt.length < 3 || originalPrompt.length > 2_000) {
     return reply({ error: "The original AI build details are missing. Generate a new build before changing a part." }, 400);
