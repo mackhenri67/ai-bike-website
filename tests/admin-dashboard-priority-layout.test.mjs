@@ -18,21 +18,25 @@ test("admin dashboard presents action priorities before reporting and trends", a
   assert.match(dashboard, /<h2 className={styles.sectionHeading}>Priority actions<\/h2>/);
 });
 
-test("priority queue includes stock signals and keeps draft events as a neutral follow-up", async () => {
+test("priority queue surfaces order, payment, refund, event, and stock follow-ups", async () => {
   const dashboard = await source("app/admin/(shell)/dashboard/page.tsx");
   const queue = [
-    dashboard.indexOf("<strong>Event payments</strong>"),
-    dashboard.indexOf("<strong>Inventory alerts</strong>"),
-    dashboard.indexOf("<strong>Event questions</strong>"),
-    dashboard.indexOf("<strong>Draft events</strong>"),
+    dashboard.indexOf('label: "New orders"'),
+    dashboard.indexOf('label: "GCash verification"'),
+    dashboard.indexOf('label: "Returns / refunds"'),
+    dashboard.indexOf('label: "Event payment review"'),
+    dashboard.indexOf('label: "Event questions"'),
+    dashboard.indexOf('label: "Stock alerts"'),
+    dashboard.indexOf('label: "Draft events"'),
   ];
   assert.ok(queue.every((position) => position >= 0));
   assert.deepEqual([...queue].sort((a, b) => a - b), queue);
+  assert.match(dashboard, /task\.count === null/);
   assert.match(dashboard, /styles\.attentionNeutral/);
-  assert.match(dashboard, /Stock status is currently unavailable/);
+  assert.match(dashboard, /styles\.attentionWarning/);
 });
 
-test("inventory replenishment actions appear before lower-priority product movement reporting", async () => {
+test("inventory replenishment appears before lower-priority product movement reporting", async () => {
   const insights = await source("components/admin/dashboard/BusinessInsights.tsx");
   const stockCounts = insights.indexOf('className={styles.stockAlertGrid}');
   const replenishment = insights.indexOf('className={styles.restockSection}');
@@ -42,4 +46,6 @@ test("inventory replenishment actions appear before lower-priority product movem
   assert.ok(stockCounts >= 0 && replenishment > stockCounts);
   assert.ok(topSellers > replenishment);
   assert.ok(slowMoving > topSellers);
+  assert.match(insights, /\.slice\(0, 5\)/);
+  assert.match(insights, /<details className={styles.secondaryDetails}>/);
 });
