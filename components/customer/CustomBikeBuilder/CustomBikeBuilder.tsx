@@ -1153,7 +1153,7 @@ export default function CustomBikeBuilder({
           <details className={styles.optionsCard + " " + styles.fitCompatibilityPanel}>
             <summary className={styles.fitCompatibilitySummary}>
               <span className={styles.fitCompatibilityHeading}>
-                <strong>Fit &amp; Compatibility</strong>
+                <strong>Advanced details</strong>
                 <span>Rider sizing and component checks</span>
               </span>
               <span className={styles.fitCompatibilityMetrics}>
