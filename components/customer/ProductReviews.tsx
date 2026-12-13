@@ -201,6 +201,20 @@ export default function ProductReviews({
             </div>
             <Stars rating={review.rating}/>
             <p>{review.review_text}</p>
+            {review.image_url ? (
+              <img
+                className={styles.reviewPhoto}
+                src={review.image_url}
+                alt={`Photo shared with ${review.display_name}'s product review`}
+                loading="lazy"
+              />
+            ) : null}
+            {review.admin_reply ? (
+              <div className={styles.adminReply}>
+                <strong>Reply from LNR Cycle Center</strong>
+                <p>{review.admin_reply}</p>
+              </div>
+            ) : null}
           </article>):<p className={styles.empty}>No product reviews yet. Be the first eligible customer to share feedback.</p>}
         </div>
         <aside className={styles.reviewFormSide}>
