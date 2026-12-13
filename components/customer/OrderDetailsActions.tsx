@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { OrderRow } from "@/lib/data/types";
 import { cancelAccountItem } from "@/app/profile/account-actions";
-import { canCancelCustomerOrder } from "@/lib/account-orders";
+import { canCancelCustomerOrder, getReturnableOrderItems } from "@/lib/account-orders";
 import { ReturnItemDialog } from "@/components/customer/returns/ReturnOrderItem";
 import CustomerGcashRefundDetails from "./GcashRefundDetails";
 import styles from "./OrderDetailsActions.module.css";
@@ -18,6 +18,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
  const [chooseItem,setChooseItem]=useState(false);
  const [returnItem,setReturnItem]=useState<OrderItem|null>(null);
  const items=order.order_items??[];
+ const returnableItems=getReturnableOrderItems(order.id,Boolean(order.custom_build_id),Boolean(order.build_review),items);
  const canCancel=canCancelCustomerOrder(order)&&!cancelled;
  const paymentStatus=String(order.payment_status??"").trim().toLowerCase();
  const proofStatus=String(order.payment_receipt?.status??"").trim().toLowerCase();
@@ -30,10 +31,10 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
   Number(order.total)>0&&!settledPaymentStatuses.has(paymentStatus)&&
   (!order.payment_receipt||proofStatus==="rejected");
  const paymentContinuationHref=canContinueGcashPayment?"/gcash-payment/"+encodeURIComponent(order.order_number):null;
- const canReturn=order.status==="completed"&&items.length>0;
+ const canReturn=order.status==="completed"&&returnableItems.length>0;
  function openReturn(){
-  if(!items.length)return;
-  if(order.custom_build_id||items.length===1)setReturnItem(items[0]);
+  if(!returnableItems.length)return;
+  if(order.custom_build_id||returnableItems.length===1)setReturnItem(returnableItems[0]);
   else setChooseItem(true);
  }
  async function confirmCancellation(){
@@ -76,7 +77,7 @@ export default function OrderDetailsActions({ order }: { order: OrderRow }) {
    <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="choose-return-item-title">
     <h2 id="choose-return-item-title">Choose an item</h2>
     <p>Select the product you want to return or check the status of an existing request.</p>
-    <div className={styles.itemChoices}>{items.map(item=><button type="button" key={item.id} onClick={()=>{setReturnItem(item);setChooseItem(false);}}><strong>{item.product_name}</strong><span>Quantity: {item.quantity}</span></button>)}</div>
+    <div className={styles.itemChoices}>{returnableItems.map(item=><button type="button" key={item.id} onClick={()=>{setReturnItem(item);setChooseItem(false);}}><strong>{item.product_name}</strong><span>Quantity: {item.quantity}</span></button>)}</div>
     <div className={styles.dialogActions}><button type="button" className={styles.keepButton} onClick={()=>setChooseItem(false)}>Close</button></div>
    </section>
   </div>:null}

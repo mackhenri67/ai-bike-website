@@ -12,7 +12,7 @@ export type ReturnRecord={
  order?:{order_number:string;customer_name:string;customer_phone:string|null;shipping_address:string|null;completed_at:string|null;custom_build_id?:string|null;subtotal?:number;discount?:number;order_items?:{product_name:string;quantity:number}[]};
  item?:{product_name:string;quantity:number;line_total:number;size:string|null;color:string|null};
 };
-export type ReturnContext={scope?:"item"|"build";eligible:boolean;completed_at:string|null;deadline:string|null;order_status:string;product_name:string;quantity:number;item_value:number;requests:ReturnRecord[]};
+export type ReturnContext={rating_submitted?:boolean;scope?:"item"|"build";eligible:boolean;completed_at:string|null;deadline:string|null;order_status:string;product_name:string;quantity:number;item_value:number;requests:ReturnRecord[]};
 export const returnAmount=(request:ReturnRecord):number=>{
  const value=(raw:unknown)=>{const parsed=Number(raw??0);return Number.isFinite(parsed)?Math.max(0,parsed):0;};
  const subtotal=value(request.order?.subtotal);

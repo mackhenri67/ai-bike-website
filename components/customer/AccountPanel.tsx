@@ -10,7 +10,7 @@ import EventTicketDialog from "./EventTicketDialog";
 import BuildReviewForm from "./BuildReviewForm";
 import { ProductReviewPanel } from "./ProductReviews";
 import { ReturnItemDialog } from "./returns/ReturnOrderItem";
-import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, canCancelEventRegistration, canReviewOrderProducts, isReturnRequestBlockingRating, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
+import { filterAccountOrders, ACCOUNT_ORDER_FILTERS, type AccountOrderFilter, getReturnableOrderItems, filterAccountEvents, ACCOUNT_EVENT_FILTERS, type AccountEventFilter, canCancelCustomerOrder, canCancelEventRegistration, canReviewOrderProducts, isReturnRequestBlockingRating, isOrderWithinReturnWindow, canViewEventAnnouncements } from "@/lib/account-orders";
 import { returnFetch } from "@/lib/returns/client";
 import { PRODUCT_PLACEHOLDER_SRC } from "./data";
 import CustomerGcashRefundDetails from "./GcashRefundDetails";
@@ -107,7 +107,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         do{
           const result=await returnFetch<{requests:{order_id:string;order_item_id:string;return_scope:"item"|"build";status:string}[];hasMore:boolean}>(`/api/returns?summary=1&page=${page}`,undefined,c.signal);
           for(const request of result.requests){
-            ids.add(request.order_id);
+            if(isReturnRequestBlockingRating(request.status))ids.add(request.order_id);
             if(isReturnRequestBlockingRating(request.status)){
               if(request.return_scope==="build")blockedIds.add(request.order_id);
               else blockedItemIds.add(request.order_item_id);
@@ -132,12 +132,11 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
   const effectiveRegistrations=registrations.map(reg=>cancelledIds.has(reg.id)?{...reg,status:"cancelled" as const}:reg);
   const visibleRegistrations=filterAccountEvents(effectiveRegistrations,eventFilter);
   const visibleOrders=filterAccountOrders(effectiveOrders,filter,returnOrderIds,query);
-  function openReturn(order:OrderRow){
-    const items=order.order_items??[];
-    if(order.custom_build_id&&items.length)setReturnItem({order,item:items[0]});
-    else if(items.length===1)setReturnItem({order,item:items[0]});
-    else if(items.length)setReturnOrder(order);
-    else setNotice("The order items could not be loaded. Refresh this page or contact the shop.");
+  function openReturn(order:OrderRow,returnableItems:NonNullable<OrderRow["order_items"]>){
+    if(order.custom_build_id&&returnableItems.length)setReturnItem({order,item:returnableItems[0]});
+    else if(returnableItems.length===1)setReturnItem({order,item:returnableItems[0]});
+    else if(returnableItems.length)setReturnOrder({...order,order_items:returnableItems});
+    else setNotice("There are no products in this order with an open return/refund option.");
   }
 
 
@@ -197,6 +196,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
         : order.status==="cancelled"?styles.cancelled
           : order.status==="shipping"?styles.shipping:styles.waiting;
       const items=order.order_items??[];
+      const returnableItems=getReturnableOrderItems(order.id,Boolean(order.custom_build_id),Boolean(order.build_review),items);
       const hasOrderWideReturnRequest=returnRatingBlockedOrderIds.includes(order.id);
       const canRateProducts=canReviewOrderProducts(order) && !returnsLoading && !returnsError;
       const canRateBuild=!hasOrderWideReturnRequest && !returnsLoading && !returnsError;
@@ -242,8 +242,8 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
                   Cancel
                 </button>
               ) : null}
-              {returnWindowNow !== null && isOrderWithinReturnWindow(order, returnWindowNow) && items.length ? (
-                <button type="button" className={styles.orderReturnButton} onClick={()=>openReturn(order)}>
+              {returnWindowNow !== null && isOrderWithinReturnWindow(order, returnWindowNow) && returnableItems.length ? (
+                <button type="button" className={styles.orderReturnButton} onClick={()=>openReturn(order,returnableItems)}>
                   Refund/Return
                 </button>
               ) : null}

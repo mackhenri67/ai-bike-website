@@ -6,7 +6,7 @@ import ts from 'typescript';
 const unit={exports:{}};
 const source=ts.transpileModule(readFileSync(new URL('../lib/account-orders.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
 vm.runInThisContext('(function(exports){'+source+'})')(unit.exports);
-const {filterAccountOrders,isOrderWithinReturnWindow,getOrderReturnDeadline,getGcashCancellationEligibility,isReturnRequestBlockingRating,canCancelCustomerReturnRequest}=unit.exports;
+const {filterAccountOrders,getReturnableOrderItems,isOrderWithinReturnWindow,getOrderReturnDeadline,getGcashCancellationEligibility,isReturnRequestBlockingRating,canCancelCustomerReturnRequest}=unit.exports;
 const orders=[
  {id:'a',order_number:'ORD-100',status:'pending',order_items:[{product_name:'Everyday Helmet'}]},
  {id:'b',order_number:'ORD-101',status:'shipping',order_items:[{product_name:'Wheelset'}]},
@@ -22,6 +22,17 @@ test('The Returns / refunds filter combines return requests and pending GCash re
  assert.deepEqual(filterAccountOrders(orders,'all',[]).map(o=>o.id),['a','b','c','d','e','f','g']);
  assert.equal(filterAccountOrders(orders,'returns',[]).length,1);
 });
+test('A product rating closes returns only for the order that was rated; a build rating closes the whole build',()=>{
+ const items=[
+  {id:'rated-current',product_review:{order_id:'c'}},
+  {id:'rated-older',product_review:{order_id:'older-order'}},
+  {id:'unrated',product_review:null},
+ ];
+ assert.deepEqual(getReturnableOrderItems('c',false,false,items).map(item=>item.id),['rated-older','unrated']);
+ assert.deepEqual(getReturnableOrderItems('c',true,true,items),[]);
+ assert.deepEqual(getReturnableOrderItems('c',true,false,items).map(item=>item.id),items.map(item=>item.id));
+});
+
 test('Search works with category filters, case differences and missing order items',()=>{
  assert.deepEqual(filterAccountOrders(orders,'all',[],'  HELMET  ').map(o=>o.id),['a']);
  assert.deepEqual(filterAccountOrders(orders,'completed',[],'ord-103').map(o=>o.id),['d']);

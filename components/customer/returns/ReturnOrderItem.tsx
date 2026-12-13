@@ -326,16 +326,18 @@ export function ReturnItemDialog({
             <section className={styles.deadlineCard}>
               <div>
                 <strong>72-hour return window</strong>
-                <p>{context.eligible
-                  ? "Your online return/refund request can still be submitted."
-                  : context.completed_at
-                    ? "The online request window has ended. Contact LNR for assistance."
-                    : context.order_status === "completed"
-                      ? "The delivery date has not been recorded. Contact LNR to verify it."
-                      : "Return/refund requests become available after delivery."}</p>
+                <p>{context.rating_submitted
+                  ? "You have already submitted a rating for this purchase. Its return/refund option is now closed."
+                  : context.eligible
+                    ? "Your online return/refund request can still be submitted."
+                    : context.completed_at
+                      ? "The online request window has ended. Contact LNR for assistance."
+                      : context.order_status === "completed"
+                        ? "The delivery date has not been recorded. Contact LNR to verify it."
+                        : "Return/refund requests become available after delivery."}</p>
               </div>
               <span className={styles.windowBadge + " " + (context.eligible ? styles.windowOpen : styles.windowClosed)}>
-                {context.eligible ? "Window open" : "Window closed"}
+                {context.rating_submitted ? "Closed after rating" : context.eligible ? "Window open" : "Window closed"}
               </span>
               {delivered ? <small>Delivered: {delivered} · Deadline: {deadline}</small> : null}
             </section>

@@ -37,6 +37,20 @@ test('My Orders provides individual product ratings on completed product orders'
   assert.match(productReviews, /export function ProductReviewPanel/);
 });
 
+test('Submitting a product or custom-build rating closes its matching return/refund option', () => {
+  const helper = fs.readFileSync('lib/account-orders.ts', 'utf8');
+  const account = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  const detailsActions = fs.readFileSync('components/customer/OrderDetailsActions.tsx', 'utf8');
+  const migration = fs.readFileSync('supabase/migrations/0060_ratings_close_return_requests.sql', 'utf8');
+  assert.match(helper, /getReturnableOrderItems/);
+  assert.match(account, /getReturnableOrderItems\(order\.id/);
+  assert.match(detailsActions, /getReturnableOrderItems\(order\.id/);
+  assert.match(migration, /customer_build_reviews/);
+  assert.match(migration, /customer_product_reviews/);
+  assert.match(migration, /rating_submitted/);
+  assert.match(migration, /A rating has already been submitted for this purchase/);
+});
+
 test('event announcements are available only to approved active tickets', () => {
   const helper = fs.readFileSync('lib/account-orders.ts', 'utf8');
   const data = fs.readFileSync('lib/data/customer/events.ts', 'utf8');

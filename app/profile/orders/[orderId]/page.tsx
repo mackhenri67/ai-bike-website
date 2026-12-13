@@ -12,7 +12,7 @@ import OrderDetailsActions from "@/components/customer/OrderDetailsActions";
 import CustomerGcashRefundDetails from "@/components/customer/GcashRefundDetails";
 import ProofOfPaymentViewer from "@/components/customer/ProofOfPaymentViewer";
 import ProofOfDeliveryViewer from "@/components/customer/ProofOfDeliveryViewer";
-import { getOrderReturnDeadline } from "@/lib/account-orders";
+import { getOrderReturnDeadline, getReturnableOrderItems } from "@/lib/account-orders";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -253,6 +253,21 @@ function OrderProgress({ order }: { order: OrderRow }) {
 
 function ReturnWindowNotice({ order }: { order: OrderRow }) {
   if (order.status !== "completed" || !order.completed_at) return null;
+  const returnableItems = getReturnableOrderItems(
+    order.id,
+    Boolean(order.custom_build_id),
+    Boolean(order.build_review),
+    order.order_items ?? [],
+  );
+  const hasRatedPurchase = (order.order_items?.length ?? 0) > 0 && returnableItems.length === 0;
+  if (hasRatedPurchase) {
+    return (
+      <div className={styles.returnWindowNotice} role="note">
+        <span className={styles.returnWindowIcon} aria-hidden="true">✓</span>
+        <p>You have submitted a rating for this purchase. Its Return / Refund option is now closed.</p>
+      </div>
+    );
+  }
   const deadline = getOrderReturnDeadline(order.completed_at);
   if (!deadline) return null;
 

@@ -4,6 +4,18 @@ export const ACCOUNT_ORDER_FILTERS=[
  ["completed","Delivered"],["returns","Returns / refunds"],["cancelled","Cancelled"],
 ] as const;
 export type AccountOrderFilter=typeof ACCOUNT_ORDER_FILTERS[number][0];
+
+/** Return only line items whose own delivered purchase has not already been rated. */
+export function getReturnableOrderItems<T extends { product_review?: { order_id: string } | null }>(
+ orderId: string,
+ isCustomBuild: boolean,
+ buildReviewSubmitted: boolean,
+ items: T[],
+): T[] {
+ if (isCustomBuild) return buildReviewSubmitted ? [] : items;
+ return items.filter((item) => item.product_review?.order_id !== orderId);
+}
+
 export function filterAccountOrders(orders:OrderRow[],filter:AccountOrderFilter,returnOrderIds:string[],query=""){
  const returned=new Set(returnOrderIds);const term=query.trim().toLowerCase();
  return orders.filter(order=>{
