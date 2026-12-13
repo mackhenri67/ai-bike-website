@@ -76,6 +76,23 @@ function formatLabelAmount(value: number): string {
   }).format(Number.isFinite(value) ? value : 0);
 }
 
+function formatLabelPaymentStatus(order: DisplayOrder): string {
+  if (order.paymentStatus === "paid") return "PAID — NO COLLECTION";
+  if (order.paymentStatus === "refunded") return "REFUNDED";
+  if (order.paymentMethod === "Cash on Delivery") return "TO COLLECT";
+  if (order.paymentMethod === "Cash") return "TO COLLECT";
+  if (order.paymentStatus === "pending") return "AWAITING VERIFICATION";
+  if (order.paymentStatus === "rejected") return "PAYMENT REJECTED";
+  return "NOT PAID";
+}
+
+function getShippingLabelItems(order: DisplayOrder): string[] {
+  return (order.source.order_items ?? []).map((item) => {
+    const options = [item.size, item.color].filter(Boolean).join(" / ");
+    return `${item.product_name}${options ? ` (${options})` : ""} × ${item.quantity}`;
+  });
+}
+
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("en-US", {
     year: "numeric",
@@ -540,6 +557,20 @@ export default function OrdersManager({
                       <span>ORDER NUMBER</span>
                       <strong>{confirmingStage.id}</strong>
                     </div>
+                    <div className={styles.shippingLabelMeta}>
+                      <div>
+                        <span>ORDER DATE</span>
+                        <strong>{confirmingStage.date}</strong>
+                      </div>
+                      <div>
+                        <span>PAYMENT METHOD</span>
+                        <strong>{confirmingStage.paymentMethod === "Cash on Delivery" ? "COD" : confirmingStage.paymentMethod.toUpperCase()}</strong>
+                      </div>
+                      <div className={styles.shippingLabelPaymentStatus}>
+                        <span>COLLECTION STATUS</span>
+                        <strong>{formatLabelPaymentStatus(confirmingStage)}</strong>
+                      </div>
+                    </div>
                     <div className={styles.shippingLabelAmount}>
                       <span>ORDER AMOUNT</span>
                       <strong>{formatLabelAmount(confirmingStage.total)}</strong>
@@ -551,10 +582,25 @@ export default function OrdersManager({
                       <p><b>Phone:</b> (052) 830 4409</p>
                     </section>
                     <section className={styles.shippingLabelSection}>
-                      <h3>SHIP TO</h3>
+                      <h3>SHIP TO / DELIVERY ADDRESS</h3>
                       <strong>{confirmingStage.source.customer_name || confirmingStage.customer || "Customer"}</strong>
                       <p><b>Phone:</b> {confirmingStage.source.customer_phone || "Not provided"}</p>
-                      <p>{confirmingStage.source.shipping_address || "Delivery address not provided"}</p>
+                      <p>{confirmingStage.source.shipping_address || "Complete delivery address not provided"}</p>
+                    </section>
+                    <section className={styles.shippingLabelSection}>
+                      <h3>PACKAGE CONTENTS</h3>
+                      {getShippingLabelItems(confirmingStage).length > 0 ? (
+                        <>
+                          {getShippingLabelItems(confirmingStage).slice(0, 5).map((item, index) => (
+                            <p key={`shipping-label-item-${index}`}>{item}</p>
+                          ))}
+                          {getShippingLabelItems(confirmingStage).length > 5 ? (
+                            <p><b>+ {getShippingLabelItems(confirmingStage).length - 5} more item types</b></p>
+                          ) : null}
+                        </>
+                      ) : (
+                        <p>Order item details unavailable</p>
+                      )}
                     </section>
                     <div className={styles.shippingLabelFooter}>
                       <span>LNR CYCLE CENTER</span>
@@ -568,9 +614,8 @@ export default function OrdersManager({
             )}
 
             {actionError ? <div className={styles.errorBanner} role="alert">{actionError}</div> : null}
-            <div className={styles.modalActions}>
-              <button type="button" className={styles.modalCancelButton} onClick={() => { setConfirmingStage(null); setShippingLabelPrintOpened(false); }} disabled={savingStage}>Cancel</button>
-              {shouldShowShippingLabel(confirmingStage) ? (
+            {shouldShowShippingLabel(confirmingStage) ? (
+              <div className={styles.labelPrintActionRow}>
                 <button
                   type="button"
                   className={styles.labelPrintButton}
@@ -579,7 +624,10 @@ export default function OrdersManager({
                 >
                   {shippingLabelPrintOpened ? "Print label again" : "Print shipping label"}
                 </button>
-              ) : null}
+              </div>
+            ) : null}
+            <div className={styles.modalActions}>
+              <button type="button" className={styles.modalCancelButton} onClick={() => { setConfirmingStage(null); setShippingLabelPrintOpened(false); }} disabled={savingStage}>Cancel</button>
               <button
                 type="button"
                 className={styles.confirmButton}
