@@ -12,3 +12,25 @@
 
 /* Unified LNR admin design */
 .page{width:100%;max-width:none}.title{margin:0}.pageDescription{margin:8px 0 28px;color:#7a827c;font-size:13px;line-height:1.65}
+
+
+/* Products page heading hierarchy. */
+.page {
+  width: 100%;
+}
+
+.title {
+  color: #292d25;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.65px;
+}
+
+.pageDescription {
+  max-width: 760px;
+  margin: 8px 0 26px;
+  color: #777d70;
+  font-size: 13px;
+  line-height: 1.7;
+}
