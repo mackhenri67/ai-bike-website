@@ -54,6 +54,8 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/admin/dashboard/") ||
     path === "/admin/orders" ||
     path.startsWith("/admin/orders/") ||
+    path === "/admin/products" ||
+    path.startsWith("/admin/products/") ||
     path === "/admin/events" ||
     path.startsWith("/admin/events/") ||
     path === "/admin/registrations" ||
