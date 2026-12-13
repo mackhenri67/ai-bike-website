@@ -1145,48 +1145,70 @@ export default function CustomBikeBuilder({
           </p>
         ) : null}
 
-        {aiGenerated && aiCompatibility ? (
-          <section className={styles.optionsCard} aria-label="Parts compatibility review">
-            <h2 className={styles.optionsTitle}>Parts compatibility</h2>
-            <p className={styles.compatibilityStatus}>
-              {aiCompatibility.status === "compatible"
-                ? "Catalogue checks: compatible"
-                : aiCompatibility.status === "best_match"
-                  ? "Catalogue checks: closest available match"
-                  : "Catalogue checks: some connections unverified"}
-            </p>
-            <p className={styles.aiDesc}>{aiCompatibility.notice}</p>
-            <details className={styles.compatibilityDetails}>
-              <summary>View {aiCompatibility.checks.length} compatibility checks</summary>
-              <ul className={styles.compatibilityChecks}>
-                {aiCompatibility.checks.map((check, index) => (
-                  <li className={styles.compatibilityCheck} key={check.area + "-" + index}>
-                    <span className={styles.compatibilityArea}>{check.area}</span>
-                    <span className={styles.compatibilityDetail}>{check.detail}</span>
-                    <span className={styles.compatibilityStatus}>
-                      {check.status === "match"
-                        ? "Match"
-                        : check.status === "mismatch"
-                          ? "Conflict"
-                          : "Not verified"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </section>
-        ) : null}
+        {aiGenerated ? (
+          <details className={styles.optionsCard + " " + styles.fitCompatibilityPanel}>
+            <summary className={styles.fitCompatibilitySummary}>
+              <span className={styles.fitCompatibilityHeading}>
+                <strong>Fit &amp; parts compatibility</strong>
+                <span>Review rider sizing and how the selected parts work together</span>
+              </span>
+              <span className={styles.fitCompatibilityMetrics}>
+                <span>Height <strong>{aiFitReview?.heightCm !== null && aiFitReview?.heightCm !== undefined ? aiFitReview.heightCm + " cm" : "Not entered"}</strong></span>
+                <span>Suggested frame <strong>{aiFitReview?.frameSize || "Not available"}</strong></span>
+              </span>
+              <span className={styles.fitCompatibilityChevron} aria-hidden="true" />
+            </summary>
 
-        {aiGenerated && aiFitReview ? (
-          <section className={styles.optionsCard} aria-label="Rider fit starting point">
-            <h2 className={styles.optionsTitle}>Rider fit starting point</h2>
-            <div className={styles.fitSummary}>
-              {aiFitReview.heightCm !== null ? <span>Height: <strong>{aiFitReview.heightCm} cm</strong></span> : null}
-              {aiFitReview.inseamCm !== null ? <span>Inseam: <strong>{aiFitReview.inseamCm} cm</strong></span> : null}
-              {aiFitReview.frameSize ? <span>Suggested frame size: <strong>{aiFitReview.frameSize}</strong></span> : null}
+            <div className={styles.fitCompatibilityContent}>
+              <section className={styles.fitCompatibilitySection} aria-label="Rider fit details">
+                <h3 className={styles.fitCompatibilitySectionTitle}>Rider fit starting point</h3>
+                <div className={styles.fitSummary}>
+                  <span>Height: <strong>{aiFitReview?.heightCm !== null && aiFitReview?.heightCm !== undefined ? aiFitReview.heightCm + " cm" : "Not provided"}</strong></span>
+                  <span>Inseam: <strong>{aiFitReview?.inseamCm !== null && aiFitReview?.inseamCm !== undefined ? aiFitReview.inseamCm + " cm" : "Not provided"}</strong></span>
+                  <span>Suggested frame size: <strong>{aiFitReview?.frameSize || "Not available"}</strong></span>
+                </div>
+                <p className={styles.aiDesc}>
+                  {aiFitReview?.notice || "No rider measurements were entered. The selected frame is a catalogue-based starting point and should be confirmed with LNR before assembly."}
+                </p>
+              </section>
+
+              <section className={styles.fitCompatibilitySection} aria-label="Parts compatibility details">
+                <h3 className={styles.fitCompatibilitySectionTitle}>Parts compatibility</h3>
+                {aiCompatibility ? (
+                  <>
+                    <p className={styles.compatibilityStatus}>
+                      {aiCompatibility.status === "compatible"
+                        ? "Catalogue checks: compatible"
+                        : aiCompatibility.status === "best_match"
+                          ? "Catalogue checks: closest available match"
+                          : "Catalogue checks: some connections unverified"}
+                    </p>
+                    <p className={styles.aiDesc}>{aiCompatibility.notice}</p>
+                    <details className={styles.compatibilityDetails}>
+                      <summary>View {aiCompatibility.checks.length} compatibility checks</summary>
+                      <ul className={styles.compatibilityChecks}>
+                        {aiCompatibility.checks.map((check, index) => (
+                          <li className={styles.compatibilityCheck} key={check.area + "-" + index}>
+                            <span className={styles.compatibilityArea}>{check.area}</span>
+                            <span className={styles.compatibilityDetail}>{check.detail}</span>
+                            <span className={styles.compatibilityStatus}>
+                              {check.status === "match"
+                                ? "Match"
+                                : check.status === "mismatch"
+                                  ? "Conflict"
+                                  : "Not verified"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </>
+                ) : (
+                  <p className={styles.aiDesc}>Compatibility information is unavailable for this build.</p>
+                )}
+              </section>
             </div>
-            <p className={styles.aiDesc}>{aiFitReview.notice}</p>
-          </section>
+          </details>
         ) : null}
 
         {aiGenerated ? (

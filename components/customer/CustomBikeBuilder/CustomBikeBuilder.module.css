@@ -1327,3 +1327,163 @@
     width: 100%;
   }
 }
+
+
+/* ---- Combined collapsible rider fit and compatibility summary ---- */
+.fitCompatibilityPanel {
+  padding: 0;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.fitCompatibilitySummary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  padding: 18px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fitCompatibilitySummary::-webkit-details-marker {
+  display: none;
+}
+
+.fitCompatibilityHeading {
+  display: flex;
+  flex: 1 1 190px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fitCompatibilityHeading > strong {
+  color: #111827;
+  font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.fitCompatibilityHeading > span {
+  color: #6b7280;
+  font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.fitCompatibilityMetrics {
+  display: flex;
+  flex: 2 1 300px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fitCompatibilityMetrics > span {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #6b7280;
+  font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.fitCompatibilityMetrics strong {
+  color: #111827;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fitCompatibilityChevron {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  margin: 0 3px 4px 0;
+  border-right: 2px solid #6b7280;
+  border-bottom: 2px solid #6b7280;
+  transform: rotate(45deg);
+  transition: transform 0.18s ease, margin 0.18s ease;
+}
+
+.fitCompatibilityPanel[open] > .fitCompatibilitySummary {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.fitCompatibilityPanel[open] > .fitCompatibilitySummary .fitCompatibilityChevron {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+
+.fitCompatibilityContent {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 20px;
+  padding: 18px 20px 20px;
+}
+
+.fitCompatibilitySection {
+  min-width: 0;
+}
+
+.fitCompatibilitySection + .fitCompatibilitySection {
+  padding-left: 20px;
+  border-left: 1px solid #e5e7eb;
+}
+
+.fitCompatibilitySectionTitle {
+  margin: 0 0 12px;
+  color: #111827;
+  font-family: var(--font-inter), "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.fitCompatibilityContent .aiDesc {
+  margin-top: 12px;
+}
+
+.fitCompatibilityContent .compatibilityDetails {
+  margin-top: 14px;
+}
+
+@media (max-width: 700px) {
+  .fitCompatibilitySummary {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .fitCompatibilityHeading {
+    flex-basis: calc(100% - 28px);
+  }
+
+  .fitCompatibilityMetrics {
+    flex-basis: 100%;
+  }
+
+  .fitCompatibilityChevron {
+    position: absolute;
+    right: 18px;
+  }
+
+  .fitCompatibilityContent {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 16px;
+  }
+
+  .fitCompatibilitySection + .fitCompatibilitySection {
+    padding-left: 0;
+    padding-top: 18px;
+    border-left: 0;
+    border-top: 1px solid #e5e7eb;
+  }
+}
