@@ -32,29 +32,6 @@ export default function EventsWorkspace({
     router.replace("/admin/events" + (value === "signups" ? "?tab=signups" : ""), { scroll: false });
   }
 
-  const published = events.filter((event) => event.status === "published").length;
-  const drafts = events.filter((event) => event.status === "draft").length;
-  const pendingPayments = registrations.filter((registration) =>
-    registration.payment_status === "pending" && !registration.gcash_refund_pending
-  ).length;
-  const paidTickets = registrations.filter((registration) =>
-    registration.payment_status === "paid" && !registration.gcash_refund_pending
-  ).length;
-  const checkedIn = registrations.filter((registration) => registration.attendance_status === "completed").length;
-
-  const metrics = tab === "events"
-    ? [
-        { label: "Total events", value: events.length, note: "All event records" },
-        { label: "Published", value: published, note: "Visible to customers" },
-        { label: "Drafts", value: drafts, note: "Not yet published" },
-        { label: "Registrations", value: registrations.length, note: "Across listed events" },
-      ]
-    : [
-        { label: "Total signups", value: registrations.length, note: "Event registrations" },
-        { label: "Awaiting verification", value: pendingPayments, note: "Payment review needed" },
-        { label: "Paid tickets", value: paidTickets, note: "Eligible for check-in" },
-        { label: "Checked in", value: checkedIn, note: "Attendance completed" },
-      ];
 
   return (
     <section className={styles.page}>
@@ -64,16 +41,6 @@ export default function EventsWorkspace({
           <p className={styles.description}>Plan cycling events, manage registrations, and keep participants informed.</p>
         </div>
       </header>
-
-      <div className={styles.overview} aria-label={tab === "events" ? "Event overview" : "Registration overview"}>
-        {metrics.map((metric) => (
-          <article className={styles.metricCard} key={metric.label}>
-            <span>{metric.label}</span>
-            <strong>{metric.value.toLocaleString("en-PH")}</strong>
-            <small>{metric.note}</small>
-          </article>
-        ))}
-      </div>
 
       <div className={styles.tabs} role="tablist" aria-label="Event management">
         {(["events", "signups"] as const).map((value) => (
