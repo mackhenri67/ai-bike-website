@@ -1093,3 +1093,38 @@
   }
   .topProductRevenue>span{max-width:none}
 }
+
+
+/* Readability and LNR yellow accents for the business-insights workspace. */
+.salesMetric{border-color:#e8e1c7;background:#fffaf0}
+.salesMetric>span{color:#805f00;font-size:11px}
+.salesMetric>strong{color:#1f2937;font-size:21px}
+.salesMetric>small{font-size:10px;line-height:1.5}
+.panelHeader h3{font-size:15px}
+.panelHeader p{font-size:12px;line-height:1.6}
+.panelHeader a{font-size:11px}
+.restockProduct strong{font-size:11px}
+.restockProduct small{font-size:10px;line-height:1.5}
+.restockAction>strong{font-size:11px}
+.restockAction a{font-size:10px}
+.stockAlertGrid span{font-size:11px}
+.stockAlertGrid small{font-size:10px}
+.topProductMain>strong{font-size:12px}
+.topProductMain>small{font-size:10px}
+.topProductUnits>span{font-size:10px}
+.topProductRevenue>small{font-size:9px}
+.topProductRevenue>span{font-size:10px}
+.restockMore{display:inline-flex;align-items:center;gap:6px;margin-top:9px;color:#805f00;font-size:11px;font-weight:750;text-decoration:none}
+.restockMore:hover{color:#654b00;text-decoration:underline}
+.secondaryDetails{margin-top:15px;padding-top:13px;border-top:1px solid #e8e1c7}
+.secondaryDetails summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;color:#344054;font-size:12px;font-weight:750;list-style:none}
+.secondaryDetails summary::-webkit-details-marker{display:none}
+.secondaryDetails summary::after{content:"+";color:#805f00;font-size:17px;line-height:1}
+.secondaryDetails[open] summary::after{content:"−"}
+.secondaryDetails summary small{color:#64748b;font-size:10px;font-weight:600}
+.secondaryDetails>p{margin:8px 0;color:#64748b;font-size:11px;line-height:1.5}
+.recommendationEmptyActions{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
+.recommendationEmptyActions a{display:inline-flex;min-height:34px;align-items:center;padding:0 11px;border:1px solid #e8e1c7;border-radius:8px;background:#fff;color:#805f00;font-size:11px;font-weight:750;text-decoration:none}
+.recommendationEmptyActions a:hover{border-color:#d5bd62;background:#fffaf0}
+.recommendationEmptyActions a:focus-visible,.restockMore:focus-visible{outline:3px solid #9a7610;outline-offset:3px}
+@media(max-width:640px){.recommendationEmptyActions{display:grid;grid-template-columns:1fr}.recommendationEmptyActions a{justify-content:center}}
