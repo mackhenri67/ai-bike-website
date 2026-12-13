@@ -143,6 +143,10 @@ export default function CustomBikeBuilder({
   const [refineError, setRefineError] = useState<string | null>(null);
   const [refineOpen, setRefineOpen] = useState(false);
   const [refineBudgetNotice, setRefineBudgetNotice] = useState<string | null>(null);
+  const [editingStepNumber, setEditingStepNumber] = useState<number | null>(null);
+  const [editingSelection, setEditingSelection] = useState<Selection | null>(null);
+  const [partEditLoading, setPartEditLoading] = useState(false);
+  const [partEditError, setPartEditError] = useState<string | null>(null);
 
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => a.stepNumber - b.stepNumber),
@@ -219,6 +223,235 @@ export default function CustomBikeBuilder({
       return { ...previous, [stepNumber]: { ...selection, axisValues: picks, product: v ? { ...selection.product, price: v.price, stock: Math.min(selection.product.catalogueStock ?? selection.product.stock, v.stock) } : selection.product } };
 
     });
+  };
+
+
+  const openPartEditor = (stepNumber: number) => {
+    const current = selections[stepNumber];
+    if (!current) return;
+    setEditingStepNumber(stepNumber);
+    setEditingSelection(current);
+    setPartEditError(null);
+    setPartEditLoading(false);
+  };
+
+  const choosePartReplacement = (stepNumber: number, product: BuilderProduct) => {
+    const step = orderedSteps.find((item) => item.stepNumber === stepNumber);
+    if (!step || product.stock <= 0) return;
+    const values: Record<string, string> = {};
+    for (const axis of builderAxes(step, product)) {
+      if (axis.options.length > 0) values[axis.label] = axis.options[0];
+    }
+    const firstVariant = product.variants?.find((variant) => variant.available && variant.stock > 0);
+    if (firstVariant) Object.assign(values, legacyOptions(firstVariant));
+    const variant = builderVariant(product, values);
+    setEditingSelection({
+      product: variant
+        ? {
+            ...product,
+            price: variant.price,
+            stock: Math.min(product.catalogueStock ?? product.stock, variant.stock),
+          }
+        : product,
+      axisValues: values,
+    });
+    setPartEditError(null);
+  };
+
+  const changePartReplacementAxis = (stepNumber: number, label: string, value: string) => {
+    const step = orderedSteps.find((item) => item.stepNumber === stepNumber);
+    if (!step || !editingSelection) return;
+    const axes = builderAxes(step, editingSelection.product);
+    const axisIndex = axes.findIndex((axis) => axis.label === label);
+    const candidate = editingSelection.product.variants?.find(
+      (row) =>
+        row.available &&
+        row.stock > 0 &&
+        legacyOptions(row)[label] === value &&
+        axes.slice(0, axisIndex).every(
+          (axis) => legacyOptions(row)[axis.label] === editingSelection.axisValues[axis.label],
+        ),
+    );
+    const axisValues = candidate
+      ? legacyOptions(candidate)
+      : { ...editingSelection.axisValues, [label]: value };
+    const variant = builderVariant(editingSelection.product, axisValues);
+    setEditingSelection({
+      ...editingSelection,
+      axisValues,
+      product: variant
+        ? {
+            ...editingSelection.product,
+            price: variant.price,
+            stock: Math.min(
+              editingSelection.product.catalogueStock ?? editingSelection.product.stock,
+              variant.stock,
+            ),
+          }
+        : editingSelection.product,
+    });
+    setPartEditError(null);
+  };
+
+  const applyPartReplacement = async (stepNumber: number) => {
+    if (partEditLoading || !editingSelection || editingStepNumber !== stepNumber) return;
+    const step = orderedSteps.find((item) => item.stepNumber === stepNumber);
+    if (!step || !hasChosenOptions(step, editingSelection)) {
+      setPartEditError("Choose an available product and all required options first.");
+      return;
+    }
+    if (!aiOriginalPrompt) {
+      setPartEditError("The original AI build details are missing. Generate a new AI build before editing a part here.");
+      return;
+    }
+
+    const currentSelections = orderedSteps.map((item) => {
+      const selection = selections[item.stepNumber];
+      return selection
+        ? {
+            stepNumber: item.stepNumber,
+            productId: selection.product.id,
+            axisValues: selection.axisValues,
+          }
+        : null;
+    });
+    if (currentSelections.some((item) => item === null)) {
+      setPartEditError("Your current build is incomplete. Review the missing parts before continuing.");
+      return;
+    }
+
+    setPartEditError(null);
+    setLoginRequired(false);
+    setPartEditLoading(true);
+    try {
+      const response = await fetch("/api/bike-recommendation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          mode: "part-edit",
+          prompt: "Apply the selected part replacement.",
+          originalPrompt: aiOriginalPrompt,
+          changedStepNumber: stepNumber,
+          replacementProductId: editingSelection.product.id,
+          replacementAxisValues: editingSelection.axisValues,
+          currentSelections,
+          riderFit: aiFitReview
+            ? { heightCm: aiFitReview.heightCm, inseamCm: aiFitReview.inseamCm }
+            : { heightCm: null, inseamCm: null },
+        }),
+      });
+      let data: unknown;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The part editor is unavailable. Your current build has not been changed.");
+      }
+      if (!response.ok) {
+        setLoginRequired(response.status === 401);
+        throw new Error(
+          isRecord(data) && typeof data.error === "string"
+            ? data.error
+            : "The selected replacement could not be applied. Your current build has not been changed.",
+        );
+      }
+      if (!isRecord(data) || !Array.isArray(data.selections) || data.selections.length !== orderedSteps.length) {
+        throw new Error("The server did not return a complete updated build. Your current selections have not been changed.");
+      }
+
+      const updated: Record<number, Selection> = {};
+      for (const choice of data.selections) {
+        if (
+          !isRecord(choice) ||
+          typeof choice.stepNumber !== "number" ||
+          !Number.isInteger(choice.stepNumber) ||
+          typeof choice.productId !== "string" ||
+          typeof choice.reason !== "string" ||
+          !isRecord(choice.axisValues) ||
+          Object.values(choice.axisValues).some((value) => typeof value !== "string") ||
+          !isAvailableProduct(choice.product) ||
+          choice.product.id !== choice.productId ||
+          updated[choice.stepNumber]
+        ) {
+          throw new Error("The updated build contained an invalid part. Your current selections have not been changed.");
+        }
+        if (!orderedSteps.some((item) => item.stepNumber === choice.stepNumber)) {
+          throw new Error("The component categories have changed. Refresh the builder and try again.");
+        }
+        updated[choice.stepNumber] = {
+          product: choice.product,
+          axisValues: choice.axisValues as Record<string, string>,
+          reason: choice.reason.trim().slice(0, 500),
+        };
+      }
+
+      if (!orderedSteps.every((item) => Boolean(updated[item.stepNumber]))) {
+        throw new Error("The server did not preserve every component category. Your current selections have not been changed.");
+      }
+
+      const calculatedTotalCents = Object.values(updated).reduce(
+        (sum, selection) => sum + Math.round(selection.product.price * 100),
+        0,
+      );
+      if (
+        typeof data.totalCents !== "number" ||
+        !Number.isSafeInteger(data.totalCents) ||
+        data.totalCents !== calculatedTotalCents
+      ) {
+        throw new Error("The updated prices did not match the server total. Your current selections have not been changed.");
+      }
+
+      if (
+        !["compatible", "best_match", "unverified"].includes(String(data.compatibilityStatus)) ||
+        typeof data.compatibilityNotice !== "string" ||
+        !Array.isArray(data.compatibilityChecks)
+      ) {
+        throw new Error("The updated compatibility review could not be verified. Your current selections have not been changed.");
+      }
+      const checks = data.compatibilityChecks.filter(
+        (check: unknown): check is AiCompatibilityReview["checks"][number] =>
+          isRecord(check) &&
+          typeof check.area === "string" &&
+          ["match", "mismatch", "unknown"].includes(String(check.status)) &&
+          typeof check.detail === "string",
+      );
+
+      const fitValue = isRecord(data.fitReview) ? data.fitReview : null;
+      const nextFitReview: AiFitReview | null =
+        fitValue &&
+        (fitValue.heightCm === null || (typeof fitValue.heightCm === "number" && Number.isFinite(fitValue.heightCm))) &&
+        (fitValue.inseamCm === null || (typeof fitValue.inseamCm === "number" && Number.isFinite(fitValue.inseamCm))) &&
+        (fitValue.frameSize === null || typeof fitValue.frameSize === "string") &&
+        typeof fitValue.notice === "string"
+          ? {
+              heightCm: fitValue.heightCm as number | null,
+              inseamCm: fitValue.inseamCm as number | null,
+              frameSize: fitValue.frameSize as string | null,
+              notice: fitValue.notice.slice(0, 500),
+            }
+          : null;
+
+      setSelections(updated);
+      setAiExplanation(typeof data.explanation === "string" ? data.explanation.slice(0, 1_000) : "");
+      setAiCompatibility({
+        status: data.compatibilityStatus as AiCompatibilityReview["status"],
+        notice: data.compatibilityNotice,
+        checks,
+      });
+      setAiFitReview(nextFitReview);
+      setRefineBudgetNotice(null);
+      setAdded(false);
+      setEditingStepNumber(null);
+      setEditingSelection(null);
+    } catch (error) {
+      setPartEditError(
+        error instanceof Error && !(error instanceof TypeError)
+          ? error.message
+          : "The part editor could not be reached. Your current build has not been changed.",
+      );
+    } finally {
+      setPartEditLoading(false);
+    }
   };
 
   const requestAiBuild = async () => {
@@ -1340,10 +1573,16 @@ export default function CustomBikeBuilder({
                     type="button"
                     className={styles.changePart}
                     onClick={() => {
-                      setCurrentStep(orderedSteps.findIndex((item) => item.stepNumber === step.stepNumber));
                       setAdded(false);
-                      setView("builder");
+                      if (aiGenerated) {
+                        openPartEditor(step.stepNumber);
+                      } else {
+                        setCurrentStep(orderedSteps.findIndex((item) => item.stepNumber === step.stepNumber));
+                        setView("builder");
+                      }
                     }}
+                    aria-expanded={aiGenerated ? editingStepNumber === step.stepNumber : undefined}
+                    aria-controls={aiGenerated ? "ai-part-editor-" + step.stepNumber : undefined}
                   >
                     Change part
                   </button>
@@ -1422,6 +1661,140 @@ export default function CustomBikeBuilder({
                           </label>
                         ))}
                     </div>
+                  ) : null}
+                  {aiGenerated && editingStepNumber === step.stepNumber ? (
+                    <section
+                      id={"ai-part-editor-" + step.stepNumber}
+                      className={styles.partEditorPanel}
+                      aria-label={"Change " + step.name}
+                      aria-busy={partEditLoading}
+                    >
+                      <div className={styles.partEditorHeader}>
+                        <div>
+                          <h3 className={styles.partEditorTitle}>Choose a replacement {step.name.toLowerCase()}</h3>
+                          <p className={styles.partEditorHint}>Only this category is being changed. Connected parts may be adjusted if compatibility requires it.</p>
+                        </div>
+                        <button
+                          type="button"
+                          className={styles.partEditorClose}
+                          onClick={() => {
+                            setEditingStepNumber(null);
+                            setEditingSelection(null);
+                            setPartEditError(null);
+                          }}
+                          disabled={partEditLoading}
+                        >
+                          Close
+                        </button>
+                      </div>
+
+                      <div className={styles.partEditorGrid}>
+                        {[
+                          ...step.products.filter((product) => product.stock > 0),
+                          ...(step.products.some((product) => product.id === selection!.product.id)
+                            ? []
+                            : [selection!.product]),
+                        ].map((product) => {
+                          const active = editingSelection?.product.id === product.id;
+                          const outOfStock = product.stock <= 0;
+                          const onSale = product.compareAtPrice !== null && product.compareAtPrice > product.price;
+                          return (
+                            <button
+                              key={product.id}
+                              type="button"
+                              className={active ? styles.partEditorProductActive : styles.partEditorProduct}
+                              onClick={() => choosePartReplacement(step.stepNumber, product)}
+                              aria-pressed={active}
+                              disabled={outOfStock || partEditLoading}
+                            >
+                              <span className={styles.partEditorImage}>
+                                <Image
+                                  src={product.image ?? PRODUCT_PLACEHOLDER_SRC}
+                                  alt={product.name}
+                                  fill
+                                  sizes="(max-width: 560px) 42vw, 150px"
+                                />
+                              </span>
+                              <span className={styles.partEditorProductName}>{product.name}</span>
+                              <span className={styles.partEditorProductPrice}>{formatPeso(product.price)}</span>
+                              {onSale ? <span className={styles.partEditorCompare}>{formatPeso(product.compareAtPrice ?? 0)}</span> : null}
+                              <span className={styles.partEditorStock}>{outOfStock ? "Out of stock" : product.stock + " in stock"}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {editingSelection && builderAxes(step, editingSelection.product).some((axis) => axis.options.length > 0) ? (
+                        <div className={styles.partEditorOptions}>
+                          <h4 className={styles.partEditorOptionsTitle}>Select available options</h4>
+                          <div className={styles.partEditorAxes}>
+                            {builderAxes(step, editingSelection.product)
+                              .filter((axis) => axis.options.length > 0)
+                              .map((axis, axisIndex) => (
+                                <label key={axis.label} className={styles.partEditorAxis}>
+                                  <span className={styles.axisLabel}>{axis.label}</span>
+                                  <select
+                                    className={styles.axisSelect}
+                                    value={editingSelection.axisValues[axis.label] ?? ""}
+                                    aria-label={step.name + " " + axis.label}
+                                    disabled={partEditLoading}
+                                    onChange={(event) => changePartReplacementAxis(step.stepNumber, axis.label, event.target.value)}
+                                  >
+                                    <option value="" disabled>Choose {axis.label.toLowerCase()}</option>
+                                    {axis.options.map((option) => (
+                                      <option
+                                        key={option}
+                                        value={option}
+                                        disabled={Boolean(editingSelection.product.variants?.length) && !editingSelection.product.variants?.some(
+                                          (row) =>
+                                            row.available &&
+                                            row.stock > 0 &&
+                                            legacyOptions(row)[axis.label] === option &&
+                                            builderAxes(step, editingSelection.product)
+                                              .filter((item) => item.options.length > 0)
+                                              .slice(0, axisIndex)
+                                              .every((previousAxis) => legacyOptions(row)[previousAxis.label] === editingSelection.axisValues[previousAxis.label]),
+                                        )}
+                                      >
+                                        {option}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {partEditError ? (
+                        <p className={styles.partEditorError} role="alert">
+                          {partEditError}
+                          {loginRequired ? <>{" "}<Link href="/login?next=%2Fcustom-bike-builder">Sign in again</Link>.</> : null}
+                        </p>
+                      ) : null}
+                      <div className={styles.partEditorActions}>
+                        <button
+                          type="button"
+                          className={styles.partEditorCancel}
+                          onClick={() => {
+                            setEditingStepNumber(null);
+                            setEditingSelection(null);
+                            setPartEditError(null);
+                          }}
+                          disabled={partEditLoading}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.partEditorApply}
+                          onClick={() => applyPartReplacement(step.stepNumber)}
+                          disabled={partEditLoading || !editingSelection || !hasChosenOptions(step, editingSelection)}
+                        >
+                          {partEditLoading ? "Checking compatibility…" : "Apply replacement"}
+                        </button>
+                      </div>
+                    </section>
                   ) : null}
                 </div>
                 <p className={styles.reviewPrice}>
