@@ -329,7 +329,7 @@ export default function ProductsManager({
     <div className={styles.card}>
       {/* --- Card header --- */}
       <div className={styles.header}>
-        <h2 className={styles.heading}>Product Inventory</h2>
+        <h2 className={styles.heading}>{readOnly ? "Product Catalogue" : "Product Inventory"}</h2>
         {!readOnly ? (
           <button type="button" className={styles.addButton} onClick={openAdd}>
             <PlusIcon size={18} />
