@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getGcashSettings } from "@/lib/data/admin/gcash";
 import { getShippingFee } from "@/lib/data/shipping";
-import SecurityShippingForms from "./security-shipping-forms";
+import { ShippingFeeForm, AdminPasswordForm } from "./security-shipping-forms";
 import SettingsForm from "./settings-form";
 import AdminDisplayNameForm from "./admin-display-name-form";
 import BannersManager from "@/components/admin/banners/BannersManager";
@@ -14,12 +14,6 @@ export const metadata: Metadata = {
   title: "Settings | LnR Cycle Center",
 };
 
-/**
- * Admin Settings — merchant GCash configuration shown to customers at payment
- * time. The QR code is uploaded by the admin into the `images` storage bucket
- * and the resulting URL (plus the GCash number) is persisted in the
- * `gcash_settings` singleton, so the QR the customers scan is never static.
- */
 export default async function AdminSettingsPage() {
   const [result, shipping, adminUser] = await Promise.all([
     getGcashSettings(),
@@ -35,21 +29,63 @@ export default async function AdminSettingsPage() {
         : "Administrator";
 
   return (
-    <section className={styles.page}>
-      <h1 className={styles.title}>Settings</h1>
-      <p className={styles.subtitle}>
-        Manage homepage banners, your admin header name, merchant GCash details, shipping fees, and administrator password.
-      </p>
+    <main className={styles.page}>
+      <header className={styles.pageHeader}>
+        <div>
+          <p className={styles.eyebrow}>STORE CONFIGURATION</p>
+          <h1 className={styles.title}>Settings</h1>
+          <p className={styles.subtitle}>
+            Manage customer payments, delivery charges, storefront banners, and administrator access.
+          </p>
+        </div>
+        <span className={styles.adminOnlyNote}>Administrator only</span>
+      </header>
 
-      <AdminDisplayNameForm initialDisplayName={initialDisplayName} />
+      <nav className={styles.settingsNav} aria-label="Settings sections">
+        <a href="#settings-payments">Payments &amp; delivery <span aria-hidden="true">↓</span></a>
+        <a href="#settings-storefront">Storefront <span aria-hidden="true">↓</span></a>
+        <a href="#settings-account">Admin account <span aria-hidden="true">↓</span></a>
+      </nav>
 
-      <SettingsForm
-        initialQrCodeUrl={result.data?.qr_code_url ?? null}
-        initialGcashNumber={result.data?.gcash_number ?? null}
-        error={result.error ?? undefined}
-      />
-      <SecurityShippingForms shippingFee={shipping.data} shippingError={shipping.error} />
-      <BannersManager />
-    </section>
+      <section className={styles.settingsSection} id="settings-payments">
+        <div className={styles.sectionHeader}>
+          <div>
+            <h2>Payments &amp; delivery</h2>
+            <p>Set the payment details customers use at checkout and the shipping fee applied to new orders.</p>
+          </div>
+        </div>
+        <div className={styles.settingsGrid}>
+          <SettingsForm
+            initialQrCodeUrl={result.data?.qr_code_url ?? null}
+            initialGcashNumber={result.data?.gcash_number ?? null}
+            error={result.error ?? undefined}
+          />
+          <ShippingFeeForm shippingFee={shipping.data} shippingError={shipping.error} />
+        </div>
+      </section>
+
+      <section className={styles.settingsSection} id="settings-storefront">
+        <div className={styles.sectionHeader}>
+          <div>
+            <h2>Storefront appearance</h2>
+            <p>Manage the promotional images displayed on the public homepage.</p>
+          </div>
+        </div>
+        <BannersManager />
+      </section>
+
+      <section className={styles.settingsSection} id="settings-account">
+        <div className={styles.sectionHeader}>
+          <div>
+            <h2>Administrator account</h2>
+            <p>Update the name shown in the admin header and protect access to this workspace.</p>
+          </div>
+        </div>
+        <div className={styles.settingsGrid}>
+          <AdminDisplayNameForm initialDisplayName={initialDisplayName} />
+          <AdminPasswordForm />
+        </div>
+      </section>
+    </main>
   );
 }
