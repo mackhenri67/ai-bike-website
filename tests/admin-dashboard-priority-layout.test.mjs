@@ -49,3 +49,27 @@ test("inventory replenishment appears before lower-priority product movement rep
   assert.match(insights, /\.slice\(0, 5\)/);
   assert.match(insights, /<details className={styles.secondaryDetails}>/);
 });
+
+
+test("admin at-a-glance keeps its five cards in the intended order and separate color roles", async () => {
+  const dashboard = await source("app/admin/(shell)/dashboard/page.tsx");
+  const dashboardCss = await source("app/admin/(shell)/dashboard/page.module.css");
+  const newOrdersCss = await source("components/admin/dashboard/NewOrdersStatCard.module.css");
+  const revenueCss = await source("components/admin/dashboard/RevenueAnalytics.module.css");
+
+  const positions = [
+    dashboard.indexOf("<NewOrdersStatCard"),
+    dashboard.indexOf('label: "Total Sales"'),
+    dashboard.indexOf('label: "New Sign Ups"'),
+    dashboard.indexOf('label: "Returns / Refunds"'),
+    dashboard.indexOf('label: "Products / Low Stock"'),
+  ];
+  assert.ok(positions.every((position) => position >= 0));
+  assert.deepEqual([...positions].sort((a, b) => a - b), positions);
+  assert.match(dashboard, /className=\{\`\$\{styles\.card\} \$\{card\.toneClass\}\`\}/);
+
+  assert.match(newOrdersCss, /\.card\{border-color:#d8e5f3;border-top-color:#4d83c4;background:#fbfdff\}/);
+  assert.match(dashboardCss, /\.salesCard\s*\{[\s\S]*?background: linear-gradient\(135deg, #f0d15c 0%, #e5c034 100%\)/);
+  assert.match(dashboardCss, /\.inventoryCard\{[^}]*background:#fffdf8/);
+  assert.match(revenueCss, /\.analytics\{border-top:3px solid #368553\}/);
+});

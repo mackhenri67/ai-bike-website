@@ -430,7 +430,7 @@ export default async function AdminDashboardPage() {
       icon: "sales" as const,
       href: "/admin/dashboard#dashboard-revenue-analytics",
       foot: "All recorded orders, labor, and paid tickets",
-      cardClass: styles.salesCard,
+      toneClass: styles.salesCard,
     },
     {
       label: "New Sign Ups",
@@ -438,7 +438,7 @@ export default async function AdminDashboardPage() {
       icon: "customers" as const,
       href: "/admin/customers",
       foot: "Customer accounts created in the last 30 days",
-      cardClass: styles.card,
+      toneClass: "",
     },
     {
       label: "Returns / Refunds",
@@ -454,7 +454,7 @@ export default async function AdminDashboardPage() {
       icon: "inventory" as const,
       href: "/admin/products",
       foot: "Warning, low, or out-of-stock products",
-      cardClass: styles.inventoryCard,
+      toneClass: styles.inventoryCard,
     },
   ];
 
@@ -505,7 +505,7 @@ export default async function AdminDashboardPage() {
         <div className={styles.stats}>
           <NewOrdersStatCard initialCount={stats?.newOrders ?? 0} />
           {overviewCards.map((card) => (
-            <Link key={card.label} href={card.href} className={`${styles.card} ${card.cardClass}`}>
+            <Link key={card.label} href={card.href} className={`${styles.card} ${card.toneClass}`}>
               <div className={styles.cardTop}>
                 <p className={styles.cardLabel}>{card.label}</p>
                 <span className={styles.cardIcon}>

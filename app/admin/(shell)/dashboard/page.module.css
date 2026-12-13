@@ -592,12 +592,7 @@
 .inventoryCard .cardLabel{color:#8b641f}
 .inventoryCard .cardIcon{border-color:#f0dfbd;background:#fff3dc;color:#b77b16}
 .inventoryCard .cardFoot{color:#89734e}
-.salesCard{border-color:#d7e9dc;border-top-color:#368553;background:#f5faf6;box-shadow:0 3px 12px #2675460a}
-.salesCard:hover{border-color:#bcdcc6;box-shadow:0 10px 24px #26754612}
-.salesCard .cardLabel{color:#356347}
-.salesCard .cardIcon{border-color:#d1e7d8;background:#e6f4ea;color:#27834d}
-.salesCard .cardValue{color:#245338}
-.salesCard .cardFoot{color:#557561;font-weight:600}
+
 .priorityCard .panelEyebrow{color:#ad4949}
 .priorityCard .headerIcon{border-color:#f2d4d1;background:#fff0ee;color:#c44747}
 .attentionWarning{border-color:#f0d8a8;background:#fff5df;color:#8a5b11}
@@ -648,10 +643,3 @@
 @media(max-width:620px){.priorityTasks{grid-template-columns:1fr}.overviewFootnote{font-size:10px}}
 
 
-/* Sales remains a yellow LNR highlight, not a separate green theme. */
-.salesCard{border-color:#eadca6;border-top-color:#e5c034;background:#fffaf0;box-shadow:0 3px 12px #a9810d0d}
-.salesCard:hover{border-color:#ddc252;box-shadow:0 10px 24px #a9810d16}
-.salesCard .cardLabel{color:#805f00}
-.salesCard .cardIcon{border-color:#eadca6;background:#fff4cc;color:#805f00}
-.salesCard .cardValue{color:#1f2937}
-.salesCard .cardFoot{color:#705a18;font-weight:600}
