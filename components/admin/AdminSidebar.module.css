@@ -238,8 +238,5 @@
   }
 }
 
-/* Sidebar navigation groups improve scanning without changing the established shell. */
-.nav{gap:13px}
-.navGroup{gap:4px}
-.navGroup .navLabel{margin:0 0 4px;padding:0 11px;color:#858585;font-size:9px;letter-spacing:1.25px}
-@media(max-width:768px){.nav{gap:12px}.navGroup .navLabel{margin-bottom:4px}}
+/* Compact, continuous navigation without text subsection headings. */
+.nav{gap:6px}

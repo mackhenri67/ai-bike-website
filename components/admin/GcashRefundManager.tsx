@@ -169,7 +169,9 @@ export default function GcashRefundManager({ type, resourceId, reference }: {
                         </div>
                       </>
                     ) : (
-                      <p className={styles.state}>No payment proof is available yet. The request stays in Returns / Refunds until the submitted payment can be reviewed.</p>
+                      <p className={styles.state}>{type === "event"
+                        ? "No payment proof is available yet. The request stays in Refunds until the submitted payment can be reviewed."
+                        : "No payment proof is available yet. The request stays in Returns / Refunds until the submitted payment can be reviewed."}</p>
                     )}
                   </div>
                 ) : null}
@@ -193,7 +195,7 @@ export default function GcashRefundManager({ type, resourceId, reference }: {
                         <img src={data.details.receiptUrl} alt="Uploaded GCash refund receipt" />
                       </div>
                     ) : paymentPending ? (
-                      <div className={styles.empty}><strong>Awaiting payment approval</strong><p>Approve the customer payment proof above before completing the refund transfer. This record remains in Returns / Refunds in the meantime.</p></div>
+                      <div className={styles.empty}><strong>Awaiting payment approval</strong><p>Approve the customer payment proof above before completing the refund transfer. This record remains in {type === "event" ? "Refunds" : "Returns / Refunds"} in the meantime.</p></div>
                     ) : (
                       <div className={styles.upload}>
                         <strong>Upload sent refund receipt</strong>

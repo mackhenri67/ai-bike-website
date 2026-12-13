@@ -48,18 +48,9 @@ export default function AdminSidebar({ user }: { user: User | null }) {
   const { unreadCount, eventUnreadCount } = useNewOrders();
   const messageCount = useAdminMessageCount();
   const staff = isStaff(user);
-  const navigationGroups = staff
-    ? [
-        { label: "Overview", items: [NAV_ITEMS[0]] },
-        { label: "Operations", items: [NAV_ITEMS[1], NAV_ITEMS[3], NAV_ITEMS[2]] },
-        { label: "Support", items: [NAV_ITEMS[5]] },
-      ]
-    : [
-        { label: "Overview", items: [NAV_ITEMS[0]] },
-        { label: "Store management", items: [NAV_ITEMS[1], NAV_ITEMS[3], NAV_ITEMS[2]] },
-        { label: "Customer relations", items: [NAV_ITEMS[4], NAV_ITEMS[5]] },
-        { label: "Configuration", items: [NAV_ITEMS[6]] },
-      ];
+  const navigationItems = staff
+    ? [NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[3], NAV_ITEMS[2], NAV_ITEMS[5]]
+    : [NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[3], NAV_ITEMS[2], NAV_ITEMS[4], NAV_ITEMS[5], NAV_ITEMS[6]];
 
   // "/admin" is the dashboard's redirect target, so count it as active.
   const effectivePath = pathname === "/admin" ? "/admin/dashboard" : pathname;
@@ -107,23 +98,18 @@ export default function AdminSidebar({ user }: { user: User | null }) {
 
         {/* Primary navigation */}
         <nav className={styles.nav} aria-label="Admin navigation">
-          {navigationGroups.map((group) => (
-            <div className={styles.navGroup} key={group.label}>
-              <p className={styles.navLabel}>{group.label}</p>
-              {group.items.map((item) => (
-                <AdminNavItem
-                  key={item.href}
-                  href={item.href}
-                  label={item.label}
-                  icon={item.icon}
-                  active={isActive(item.href)}
-                  onClick={close}
-                  badge={
-                    item.href === "/admin/orders" ? unreadCount || undefined : item.href === "/admin/events" ? eventUnreadCount || undefined : item.href === "/admin/messages" ? messageCount || undefined : undefined
-                  }
-                />
-              ))}
-            </div>
+          {navigationItems.map((item) => (
+            <AdminNavItem
+              key={item.href}
+              href={item.href}
+              label={item.label}
+              icon={item.icon}
+              active={isActive(item.href)}
+              onClick={close}
+              badge={
+                item.href === "/admin/orders" ? unreadCount || undefined : item.href === "/admin/events" ? eventUnreadCount || undefined : item.href === "/admin/messages" ? messageCount || undefined : undefined
+              }
+            />
           ))}
         </nav>
 
