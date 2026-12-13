@@ -111,7 +111,7 @@ test('product reviews accept optional photos with the custom-build review form s
   const css = fs.readFileSync('components/customer/BuildReviewForm.module.css', 'utf8');
   assert.match(ui, /reviewFormStyles\.form/);
   assert.match(ui, /reviewFormStyles\.upload/);
-  assert.match(ui, /name="photo" type="file"/);
+  assert.match(ui, /name="photo"[\\s\\S]*?type="file"/);
   assert.match(ui, /Attach a photo of this product \(optional\)/);
   assert.match(action, /customer-product-reviews/);
   assert.match(action, /5 \* 1024 \* 1024/);
@@ -164,4 +164,16 @@ test('My Orders hides custom-build rating while an active return/refund request 
   assert.ok(panel.includes('order.custom_build_id && canRateBuild && expandedBuildReviews'));
   assert.ok(buildAction.includes('.from("return_requests")'));
   assert.ok(buildAction.includes('.in("status", ["pending", "approved", "return_selected", "received", "refunded"])'));
+});
+
+test('My Orders preserves product review drafts and defers automatic refresh while editing', () => {
+  const panel = fs.readFileSync('components/customer/AccountPanel.tsx', 'utf8');
+  const ui = fs.readFileSync('components/customer/ProductReviews.tsx', 'utf8');
+  assert.match(panel, /activeProductReviewDrafts/);
+  assert.match(panel, /refreshOrdersSafely/);
+  assert.match(panel, /pendingOrderRefresh/);
+  assert.match(ui, /value=\{reviewText\}/);
+  assert.match(ui, /setPhotoFile\(file\)/);
+  assert.match(ui, /data\.set\("photo", photoFile\)/);
+  assert.match(ui, /onDraftStateChange\?\.\(true\)/);
 });
