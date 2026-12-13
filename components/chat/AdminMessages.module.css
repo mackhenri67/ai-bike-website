@@ -88,3 +88,5 @@
 .viewTab,.viewTabActive{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 15px;border:1px solid transparent;border-radius:8px;background:transparent;color:#687363;font-size:12px;font-weight:650;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .viewTab:hover{border-color:#e4e9df;background:#fff}
 .viewTabActive{border-color:#e9dfb9;background:#fff8df;color:#625019}
+
+.humanRequested{display:inline-flex;align-self:flex-start;padding:3px 7px;border:1px solid #e2ca6d;border-radius:999px;background:#fff8dc;color:#6b5510;font-size:9px;font-weight:750;line-height:1.2}
