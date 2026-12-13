@@ -101,7 +101,11 @@ export default function EventTicketDialog({
           onClick={() => setInternalOpen(true)}
           aria-haspopup="dialog"
         >
-          View your e-ticket <span aria-hidden="true">↓</span>
+          View your e-ticket
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M3.25 5.25A1.25 1.25 0 0 1 4.5 4h11A1.25 1.25 0 0 1 16.75 5.25v2.1a2.65 2.65 0 0 0 0 5.3v2.1A1.25 1.25 0 0 1 15.5 16h-11a1.25 1.25 0 0 1-1.25-1.25v-2.1a2.65 2.65 0 0 0 0-5.3z" />
+            <path d="M8 5.5v1.25m0 2v1.5m0 2v1.5m0 1" />
+          </svg>
         </button>
       ) : null}
 
