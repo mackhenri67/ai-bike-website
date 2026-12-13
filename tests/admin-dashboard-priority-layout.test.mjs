@@ -58,7 +58,6 @@ test("admin at-a-glance keeps its five cards in the intended order and separate 
   const revenueCss = await source("components/admin/dashboard/RevenueAnalytics.module.css");
 
   const positions = [
-    dashboard.indexOf("<NewOrdersStatCard"),
     dashboard.indexOf('label: "Total Sales"'),
     dashboard.indexOf('label: "New Sign Ups"'),
     dashboard.indexOf('label: "Returns / Refunds"'),
@@ -66,6 +65,10 @@ test("admin at-a-glance keeps its five cards in the intended order and separate 
   ];
   assert.ok(positions.every((position) => position >= 0));
   assert.deepEqual([...positions].sort((a, b) => a - b), positions);
+
+  const newOrdersCard = dashboard.indexOf("<NewOrdersStatCard initialCount=");
+  const followingCards = dashboard.indexOf("{overviewCards.map((card) => (", newOrdersCard);
+  assert.ok(newOrdersCard >= 0 && followingCards > newOrdersCard);
   assert.match(dashboard, /className=\{\`\$\{styles\.card\} \$\{card\.toneClass\}\`\}/);
 
   assert.match(newOrdersCss, /\.card\{border-color:#d8e5f3;border-top-color:#4d83c4;background:#fbfdff\}/);
