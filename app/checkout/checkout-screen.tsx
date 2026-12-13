@@ -50,6 +50,7 @@ export default async function CheckoutScreen({ direct }: { direct: boolean }) {
             location={location ? {
               label: location.label,
               address: location.address,
+              landmark: location.landmark,
             } : null}
           />
         </div>
