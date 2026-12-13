@@ -385,7 +385,11 @@ async function findOwnAccountRecords(
     const id = textValue(order.id, 80);
     const payment = paymentsByOrder.get(id)?.[0];
     const proofSubmitted = Boolean(payment);
-    const paymentLabel = paymentStatusLabel(payment?.status ?? order.payment_status, proofSubmitted);
+    const orderPaymentStatus = textValue(order.payment_status, 40).toLowerCase();
+    const effectivePaymentStatus = ["refunded", "rejected", "failed"].includes(orderPaymentStatus)
+      ? order.payment_status
+      : payment?.status ?? order.payment_status;
+    const paymentLabel = paymentStatusLabel(effectivePaymentStatus, proofSubmitted);
     const refundRow = orderRefundByOrder.get(id)?.[0];
     const orderReturns = (returnsByOrder.get(id) ?? []).map((requestRow) => {
       const requestId = textValue(requestRow.id, 80);
@@ -412,7 +416,7 @@ async function findOwnAccountRecords(
     let gcashRefund: Record<string, unknown> | null = null;
     if (refundRow) {
       const receiptUploaded = Boolean(refundRow.refund_receipt_path);
-      const paymentRejected = ["rejected", "failed"].includes(textValue(payment?.status ?? order.payment_status, 40).toLowerCase());
+      const paymentRejected = ["rejected", "failed"].includes(textValue(effectivePaymentStatus, 40).toLowerCase());
       gcashRefund = {
         status: receiptUploaded
           ? "Refund completed; transfer receipt recorded"
