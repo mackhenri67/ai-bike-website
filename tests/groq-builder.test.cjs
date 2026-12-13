@@ -46,7 +46,7 @@ function route({ user = async () => ({ id: 'test' }), catalogue, accessories, ge
     assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
     assert.equal(options.headers.Authorization, 'Bearer test-only');
     if (generate) return generate(JSON.parse(options.body), options);
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections: [{ stepNumber: 1, productId: 'frame', variantOptions: [] }] }) } }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections: [{ stepNumber: 1, productId: 'frame', variantId: '' }] }) } }] }) };
   });
 }
 function request(prompt = 'Road bicycle', budget = 1000, riderFit = undefined) {
@@ -81,7 +81,7 @@ test('Groq request uses strict schema and database prices', async () => {
     assert.ok(!strictSchema.includes('variantOptions'), 'The model should choose products; live variations are resolved server-side');
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(JSON.parse(params.messages[1].content).catalogue[0].products[0].id, 'frame');
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections: [{ stepNumber: 1, productId: 'frame', variantOptions: [] }] }) } }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ selections: [{ stepNumber: 1, productId: 'frame', variantId: '' }] }) } }] }) };
   } }).POST(request());
   assert.equal(result.status, 200);
   assert.equal(result.body.total, 500);
