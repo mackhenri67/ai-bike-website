@@ -44,6 +44,7 @@ export async function upsertCustomerLocation(
 
   const payload = {
     label: input.label?.trim() || null,
+    landmark: input.landmark?.trim() || null,
     address: input.address.trim(),
     latitude: input.latitude,
     longitude: input.longitude,
