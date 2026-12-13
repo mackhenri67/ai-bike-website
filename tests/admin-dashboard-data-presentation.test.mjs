@@ -55,3 +55,20 @@ test("recommendation cards use a balanced two-column grid for two or four sugges
   assert.match(ui, /\[2, 4\]\.includes\(data\.recommendations\.length\)/);
   assert.match(css, /\.recommendationGridTwoColumn\s*\{\s*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);\s*\}/);
 });
+
+
+test("admin At a Glance sales card shows today's Manila-day revenue, not lifetime sales", async () => {
+  const page = await source("app/admin/(shell)/dashboard/page.tsx");
+  const data = await source("lib/data/admin/dashboard.ts");
+
+  assert.match(page, /label: "Today's Sales"/);
+  assert.match(page, /value: todaySales === null \? "—" : formatPeso\(todaySales\)/);
+  assert.match(page, /const todaySales = stats\?\.todaySales \?\? null/);
+  assert.match(page, /Today's orders, labor, and paid event tickets/);
+  assert.doesNotMatch(page, /lifetimeOrdersResult|lifetimeTicketsResult|lifetimeSalesCount/);
+
+  assert.match(data, /timeZone: "Asia\/Manila"/);
+  assert.match(data, /startOfToday\.toISOString\(\)/);
+  assert.match(data, /startOfTomorrow\.toISOString\(\)/);
+  assert.match(data, /todayTotalSales/);
+});
