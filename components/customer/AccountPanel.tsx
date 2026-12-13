@@ -288,7 +288,7 @@ export default function AccountPanel({ kind, orders=[], registrations=[], eventA
             </div>
           )) : null}
           {order.status === "completed" && order.custom_build_id && canRateBuild && expandedBuildReviews.has(order.id) ? (
-            <div id={`build-review-${order.id}`} className={styles.orderBuildReview}>
+            <div id={`build-review-${order.id}`} className={styles.orderBuildReview} data-stop-order-navigation>
               <BuildReviewForm orderId={order.id} review={order.build_review ?? null}/>
             </div>
           ) : null}
