@@ -556,8 +556,7 @@ async function refineBikeBuild(
 async function editBikePart(
   signal: AbortSignal,
   body: Record<string, unknown>,
-  prompt: string,
-) {
+ ) {
   const originalPrompt = typeof body.originalPrompt === "string" ? body.originalPrompt.trim() : "";
   if (originalPrompt.length < 3 || originalPrompt.length > 2_000) {
     return reply({ error: "The original AI build details are missing. Generate a new build before changing a part." }, 400);
@@ -566,6 +565,16 @@ async function editBikePart(
   const changedStepNumber = body.changedStepNumber;
   if (typeof changedStepNumber !== "number" || !Number.isInteger(changedStepNumber)) {
     return reply({ error: "Choose a valid component category to update." }, 400);
+  }
+
+  const replacementProductId = body.replacementProductId;
+  const replacementAxisValues = body.replacementAxisValues;
+  if (
+    typeof replacementProductId !== "string" ||
+    !isRecord(replacementAxisValues) ||
+    Object.values(replacementAxisValues).some((value) => typeof value !== "string")
+  ) {
+    return reply({ error: "Choose an available replacement and its options." }, 400);
   }
 
   if (body.riderFit !== undefined && body.riderFit !== null && !isRecord(body.riderFit)) {
@@ -655,9 +664,32 @@ async function editBikePart(
       productName: product.name,
       category: step.name,
     });
+
+    let preferredProduct = product;
+    let preferredOptions = axisValues;
+    if (step.stepNumber === changedStepNumber) {
+      const replacement = step.products.find((item) => item.id === replacementProductId);
+      if (!replacement) {
+        return reply({ error: "That replacement is no longer available in this category." }, 409);
+      }
+      preferredProduct = replacement;
+      preferredOptions = replacementAxisValues as Record<string, string>;
+      const replacementAxes = builderAxes(step, replacement);
+      const invalidReplacementAxis = Object.entries(preferredOptions).some(([label, value]) => {
+        const axis = replacementAxes.find((item) => item.label === label);
+        return !axis || (axis.options.length > 0 && !axis.options.includes(value));
+      });
+      if (
+        invalidReplacementAxis ||
+        (replacement.variants?.length && !builderVariant(replacement, preferredOptions))
+      ) {
+        return reply({ error: "That replacement variation is no longer available. Choose another option." }, 409);
+      }
+    }
+
     preferred.set(step.stepNumber, {
-      productId: product.id,
-      variantOptions: axisValues,
+      productId: preferredProduct.id,
+      variantOptions: preferredOptions,
       reason: step.stepNumber === changedStepNumber
         ? "Part selected by the customer."
         : "Preserve the customer's current selection unless a directly connected part needs an adjustment for compatibility.",
@@ -781,7 +813,7 @@ async function recommend(request: Request, signal: AbortSignal, remainingMs: () 
       return await refineBikeBuild(request, signal, remainingMs, user.id, body, prompt);
     }
     if (body.mode === "part-edit") {
-      return await editBikePart(signal, body, prompt);
+      return await editBikePart(signal, body);
     }
     const pricePriority = detectPricePriority(prompt);
     if (prompt.length < 3 || prompt.length > 2_000) {
