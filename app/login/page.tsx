@@ -26,12 +26,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   // Already signed in? Go to the profile area.
   if (user) {
-    redirect("/profile");
+    redirect("/");
   }
 
   const nextPath = sanitizeNext(
     typeof next === "string" ? next : "",
-    "/profile",
+    "/",
   );
   const signupHref = `/signup?next=${encodeURIComponent(nextPath)}`;
   const initialAccountNotice =

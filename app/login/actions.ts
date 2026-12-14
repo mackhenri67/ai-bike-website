@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { createAdminSessionClient, createClient } from "@/lib/supabase/server";
 import { sanitizeNext } from "@/lib/navigation";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
-import { getCustomerDefaultLocation } from "@/lib/data/customer/locations";
 
 export type LoginState = {
   error: string | null;
@@ -22,7 +21,7 @@ export async function customerLogin(
 ): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  const next = sanitizeNext(String(formData.get("next") ?? ""), "/profile");
+  const next = sanitizeNext(String(formData.get("next") ?? ""), "/");
 
   if (!email || !password) return { error: "Please enter your email address and password." };
   if (!EMAIL_PATTERN.test(email)) return { error: "Please enter a valid email address." };
@@ -95,9 +94,11 @@ export async function customerLogin(
     return { error: "We couldn't load your account after signing in. Please try again." };
   }
 
-  const customer = await getOrCreateCustomer(user);
-  const location = customer ? await getCustomerDefaultLocation(customer.id) : null;
-  if (!location) redirect(`/location?next=${encodeURIComponent(next)}`);
+  const customer = await getOrCreateCustomer(verifiedUser);
+  if (!customer) {
+    return { error: "We couldn't load your customer account. Please try again." };
+  }
+
   redirect(next);
 }
 

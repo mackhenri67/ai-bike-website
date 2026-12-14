@@ -18,6 +18,7 @@ type CheckoutViewProps = {
   direct?: boolean;
   shippingFee: number;
   customerName: string;
+  customerPhone: string;
   location: {
     label: string | null;
     address: string;
@@ -27,6 +28,7 @@ type CheckoutViewProps = {
 
 export default function CheckoutView({
   customerName,
+  customerPhone,
   location,
   direct = false,
   shippingFee,
@@ -53,8 +55,9 @@ export default function CheckoutView({
     () => calculateTotal(subtotal, shippingCharge),
     [subtotal, shippingCharge],
   );
-  const needsDeliveryLocation = fulfillmentMethod === "delivery" && !location;
-  const canPlaceOrder = fulfillmentMethod !== null && !needsDeliveryLocation;
+  const hasDeliveryPhone = Boolean(customerPhone.trim());
+  const needsDeliveryDetails = fulfillmentMethod === "delivery" && (!location || !hasDeliveryPhone);
+  const canPlaceOrder = fulfillmentMethod !== null && !needsDeliveryDetails;
 
   function chooseFulfillment(method: "delivery" | "pickup") {
     setFulfillmentMethod(method);
@@ -131,6 +134,7 @@ export default function CheckoutView({
               <div className={styles.fulfillmentDetails}>
                 <h3 className={styles.detailsTitle}>Delivery Address</h3>
                 <p className={styles.deliveryName}>{customerName}</p>
+                {hasDeliveryPhone ? <p className={styles.deliveryLabel}>Contact number: {customerPhone}</p> : null}
                 {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
                 {location ? (
                   <>
@@ -139,11 +143,18 @@ export default function CheckoutView({
                       <p className={styles.deliveryLabel}>Landmark: {location.landmark}</p>
                     ) : null}
                   </>
-                ) : (
-                  <p className={styles.error}>Add a delivery address before placing your order.</p>
-                )}
+                ) : null}
+                {!location || !hasDeliveryPhone ? (
+                  <p className={styles.error}>
+                    {!location && !hasDeliveryPhone
+                      ? "Add your delivery address and contact number before placing your order."
+                      : !location
+                        ? "Add your delivery address before placing your order."
+                        : "Add a contact number before placing your order."}
+                  </p>
+                ) : null}
                 <Link href={"/location?next=" + encodeURIComponent(direct ? "/checkout/buy-now" : "/checkout")} className={styles.editLink}>
-                  {location ? "Change delivery location" : "Add delivery location"}
+                  {!location ? "Add delivery details" : !hasDeliveryPhone ? "Add contact number" : "Change delivery details"}
                 </Link>
               </div>
             ) : null}
@@ -262,7 +273,7 @@ export default function CheckoutView({
 
       {state.error ? <p role="alert" className={styles.formError}>{state.error}</p> : null}
       <button type="submit" className={styles.submitButton} disabled={isPlacing || !canPlaceOrder}>
-        {isPlacing ? "Placing order…" : fulfillmentMethod === null ? "Choose delivery or pickup" : needsDeliveryLocation ? "Add delivery location" : "Confirm Order"}
+        {isPlacing ? "Placing order…" : fulfillmentMethod === null ? "Choose delivery or pickup" : needsDeliveryDetails ? "Add delivery details" : "Confirm Order"}
       </button>
     </form>
   );

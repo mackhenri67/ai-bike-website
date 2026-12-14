@@ -60,7 +60,10 @@ export async function placeOrder(
   if (fulfillmentMethod === "delivery") {
     const location = await getCustomerDefaultLocation(customer.id);
     if (!location) {
-      return { error: "Add a delivery location before placing a delivery order." };
+      return { error: "Add a delivery address before placing a delivery order." };
+    }
+    if (!customer.phone?.trim()) {
+      return { error: "Add a contact number to your delivery details before placing a delivery order." };
     }
   }
 

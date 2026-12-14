@@ -4,7 +4,6 @@ import { getPrivilegedAccountForUser } from "@/lib/auth/privileged-account";
 import { clearSessionCookies } from "@/lib/auth/clear-session-cookies";
 import { sanitizeNext } from "@/lib/navigation";
 import { getOrCreateCustomer } from "@/lib/data/customer/customers";
-import { getCustomerDefaultLocation } from "@/lib/data/customer/locations";
 
 function adminDestination(value: string | null, staff: boolean) {
   const candidate = sanitizeNext(value, "/admin");
@@ -45,7 +44,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/admin/login?google=failed", url.origin));
   }
 
-  const next = sanitizeNext(url.searchParams.get("next"), "/profile");
+  const next = sanitizeNext(url.searchParams.get("next"), "/");
   const client = await createClient();
   if (code && client) {
     const { data, error } = await client.auth.exchangeCodeForSession(code);
@@ -87,11 +86,11 @@ export async function GET(request: Request) {
         return NextResponse.redirect(new URL("/login?confirmation=failed", url.origin));
       }
 
-      const customer = await getOrCreateCustomer(data.user);
-      const location = customer ? await getCustomerDefaultLocation(customer.id) : null;
-      const destination =
-        customer && !location ? `/location?next=${encodeURIComponent(next)}` : next;
-      return NextResponse.redirect(new URL(destination, url.origin));
+      // Ensure the customer directory row exists, but do not interrupt sign-in
+      // to collect delivery details. The checkout flow handles that only when
+      // the customer chooses delivery for a product or custom-build order.
+      await getOrCreateCustomer(data.user);
+      return NextResponse.redirect(new URL(next, url.origin));
     }
 
     if (data.user) {

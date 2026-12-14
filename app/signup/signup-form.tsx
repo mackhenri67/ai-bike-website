@@ -39,7 +39,7 @@ export default function SignUpForm({ next }: SignUpFormProps) {
         <h2 className={styles.confirmTitle}>Almost done!</h2>
         <p className={styles.confirmText}>{state.message}</p>
         <a
-          href={`/login?next=${encodeURIComponent(next)}`}
+          href="/login"
           className={styles.button}
           style={{ textDecoration: "none" }}
         >

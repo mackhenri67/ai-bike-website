@@ -47,6 +47,7 @@ export default async function CheckoutScreen({ direct }: { direct: boolean }) {
             direct={direct}
             shippingFee={shipping.data}
             customerName={customer.full_name}
+            customerPhone={customer.phone ?? ""}
             location={location ? {
               label: location.label,
               address: location.address,
