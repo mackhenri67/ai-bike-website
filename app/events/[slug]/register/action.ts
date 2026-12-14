@@ -25,7 +25,7 @@ export async function registerForEventAction(_prevState: RegisterState | undefin
   const emergencyContactName = String(formData.get("emergency_contact_name") ?? "").trim();
   const emergencyContactPhone = String(formData.get("emergency_contact_phone") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
-  if (riderName.length < 2 || riderName.length > 150 || !/\\p{L}/u.test(riderName)) return { error: "Please enter a valid rider name (2–150 characters)." };
+  if (riderName.length < 2 || riderName.length > 150 || !/\p{L}/u.test(riderName)) return { error: "Please enter a valid rider name (2–150 characters)." };
   if (!emergencyContactName || emergencyContactName.length > 120 || !/\p{L}/u.test(emergencyContactName)) {
     return { error: "Please enter the emergency contact's name." };
   }

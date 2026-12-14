@@ -109,7 +109,7 @@ export async function createCustomerOrder(
   }
   const recipientName = input.recipientName.trim();
   if (input.fulfillmentMethod === "delivery" &&
-      (recipientName.length < 2 || recipientName.length > 150 || !/\\p{L}/u.test(recipientName))) {
+      (recipientName.length < 2 || recipientName.length > 150 || !/\p{L}/u.test(recipientName))) {
     return { data: null, error: "Enter a valid recipient name." };
   }
   const { data, error } = await admin.rpc("lnr_place_order_with_recipient", {
