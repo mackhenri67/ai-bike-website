@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { saveCustomerLocation } from "./actions";
 import LocationPicker from "@/components/customer/LocationPicker";
-import styles from "@/app/customer-auth.module.css";
+import styles from "./page.module.css";
 
 type LocationFormProps = {
   initial: {
@@ -19,7 +19,12 @@ type LocationFormProps = {
   customerPhone: string;
 };
 
-export default function LocationForm({ initial, next, customerName, customerPhone }: LocationFormProps) {
+export default function LocationForm({
+  initial,
+  next,
+  customerName,
+  customerPhone,
+}: LocationFormProps) {
   const [state, formAction, isSaving] = useActionState(saveCustomerLocation, {
     error: null,
   });
@@ -28,25 +33,39 @@ export default function LocationForm({ initial, next, customerName, customerPhon
   return (
     <form action={formAction} noValidate className={styles.form}>
       <input type="hidden" name="next" value={next} />
-      <LocationPicker initial={initial} customerName={customerName} customerPhone={customerPhone} onPendingChange={setLocationPending} />
 
-      {state.error ? (
-        <p role="alert" className={styles.error}>
-          {state.error}
-        </p>
-      ) : null}
+      <LocationPicker
+        initial={initial}
+        customerName={customerName}
+        customerPhone={customerPhone}
+        onPendingChange={setLocationPending}
+      />
 
-      <button
-        type="submit"
-        className={styles.button}
-        disabled={isSaving || locationPending}
-      >
-        {isSaving
-          ? "Saving…"
-          : locationPending
-            ? "Confirming location…"
-            : "Save Delivery Location"}
-      </button>
+      <div className={styles.formFooter}>
+        <div className={styles.footerCopy}>
+          <span className={styles.footerIcon} aria-hidden="true">✓</span>
+          <p>Your contact number and delivery location will be saved securely to your account.</p>
+        </div>
+
+        {state.error ? (
+          <p role="alert" className={styles.formError}>
+            {state.error}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          className={styles.submitButton}
+          disabled={isSaving || locationPending}
+        >
+          {isSaving
+            ? "Saving delivery details…"
+            : locationPending
+              ? "Confirming location…"
+              : "Save Delivery Details"}
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </form>
   );
 }

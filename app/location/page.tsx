@@ -7,14 +7,14 @@ import { getCustomerProfile } from "@/lib/data/customer/profile";
 import CustomerHeader from "@/components/customer/CustomerHeader";
 import CustomerFooter from "@/components/customer/CustomerFooter";
 import LocationForm from "./location-form";
-import styles from "@/app/customer-auth.module.css";
+import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Delivery location | LnR Cycle Center",
+  title: "Delivery details | LNR Cycle Center",
   description:
-    "Set or update your saved delivery location for faster checkout at LnR Cycle Center.",
+    "Add your delivery contact information and choose the exact location for your LNR Cycle Center orders.",
 };
 
 type LocationPageProps = {
@@ -26,7 +26,6 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
   const { next } = await searchParams;
   const nextPath = sanitizeNext(typeof next === "string" ? next : "", "/profile");
 
-  // Checkout / profile point here; a signed-out visitor must sign in first.
   if (!user) {
     const loginNext = encodeURIComponent(
       `/location?next=${encodeURIComponent(nextPath)}`
@@ -35,23 +34,40 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
   }
 
   const profile = await getCustomerProfile(user.id);
+  const hasSavedLocation = Boolean(profile?.location);
+  const returnToCheckout = nextPath.startsWith("/checkout");
 
   return (
     <>
       <CustomerHeader />
       <main className={styles.page}>
-        <section className={styles.card} aria-labelledby="location-title">
-          <Link href="/profile" className={styles.backLink}>
-            ← Back to profile
+        <div className={styles.container}>
+          <Link href={nextPath} className={styles.backLink}>
+            <span aria-hidden="true">←</span>
+            {returnToCheckout ? "Back to checkout" : "Back to profile"}
           </Link>
-          <h1 className={styles.heading} id="location-title">
-            Your Delivery Location
-          </h1>
-          <p className={styles.subheading}>
-            {profile?.location
-              ? "Update where we deliver your orders."
-              : "Set where we deliver your orders — you only need to do this once."}
-          </p>
+
+          <header className={styles.hero}>
+            <div className={styles.heroCopy}>
+              <p className={styles.eyebrow}>DELIVERY SETUP</p>
+              <h1 className={styles.heading}>Delivery details</h1>
+              <p className={styles.subheading}>
+                {hasSavedLocation
+                  ? "Review or update where your orders should be delivered."
+                  : "Add your contact information and choose the exact drop-off point for your orders."}
+              </p>
+            </div>
+            <div className={styles.heroMeta}>
+              <span className={hasSavedLocation ? styles.savedBadge : styles.requiredBadge}>
+                <span className={styles.statusDot} aria-hidden="true" />
+                {hasSavedLocation ? "Saved location" : "Required for delivery"}
+              </span>
+              <p className={styles.heroHint}>
+                Your details are saved to your customer profile.
+              </p>
+            </div>
+          </header>
+
           <LocationForm
             initial={
               profile?.location
@@ -68,7 +84,7 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
             customerPhone={profile?.customer.phone ?? ""}
             next={nextPath}
           />
-        </section>
+        </div>
       </main>
       <CustomerFooter />
     </>

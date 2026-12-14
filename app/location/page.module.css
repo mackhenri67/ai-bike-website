@@ -1,0 +1,252 @@
+.page {
+  min-height: calc(100vh - 150px);
+  padding: 34px 24px 76px;
+  background: #f7f8fa;
+  color: #171a20;
+}
+
+.container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.backLink {
+  width: fit-content;
+  margin-bottom: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #697386;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.backLink span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.backLink:hover {
+  color: #171a20;
+}
+
+.hero {
+  margin-bottom: 26px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.heroCopy {
+  max-width: 680px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #92720b;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.heading {
+  margin: 0;
+  color: #171a20;
+  font-size: clamp(27px, 3vw, 34px);
+  line-height: 1.14;
+  font-weight: 780;
+  letter-spacing: -0.04em;
+}
+
+.subheading {
+  max-width: 620px;
+  margin: 10px 0 0;
+  color: #697386;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.heroMeta {
+  flex: 0 0 auto;
+  padding-bottom: 3px;
+  text-align: right;
+}
+
+.savedBadge,
+.requiredBadge {
+  min-height: 30px;
+  padding: 6px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.savedBadge {
+  border: 1px solid #cce8d5;
+  background: #f0faf3;
+  color: #247447;
+}
+
+.requiredBadge {
+  border: 1px solid #eadfae;
+  background: #fffaf0;
+  color: #85670b;
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.heroHint {
+  margin: 8px 0 0;
+  color: #8b93a0;
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.form {
+  width: 100%;
+}
+
+.formFooter {
+  margin-top: 18px;
+  padding: 17px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  border: 1px solid #e7e9ee;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.025);
+}
+
+.footerCopy {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footerCopy p {
+  margin: 0;
+  color: #737d8d;
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.footerIcon {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #f1f8f3;
+  color: #27814c;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.formError {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.submitButton {
+  min-width: 218px;
+  min-height: 46px;
+  padding: 0 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid #d6b32e;
+  border-radius: 9px;
+  background: #e5c034;
+  color: #171717;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+
+.submitButton:hover:not(:disabled) {
+  border-color: #cba51d;
+  background: #d8b32c;
+}
+
+.submitButton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.submitButton:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.submitButton span {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.submitButton:focus-visible,
+.backLink:focus-visible {
+  outline: 3px solid rgba(229, 192, 52, 0.35);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding: 26px 16px 52px;
+  }
+
+  .backLink {
+    margin-bottom: 19px;
+  }
+
+  .hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+    margin-bottom: 20px;
+  }
+
+  .heroMeta {
+    text-align: left;
+  }
+
+  .formFooter {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 16px;
+  }
+
+  .submitButton {
+    width: 100%;
+  }
+}

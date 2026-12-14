@@ -460,145 +460,174 @@ export default function LocationPicker({
       <input type="hidden" name="address" value={address} />
       <input type="hidden" name="label" value={label} />
       <input type="hidden" name="landmark" value={landmark} />
+      <input type="hidden" name="locationAccuracy" value={accuracyMeters ?? ""} />
 
-      {/* Useful for server-side validation when coordinates came from GPS.
-          Manual map selection intentionally sends an empty value. */}
-      <input
-        type="hidden"
-        name="locationAccuracy"
-        value={accuracyMeters ?? ""}
-      />
+      <div className={styles.layout}>
+        <section className={styles.panel} aria-labelledby="location-map-title">
+          <div className={styles.sectionHeading}>
+            <span className={styles.stepNumber}>01</span>
+            <div>
+              <h2 className={styles.sectionTitle} id="location-map-title">Choose your location</h2>
+              <p className={styles.sectionDescription}>
+                Search for your address or use your device location, then adjust the pin on the map.
+              </p>
+            </div>
+          </div>
 
-      <button
-        type="button"
-        className={styles.locateButton}
-        onClick={useCurrentLocation}
-        disabled={locating}
-        aria-busy={locating}
-      >
-        <MapPinIcon size={16} />
-        {locating ? "Getting your precise location…" : "Use my current location"}
-      </button>
+          <div className={styles.mapTools}>
+            <button
+              type="button"
+              className={styles.locateButton}
+              onClick={useCurrentLocation}
+              disabled={locating}
+              aria-busy={locating}
+            >
+              <MapPinIcon size={17} />
+              {locating ? "Finding your location…" : "Use my current location"}
+            </button>
 
-      <div className={styles.searchRow}>
-        <input
-          type="text"
-          className={styles.searchInput}
-          placeholder="Or type your address to find it…"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              void findAddress();
-            }
-          }}
-          aria-label="Search for an address"
-        />
+            <div className={styles.searchRow}>
+              <input
+                type="text"
+                className={styles.searchInput}
+                placeholder="Search street, barangay, city or landmark"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void findAddress();
+                  }
+                }}
+                aria-label="Search for an address"
+              />
+              <button
+                type="button"
+                className={styles.searchButton}
+                onClick={() => void findAddress()}
+                disabled={searching}
+              >
+                <SearchIcon size={15} />
+                {searching ? "Searching…" : "Search"}
+              </button>
+            </div>
+          </div>
 
-        <button
-          type="button"
-          className={styles.searchButton}
-          onClick={() => void findAddress()}
-          disabled={searching}
-        >
-          <SearchIcon size={14} />
-          {searching ? "Finding…" : "Find"}
-        </button>
-      </div>
+          {error ? (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          ) : null}
 
-      {error ? (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      ) : null}
+          {status ? (
+            <p role="status" className={styles.status}>
+              {status}
+            </p>
+          ) : null}
 
-      {status ? (
-        <p role="status" className={styles.status}>
-          {status}
-        </p>
-      ) : null}
+          <div className={styles.mapFrame}>
+            <div
+              ref={mapHostRef}
+              className={styles.map}
+              aria-label="Your delivery location on the map"
+            />
+            <span className={styles.mapLabel}>
+              <MapPinIcon size={13} />
+              Move the pin to your exact drop-off point
+            </span>
+          </div>
 
-      <div className={styles.mapFrame}>
-        <div
-          ref={mapHostRef}
-          className={styles.map}
-          aria-label="Your delivery location on the map"
-        />
-      </div>
+          <p className={styles.mapHint}>
+            Drag the marker or tap anywhere on the map to fine-tune your delivery spot.
+          </p>
+        </section>
 
-      <p className={styles.mapHint}>
-        Tip: drag the pin or tap the map to fine-tune the exact delivery spot.
-      </p>
+        <section className={styles.panel} aria-labelledby="delivery-contact-title">
+          <div className={styles.sectionHeading}>
+            <span className={styles.stepNumber}>02</span>
+            <div>
+              <h2 className={styles.sectionTitle} id="delivery-contact-title">Contact and address</h2>
+              <p className={styles.sectionDescription}>
+                Add the details the shop needs to prepare and hand over your order.
+              </p>
+            </div>
+          </div>
 
-      <div className={styles.contactFields}>
-        <div className={styles.field}>
-          <label htmlFor="delivery-full-name" className={styles.label}>Full Name:</label>
-          <input id="delivery-full-name" type="text" className={styles.input} value={customerName} readOnly />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="delivery-phone" className={styles.label}>Phone Number:</label>
-          <input
-            id="delivery-phone"
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            inputMode="tel"
-            maxLength={20}
-            placeholder="0917 000 0000"
-            className={styles.input}
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            required
-          />
-        </div>
-      </div>
+          <div className={styles.fields}>
+            <div className={styles.field}>
+              <label htmlFor="delivery-full-name" className={styles.label}>Recipient name</label>
+              <input
+                id="delivery-full-name"
+                type="text"
+                className={styles.readOnlyInput}
+                value={customerName}
+                readOnly
+                aria-describedby="recipient-hint"
+              />
+              <p className={styles.fieldHint} id="recipient-hint">Your name comes from your customer profile.</p>
+            </div>
 
-      <div className={styles.field}>
-        <label htmlFor="loc-landmark" className={styles.label}>
-          Landmark (optional):
-        </label>
-        <input
-          id="loc-landmark"
-          type="text"
-          className={styles.input}
-          placeholder="e.g. near the school, beside the mall"
-          value={landmark}
-          onChange={(event) => setLandmark(event.target.value)}
-        />
-      </div>
+            <div className={styles.field}>
+              <label htmlFor="delivery-phone" className={styles.label}>Contact number <span className={styles.required}>Required</span></label>
+              <input
+                id="delivery-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                maxLength={20}
+                placeholder="e.g. 0917 000 0000"
+                className={styles.input}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                required
+              />
+              <p className={styles.fieldHint}>Use a number the rider or shop can reach.</p>
+            </div>
 
-      <div className={styles.field}>
-        <label htmlFor="loc-label" className={styles.label}>
-          Location label (optional):
-        </label>
+            <div className={styles.field}>
+              <label htmlFor="loc-address" className={styles.label}>Complete delivery address <span className={styles.required}>Required</span></label>
+              <textarea
+                id="loc-address"
+                name="address-display"
+                className={styles.textarea}
+                rows={4}
+                placeholder="House / building number, street, barangay, city and province"
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                required
+              />
+            </div>
 
-        <input
-          id="loc-label"
-          type="text"
-          className={styles.input}
-          placeholder="e.g. Home, Office"
-          value={label}
-          onChange={(event) => setLabel(event.target.value)}
-        />
-      </div>
+            <div className={styles.optionalFields}>
+              <div className={styles.field}>
+                <label htmlFor="loc-landmark" className={styles.label}>Nearby landmark <span className={styles.optional}>Optional</span></label>
+                <input
+                  id="loc-landmark"
+                  type="text"
+                  className={styles.input}
+                  placeholder="e.g. beside the school"
+                  value={landmark}
+                  onChange={(event) => setLandmark(event.target.value)}
+                />
+              </div>
 
-      <div className={styles.field}>
-        <label htmlFor="loc-address" className={styles.label}>
-          Street Name, Building, House No.:
-        </label>
-
-        <textarea
-          id="loc-address"
-          name="address-display"
-          className={styles.textarea}
-          rows={3}
-          placeholder="House / building number, street name, barangay, city, province"
-          value={address}
-          onChange={(event) => setAddress(event.target.value)}
-          required
-        />
+              <div className={styles.field}>
+                <label htmlFor="loc-label" className={styles.label}>Save as <span className={styles.optional}>Optional</span></label>
+                <input
+                  id="loc-label"
+                  type="text"
+                  className={styles.input}
+                  placeholder="Home, Office"
+                  value={label}
+                  onChange={(event) => setLabel(event.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );
+}
 }
