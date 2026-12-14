@@ -49,12 +49,6 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
 
           <header className={styles.hero}>
             <div className={styles.heroCopy}>
-              <div className={styles.heroKicker}>
-                <span className={styles.kickerMark} aria-hidden="true" />
-                <span>LNR CYCLE CENTER</span>
-                <span className={styles.kickerDivider}>/</span>
-                <span>DELIVERY PROFILE</span>
-              </div>
               <p className={styles.eyebrow}>YOUR ORDERS, DELIVERED TO THE RIGHT PLACE</p>
               <h1 className={styles.heading}>Delivery details</h1>
               <p className={styles.subheading}>
@@ -72,12 +66,6 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
               <p className={styles.heroHint}>
                 Saved securely to your customer profile.
               </p>
-              <div className={styles.heroMetaRule} aria-hidden="true">
-                <span>01</span>
-                <span className={styles.heroMetaRuleLine} />
-                <span>02</span>
-                <span className={styles.heroMetaRuleCaption}>PIN LOCATION · ADD CONTACT</span>
-              </div>
             </div>
           </header>
 
