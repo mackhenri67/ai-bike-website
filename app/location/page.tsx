@@ -49,22 +49,35 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
 
           <header className={styles.hero}>
             <div className={styles.heroCopy}>
-              <p className={styles.eyebrow}>DELIVERY SETUP</p>
+              <div className={styles.heroKicker}>
+                <span className={styles.kickerMark} aria-hidden="true" />
+                <span>LNR CYCLE CENTER</span>
+                <span className={styles.kickerDivider}>/</span>
+                <span>DELIVERY PROFILE</span>
+              </div>
+              <p className={styles.eyebrow}>YOUR ORDERS, DELIVERED TO THE RIGHT PLACE</p>
               <h1 className={styles.heading}>Delivery details</h1>
               <p className={styles.subheading}>
                 {hasSavedLocation
-                  ? "Review or update where your orders should be delivered."
-                  : "Add your contact information and choose the exact drop-off point for your orders."}
+                  ? "Review your delivery point and contact details, or make an update before your next order."
+                  : "Set your drop-off point and the best number to reach you. Your details will be ready at checkout."}
               </p>
             </div>
             <div className={styles.heroMeta}>
+              <p className={styles.heroMetaLabel}>PROFILE STATUS</p>
               <span className={hasSavedLocation ? styles.savedBadge : styles.requiredBadge}>
                 <span className={styles.statusDot} aria-hidden="true" />
-                {hasSavedLocation ? "Saved location" : "Required for delivery"}
+                {hasSavedLocation ? "Location saved" : "Setup required"}
               </span>
               <p className={styles.heroHint}>
-                Your details are saved to your customer profile.
+                Saved securely to your customer profile.
               </p>
+              <div className={styles.heroMetaRule} aria-hidden="true">
+                <span>01</span>
+                <span className={styles.heroMetaRuleLine} />
+                <span>02</span>
+                <span className={styles.heroMetaRuleCaption}>PIN LOCATION · ADD CONTACT</span>
+              </div>
             </div>
           </header>
 
