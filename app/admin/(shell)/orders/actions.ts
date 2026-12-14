@@ -74,27 +74,6 @@ export async function updateFulfillmentStageAction(
   return { error: null };
 }
 
-export async function confirmOrderPaymentAction(orderId: string): Promise<{ error: string | null }> {
-  const user = await requireAdminOrStaff();
-  if (!orderId || typeof orderId !== "string") return { error: "Invalid order." };
-  const { getAdminClient } = await import("@/lib/supabase/admin");
-  const admin = getAdminClient();
-  if (!admin) return { error: "Payment confirmation is unavailable." };
-  const { error } = await admin.rpc("lnr_confirm_order_payment", { p_order: orderId, p_user: user.id });
-  if (error) return { error: error.message || "Payment could not be confirmed." };
-  await recordStaffActivity(user, {
-    action: "order_payment_confirmed",
-    description: "Confirmed cash payment received for an order",
-    entityType: "order",
-    entityId: orderId,
-    entityLabel: `Order ${orderId.slice(0, 8)}`,
-  });
-  revalidatePath("/admin/orders");
-  revalidatePath("/admin/dashboard");
-  revalidatePath("/profile");
-  return { error: null };
-}
-
 export type ReviewGcashDecision = "paid" | "rejected";
 
 /**
@@ -151,5 +130,39 @@ export async function reviewGcashPaymentAction(
   revalidatePath("/admin/orders");
   revalidatePath("/admin/dashboard");
 
+  return { error: null };
+}
+
+
+/**
+ * Confirms that a Cash / Cash on Delivery order has actually been paid.
+ * This is deliberately separate from approving the order for fulfillment.
+ */
+export async function confirmOrderPaymentAction(
+  orderId: string,
+): Promise<{ error: string | null }> {
+  const user = await requireAdminOrStaff();
+  const { getAdminClient } = await import("@/lib/supabase/admin");
+  const admin = getAdminClient();
+  if (!admin) return { error: "Order payment confirmation is unavailable." };
+
+  const { error } = await admin.rpc("lnr_confirm_order_payment", {
+    p_order: orderId,
+    p_user: user.id,
+  });
+  if (error) return { error: error.message || "Payment could not be confirmed." };
+
+  await recordStaffActivity(user, {
+    action: "order_payment_confirmed",
+    description: "Confirmed Cash / Cash on Delivery payment",
+    entityType: "order",
+    entityId: orderId,
+    entityLabel: `Order ${orderId.slice(0, 8)}`,
+    metadata: { paymentStatus: "paid" },
+  });
+
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/profile");
   return { error: null };
 }

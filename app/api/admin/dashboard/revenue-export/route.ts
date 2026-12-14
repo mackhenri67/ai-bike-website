@@ -22,14 +22,21 @@ type OrderRow = {
 };
 
 type TicketRow = {
-  created_at: string;
-  reviewed_at: string | null;
+  reviewed_at: string;
   amount_paid: number;
   category: string | null;
   event: { title: string } | { title: string }[] | null;
 };
 
-type RefundRow = { refunded_at: string; refunded_amount: number; order: { custom_build_id: string | null } | { custom_build_id: string | null }[]; item: { product_name: string } | { product_name: string }[] };
+type RefundRow = {
+  refunded_at: string;
+  product_refunded_amount: number;
+  custom_build_refunded_amount: number;
+  labor_refunded_amount: number;
+  ticket_refunded_amount: number;
+  item_name: string | null;
+  source: string | null;
+};
 
 type ExportRow = {
   date: string;
@@ -96,12 +103,13 @@ export function GET(request: Request) {
     const admin = returnClient();
     const [ordersResult, ticketsResult, refundsResult] = await Promise.all([
       admin.from("orders").select("id, payment_confirmed_at, subtotal, discount, labor_cost, custom_build_id, order_items(product_name, unit_price, quantity, line_total)")
-        .gte("payment_confirmed_at", start.toISOString()).lte("payment_confirmed_at", end.toISOString()).eq("payment_status", "paid")
+        .gte("payment_confirmed_at", start.toISOString()).lte("payment_confirmed_at", end.toISOString()).in("payment_status", ["paid", "refunded"])
         .order("payment_confirmed_at", { ascending: true }),
-      admin.from("event_registrations").select("created_at, reviewed_at, amount_paid, category, event:events(title)")
-        .eq("payment_status", "paid").eq("status", "registered"),
-      admin.from("return_requests").select("refunded_at, refunded_amount, order:orders!inner(custom_build_id), item:order_items(product_name)")
-        .eq("status", "refunded").gte("refunded_at", start.toISOString()).lte("refunded_at", end.toISOString()),
+      admin.from("event_registrations").select("reviewed_at, amount_paid, category, event:events(title)")
+        .gte("reviewed_at", start.toISOString()).lte("reviewed_at", end.toISOString())
+        .in("payment_status", ["paid", "refunded"]).not("reviewed_at", "is", null),
+      admin.from("lnr_revenue_refund_events").select("refunded_at,product_refunded_amount,custom_build_refunded_amount,labor_refunded_amount,ticket_refunded_amount,item_name,source")
+        .gte("refunded_at", start.toISOString()).lte("refunded_at", end.toISOString()),
     ]);
 
     if (ordersResult.error || ticketsResult.error || refundsResult.error) {
@@ -109,7 +117,7 @@ export function GET(request: Request) {
     }
 
     const detailed: ExportRow[] = [];
-    const productRevenue = { product: 0, custom: 0, labor: 0, ticket: 0 };
+    const productRevenue = { product: 0, custom: 0, labor: 0, ticket: 0, refunds: 0 };
     const groupedOrders = (ordersResult.data ?? []) as OrderRow[];
     for (const order of groupedOrders) {
       const date = dateKey(order.payment_confirmed_at);
@@ -166,7 +174,7 @@ export function GET(request: Request) {
     }
 
     const tickets = ((ticketsResult.data ?? []) as TicketRow[]).filter((ticket) => {
-      const paidAt = new Date(ticket.reviewed_at ?? ticket.created_at);
+      const paidAt = new Date(ticket.reviewed_at);
       return paidAt >= start && paidAt <= end;
     });
     for (const ticket of tickets) {
@@ -175,7 +183,7 @@ export function GET(request: Request) {
       const eventName = eventValue?.title ?? "Event Registration";
       const category = ticket.category ? ` — ${ticket.category}` : "";
       detailed.push({
-        date: dateKey(ticket.reviewed_at ?? ticket.created_at),
+        date: dateKey(ticket.reviewed_at),
         item: `${eventName}${category}`,
         type: "Event Ticket",
         quantity: 1,
@@ -187,23 +195,31 @@ export function GET(request: Request) {
     }
 
     const refunds = (refundsResult.data ?? []) as RefundRow[];
-    let totalRefunds = 0;
     for (const refund of refunds) {
-      const order = Array.isArray(refund.order) ? refund.order[0] : refund.order;
-      const item = Array.isArray(refund.item) ? refund.item[0] : refund.item;
-      const amount = Number(refund.refunded_amount ?? 0);
-      totalRefunds += amount;
-      if (order?.custom_build_id) productRevenue.custom -= amount;
-      else productRevenue.product -= amount;
+      const productRefund = Number(refund.product_refunded_amount ?? 0);
+      const buildRefund = Number(refund.custom_build_refunded_amount ?? 0);
+      const laborRefund = Number(refund.labor_refunded_amount ?? 0);
+      const ticketRefund = Number(refund.ticket_refunded_amount ?? 0);
+      const totalRefund = productRefund + buildRefund + laborRefund + ticketRefund;
+      productRevenue.product -= productRefund;
+      productRevenue.custom -= buildRefund;
+      productRevenue.labor -= laborRefund;
+      productRevenue.ticket -= ticketRefund;
+      productRevenue.refunds += totalRefund;
       detailed.push({
         date: dateKey(refund.refunded_at),
-        item: `Refund — ${item?.product_name ?? (order?.custom_build_id ? "Custom Bike Build" : "Product")}`,
-        type: "Refund", quantity: 0, unitCost: 0, labor: 0, total: -amount,
+        item: refund.item_name ?? refund.source ?? "Refund",
+        type: "Refund",
+        quantity: 0,
+        unitCost: 0,
+        labor: 0,
+        total: -totalRefund,
       });
     }
+
     detailed.sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type) || a.item.localeCompare(b.item));
     const monthly = period === "6m" || period === "12m";
-    const headers = ["Date Sold", "Item / Event Name", "Type", "Quantity", "Unit Cost (PHP)", "Labor (PHP)", "Total (PHP)"];
+    const headers = ["Date Recorded", "Item / Event Name", "Type", "Quantity", "Unit Cost (PHP)", "Labor (PHP)", "Total (PHP)"];
     const rows: string[][] = [headers];
     let currentGroup = "";
     let groupTotal = 0;

@@ -179,8 +179,6 @@ export default function OrdersManager({
   const [savingDelivery, setSavingDelivery] = useState(false);
   const [confirmingStage, setConfirmingStage] = useState<DisplayOrder | null>(null);
   const [savingStage, setSavingStage] = useState(false);
-  const [confirmingPayment, setConfirmingPayment] = useState<DisplayOrder | null>(null);
-  const [savingPayment, setSavingPayment] = useState(false);
   const [shippingLabelPrintOpened, setShippingLabelPrintOpened] = useState(false);
 
   const visibleOrders = useMemo(() => {
@@ -372,21 +370,20 @@ export default function OrdersManager({
     finally { setSavingDelivery(false); }
   };
 
-  const handleConfirmPayment = async () => {
-    if (!confirmingPayment || savingPayment) return;
-    setSavingPayment(true);
+
+  const confirmCashPayment = async (order: DisplayOrder) => {
+    if (order.status !== "completed" || order.paymentStatus === "paid") return;
     setActionError(null);
-    const result = await confirmOrderPaymentAction(confirmingPayment.dbId);
+    const result = await confirmOrderPaymentAction(order.dbId);
     if (result.error) {
       setActionError(result.error);
-      setSavingPayment(false);
       return;
     }
-    setOrders((current) => current.map((order) => order.dbId === confirmingPayment.dbId
-      ? { ...order, paymentStatus: "paid", source: { ...order.source, payment_status: "paid" } }
-      : order));
-    setConfirmingPayment(null);
-    setSavingPayment(false);
+    setOrders((current) => current.map((candidate) =>
+      candidate.dbId === order.dbId
+        ? { ...candidate, paymentStatus: "paid", source: { ...candidate.source, payment_status: "paid" } }
+        : candidate
+    ));
     router.refresh();
   };
 
@@ -566,13 +563,17 @@ export default function OrdersManager({
                           </button>
                         </div>
                       )}
-                      {order.status === "completed" && order.paymentMethod !== "GCash" && order.paymentStatus !== "paid" && order.paymentStatus !== "refunded" ? (
+                      {order.status === "completed" && order.paymentMethod !== "GCash" && order.paymentStatus !== "paid" && (
                         <div className={styles.actionStatusRow}>
-                          <button type="button" className={styles.approveButton} onClick={() => setConfirmingPayment(order)}>
-                            Confirm Payment
+                          <button
+                            type="button"
+                            className={styles.approveButton}
+                            onClick={() => void confirmCashPayment(order)}
+                          >
+                            Confirm Payment Received
                           </button>
                         </div>
-                      ) : null}
+                      )}
                       {order.status === "shipping" && (
                         <div className={styles.actionStatusRow}>
                           {order.fulfillmentMethod === "delivery" && order.fulfillmentStage === "out_for_delivery" ? <button type="button" className={styles.completeButton} onClick={() => openDeliveryConfirmation(order)}>Complete</button> : <button type="button" className={styles.stageButton} onClick={() => { setActionError(null); setShippingLabelPrintOpened(false); setConfirmingStage(order); }}>{fulfillmentButtonLabel(order)}</button>}
@@ -599,27 +600,6 @@ export default function OrdersManager({
           </tbody>
         </table>
       </div>
-
-      {confirmingPayment ? (
-        <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget && !savingPayment) setConfirmingPayment(null); }}>
-          <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="payment-confirm-title">
-            <div className={styles.modalHeader}>
-              <h2 id="payment-confirm-title" className={styles.modalTitle}>Confirm payment received</h2>
-              <button type="button" className={styles.closeButton} onClick={() => setConfirmingPayment(null)} disabled={savingPayment} aria-label="Close">×</button>
-            </div>
-            <p className={styles.deliveryIntro}>Order {confirmingPayment.id} · {confirmingPayment.customer}</p>
-            <div className={styles.modalInfo}>
-              <div className={styles.infoItem}><span className={styles.infoLabel}>Payment method</span><span className={styles.infoValue}>{confirmingPayment.paymentMethod}</span></div>
-              <div className={styles.infoItem}><span className={styles.infoLabel}>Order total</span><span className={styles.infoValue}>{formatLabelAmount(confirmingPayment.total)}</span></div>
-            </div>
-            <p className={styles.stageConfirmMessage}>Confirm that the customer has actually paid and the cash has been collected. This records the payment and adds it to revenue as of now.</p>
-            <div className={styles.modalActions}>
-              <button type="button" className={styles.modalCancelButton} onClick={() => setConfirmingPayment(null)} disabled={savingPayment}>Back</button>
-              <button type="button" className={styles.approvePaymentButton} onClick={() => void handleConfirmPayment()} disabled={savingPayment}>{savingPayment ? "Saving…" : "Confirm Payment"}</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       {confirmingStage ? (
         <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget && !savingStage) { setConfirmingStage(null); setShippingLabelPrintOpened(false); } }}>

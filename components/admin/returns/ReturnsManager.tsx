@@ -74,13 +74,14 @@ function Review({
         if (!upload.ok || !uploadResult) throw new Error(uploadResult?.error ?? "The refund receipt could not be uploaded.");
       }
       const changed = await returnFetch<ReturnRecord>("/api/admin/returns", {
-        id: request.id, status: decision, note,
-        ...(decision === "refunded" ? { refundedAmount: Number(refundAmount) } : {}),
+        id: request.id,
+        status: decision,
+        note,
+        refundedAmount: decision === "refunded" ? Number(refundAmount) : null,
       });
       setRequest((old) => ({ ...old, ...changed }));
       setDecision(null);
       setNote("");
-      setRefundAmount(returnAmount(request).toFixed(2));
       setConfirmed(false);
       setReceiptFile(null);
       await onChanged();
@@ -164,12 +165,23 @@ function Review({
               />
             </label>
             {decision === "refunded" ? (
+              <label>
+                Actual amount refunded (PHP)
+                <input
+                  type="number"
+                  min="0.01"
+                  max={returnAmount(request).toFixed(2)}
+                  step="0.01"
+                  value={refundAmount}
+                  onChange={(event) => setRefundAmount(event.target.value)}
+                  required
+                  disabled={busy}
+                />
+                <small>Estimated maximum after order discount: {formatReturnAmount(request)}. Enter the amount actually transferred.</small>
+              </label>
+            ) : null}
+            {decision === "refunded" ? (
               <>
-                <label>
-                  Actual amount refunded (PHP)
-                  <input type="number" inputMode="decimal" min="0.01" max={returnAmount(request).toFixed(2)} step="0.01" value={refundAmount} onChange={(event) => setRefundAmount(event.target.value)} required disabled={busy} />
-                  <small>Maximum estimate for this return: {formatReturnAmount(request)}. Enter the amount actually transferred; partial refunds are supported.</small>
-                </label>
                 <label>
                   Refund receipt screenshot (optional)
                   <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)} />

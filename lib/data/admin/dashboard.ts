@@ -34,18 +34,19 @@ export async function getDashboardStats(): Promise<QueryResult<DashboardStats>> 
         admin
           .from("orders")
           .select("subtotal, discount, custom_build_id, labor_cost")
-          .eq("payment_status", "paid")
           .gte("payment_confirmed_at", startOfToday.toISOString())
-          .lt("payment_confirmed_at", startOfTomorrow.toISOString()),
+          .lt("payment_confirmed_at", startOfTomorrow.toISOString())
+          .in("payment_status", ["paid", "refunded"]),
         admin
           .from("event_registrations")
-          .select("amount_paid, reviewed_at, created_at")
-          .eq("payment_status", "paid")
-          .eq("status", "registered"),
+          .select("amount_paid")
+          .gte("reviewed_at", startOfToday.toISOString())
+          .lt("reviewed_at", startOfTomorrow.toISOString())
+          .in("payment_status", ["paid", "refunded"])
+          .not("reviewed_at", "is", null),
         admin
-          .from("return_requests")
-          .select("refunded_amount")
-          .eq("status", "refunded")
+          .from("lnr_revenue_refund_events")
+          .select("product_refunded_amount,custom_build_refunded_amount,labor_refunded_amount,ticket_refunded_amount")
           .gte("refunded_at", startOfToday.toISOString())
           .lt("refunded_at", startOfTomorrow.toISOString()),
         admin
@@ -83,15 +84,22 @@ export async function getDashboardStats(): Promise<QueryResult<DashboardStats>> 
         return sum + orderSales + Number(row.labor_cost ?? 0);
       }, 0) ?? 0;
     const todayTicketSales =
-      (ticketSales.data as { amount_paid: number; reviewed_at: string | null; created_at: string }[] | null)
-        ?.filter((row) => {
-          const paidAt = new Date(row.reviewed_at ?? row.created_at);
-          return paidAt >= startOfToday && paidAt < startOfTomorrow;
-        })
-        .reduce((sum, row) => sum + Number(row.amount_paid ?? 0), 0) ?? 0;
-    const todayRefunds =
-      (refunds.data as { refunded_amount: number | null }[] | null)
-        ?.reduce((sum, row) => sum + Number(row.refunded_amount ?? 0), 0) ?? 0;
+      (ticketSales.data as { amount_paid: number }[] | null)?.reduce(
+        (sum, row) => sum + Number(row.amount_paid ?? 0),
+        0,
+      ) ?? 0;
+    const todayRefunds = (refunds.data as {
+      product_refunded_amount: number | null;
+      custom_build_refunded_amount: number | null;
+      labor_refunded_amount: number | null;
+      ticket_refunded_amount: number | null;
+    }[] | null)?.reduce(
+      (sum, row) => sum + Number(row.product_refunded_amount ?? 0) +
+        Number(row.custom_build_refunded_amount ?? 0) +
+        Number(row.labor_refunded_amount ?? 0) +
+        Number(row.ticket_refunded_amount ?? 0),
+      0,
+    ) ?? 0;
     const todayTotalSales = todaySales + todayTicketSales - todayRefunds;
 
     // --- Event signals (real data, no placeholders) -------------------------
@@ -189,14 +197,17 @@ type OrderRevenueRow = {
 };
 
 type TicketRevenueRow = {
-  created_at: string;
-  reviewed_at: string | null;
+  reviewed_at: string;
   amount_paid: number;
 };
-type RefundRevenueRow = {
+type RefundedRevenueRow = {
   refunded_at: string;
-  refunded_amount: number;
-  order: { custom_build_id: string | null } | { custom_build_id: string | null }[];
+  product_refunded_amount: number;
+  custom_build_refunded_amount: number;
+  labor_refunded_amount: number;
+  ticket_refunded_amount: number;
+  item_name: string | null;
+  source: string | null;
 };
 
 const REVENUE_BUCKETS: Record<RevenueRange, number> = {
@@ -221,9 +232,9 @@ function startOfUtcMonth(date: Date): Date {
 
 /**
  * Revenue by period and sales type. Product sales, custom-bike sales, and
- * labor revenue come from admin/staff-confirmed paid orders. Ticket sales
- * come from paid active registrations; completed refunds are deducted on
- * the date they are recorded. Total Sales includes Product Sales +
+ * labor revenue are recognized when order payment is confirmed; completed
+ * refunds reduce sales on the refund date. Ticket sales use payment-review
+ * timestamps. Total Sales includes Product Sales +
  * Custom Build Sales + Labor Revenue + Ticket Sales.
  */
 export async function getRevenueSeries(
@@ -285,12 +296,21 @@ export async function getRevenueSeries(
 
     const firstBucket = buckets[0];
     const [ordersResult, ticketsResult, refundsResult] = await Promise.all([
-      admin.from("orders").select("payment_confirmed_at, subtotal, discount, custom_build_id, labor_cost")
-        .gte("payment_confirmed_at", firstBucket.start.toISOString()).eq("payment_status", "paid"),
-      admin.from("event_registrations").select("created_at, reviewed_at, amount_paid")
-        .eq("payment_status", "paid").eq("status", "registered"),
-      admin.from("return_requests").select("refunded_at, refunded_amount, order:orders!inner(custom_build_id)")
-        .eq("status", "refunded").gte("refunded_at", firstBucket.start.toISOString()),
+      admin
+        .from("orders")
+        .select("payment_confirmed_at, subtotal, discount, custom_build_id, labor_cost")
+        .gte("payment_confirmed_at", firstBucket.start.toISOString())
+        .in("payment_status", ["paid", "refunded"]),
+      admin
+        .from("event_registrations")
+        .select("reviewed_at, amount_paid")
+        .gte("reviewed_at", firstBucket.start.toISOString())
+        .in("payment_status", ["paid", "refunded"])
+        .not("reviewed_at", "is", null),
+      admin
+        .from("lnr_revenue_refund_events")
+        .select("refunded_at,product_refunded_amount,custom_build_refunded_amount,labor_refunded_amount,ticket_refunded_amount,item_name,source")
+        .gte("refunded_at", firstBucket.start.toISOString()),
     ]);
 
     if (ordersResult.error) {
@@ -302,37 +322,37 @@ export async function getRevenueSeries(
     if (refundsResult.error) {
       return { data: null, error: toFriendlyDbError(refundsResult.error) };
     }
+
     const orderRows = (ordersResult.data ?? []) as OrderRevenueRow[];
     const ticketRows = (ticketsResult.data ?? []) as TicketRevenueRow[];
-    const refundRows = (refundsResult.data ?? []) as RefundRevenueRow[];
+    const refundRows = (refundsResult.data ?? []) as RefundedRevenueRow[];
 
     const series = buckets.map((bucket) => {
       const ordersInBucket = orderRows.filter((row) => {
-        const confirmed = new Date(row.payment_confirmed_at);
-        return confirmed >= bucket.start && confirmed < bucket.end;
+        const created = new Date(row.payment_confirmed_at);
+        return created >= bucket.start && created < bucket.end;
       });
       const ticketsInBucket = ticketRows.filter((row) => {
-        const paidAt = new Date(row.reviewed_at ?? row.created_at);
-        return paidAt >= bucket.start && paidAt < bucket.end;
+        const created = new Date(row.reviewed_at);
+        return created >= bucket.start && created < bucket.end;
       });
+
+      const productSales = ordersInBucket.reduce((sum, row) => {
+        if (row.custom_build_id) return sum;
+        return sum + Math.max(0, Number(row.subtotal) - Number(row.discount ?? 0));
+      }, 0);
+      const customBuildSales = ordersInBucket.reduce((sum, row) => {
+        if (!row.custom_build_id) return sum;
+        return sum + Math.max(0, Number(row.subtotal) - Number(row.discount ?? 0));
+      }, 0);
       const refundsInBucket = refundRows.filter((row) => {
         const refunded = new Date(row.refunded_at);
         return refunded >= bucket.start && refunded < bucket.end;
       });
-
-      let productSales = ordersInBucket.reduce((sum, row) => {
-        if (row.custom_build_id) return sum;
-        return sum + Math.max(0, Number(row.subtotal) - Number(row.discount ?? 0));
-      }, 0);
-      let customBuildSales = ordersInBucket.reduce((sum, row) => {
-        if (!row.custom_build_id) return sum;
-        return sum + Math.max(0, Number(row.subtotal) - Number(row.discount ?? 0));
-      }, 0);
-      for (const refund of refundsInBucket) {
-        const order = Array.isArray(refund.order) ? refund.order[0] : refund.order;
-        if (order?.custom_build_id) customBuildSales -= Number(refund.refunded_amount ?? 0);
-        else productSales -= Number(refund.refunded_amount ?? 0);
-      }
+      const productRefunds = refundsInBucket.reduce((sum, row) => sum + Number(row.product_refunded_amount ?? 0), 0);
+      const customBuildRefunds = refundsInBucket.reduce((sum, row) => sum + Number(row.custom_build_refunded_amount ?? 0), 0);
+      const laborRefunds = refundsInBucket.reduce((sum, row) => sum + Number(row.labor_refunded_amount ?? 0), 0);
+      const ticketRefunds = refundsInBucket.reduce((sum, row) => sum + Number(row.ticket_refunded_amount ?? 0), 0);
       const laborRevenue = ordersInBucket.reduce(
         (sum, row) => sum + Number(row.labor_cost ?? 0),
         0,
@@ -341,16 +361,20 @@ export async function getRevenueSeries(
         (sum, row) => sum + Number(row.amount_paid ?? 0),
         0,
       );
-      const totalSales = productSales + customBuildSales + laborRevenue + ticketSales;
+      const netProductSales = productSales - productRefunds;
+      const netCustomBuildSales = customBuildSales - customBuildRefunds;
+      const netLaborRevenue = laborRevenue - laborRefunds;
+      const netTicketSales = ticketSales - ticketRefunds;
+      const totalSales = netProductSales + netCustomBuildSales + netLaborRevenue + netTicketSales;
 
       return {
         label: bucket.label,
         value: totalSales,
         totalSales,
-        productSales,
-        ticketSales,
-        customBuildSales,
-        laborRevenue,
+        productSales: netProductSales,
+        ticketSales: netTicketSales,
+        customBuildSales: netCustomBuildSales,
+        laborRevenue: netLaborRevenue,
       };
     });
 
@@ -382,8 +406,8 @@ export type RevenueComparisons = Record<
 
 /**
  * Compares each displayed dashboard period with the immediately preceding
- * equivalent period using payment-confirmed order dates and completed-refund
- * dates, matching the revenue chart.
+ * equivalent period. The same non-cancelled order and paid-ticket rules used
+ * by the revenue chart are applied here.
  */
 export async function getRevenueComparisons(): Promise<
   QueryResult<RevenueComparisons>
@@ -426,12 +450,21 @@ export async function getRevenueComparisons(): Promise<
     const earliestStart = twelveMonthPreviousStart;
 
     const [ordersResult, ticketsResult, refundsResult] = await Promise.all([
-      admin.from("orders").select("payment_confirmed_at,subtotal,discount,custom_build_id,labor_cost")
-        .gte("payment_confirmed_at", earliestStart.toISOString()).eq("payment_status", "paid"),
-      admin.from("event_registrations").select("created_at,reviewed_at,amount_paid")
-        .eq("payment_status", "paid").eq("status", "registered"),
-      admin.from("return_requests").select("refunded_at,refunded_amount,order:orders!inner(custom_build_id)")
-        .eq("status", "refunded").gte("refunded_at", earliestStart.toISOString()),
+      admin
+        .from("orders")
+        .select("payment_confirmed_at,subtotal,discount,custom_build_id,labor_cost")
+        .gte("payment_confirmed_at", earliestStart.toISOString())
+        .in("payment_status", ["paid", "refunded"]),
+      admin
+        .from("event_registrations")
+        .select("reviewed_at,amount_paid")
+        .gte("reviewed_at", earliestStart.toISOString())
+        .in("payment_status", ["paid", "refunded"])
+        .not("reviewed_at", "is", null),
+      admin
+        .from("lnr_revenue_refund_events")
+        .select("refunded_at,product_refunded_amount,custom_build_refunded_amount,labor_refunded_amount,ticket_refunded_amount,item_name,source")
+        .gte("refunded_at", earliestStart.toISOString()),
     ]);
 
     if (ordersResult.error) {
@@ -443,34 +476,44 @@ export async function getRevenueComparisons(): Promise<
     if (refundsResult.error) {
       return { data: null, error: toFriendlyDbError(refundsResult.error) };
     }
+
     const orderRows = (ordersResult.data ?? []) as OrderRevenueRow[];
     const ticketRows = (ticketsResult.data ?? []) as TicketRevenueRow[];
-    const refundRows = (refundsResult.data ?? []) as RefundRevenueRow[];
+    const refundRows = (refundsResult.data ?? []) as RefundedRevenueRow[];
 
     const summarize = (start: Date, end: Date): RevenueComparisonTotals => {
       const ordersInRange = orderRows.filter((row) => {
-        const confirmed = new Date(row.payment_confirmed_at);
-        return confirmed >= start && confirmed < end;
+        const created = new Date(row.payment_confirmed_at);
+        return created >= start && created < end;
       });
       const ticketsInRange = ticketRows.filter((row) => {
-        const paidAt = new Date(row.reviewed_at ?? row.created_at);
-        return paidAt >= start && paidAt < end;
+        const created = new Date(row.reviewed_at);
+        return created >= start && created < end;
       });
+      const productSales = ordersInRange.reduce(
+        (sum, row) =>
+          sum +
+          (row.custom_build_id
+            ? 0
+            : Math.max(0, Number(row.subtotal ?? 0) - Number(row.discount ?? 0))),
+        0,
+      );
+      const customBuildSales = ordersInRange.reduce(
+        (sum, row) =>
+          sum +
+          (row.custom_build_id
+            ? Math.max(0, Number(row.subtotal ?? 0) - Number(row.discount ?? 0))
+            : 0),
+        0,
+      );
       const refundsInRange = refundRows.filter((row) => {
         const refunded = new Date(row.refunded_at);
         return refunded >= start && refunded < end;
       });
-      let productSales = ordersInRange.reduce(
-        (sum, row) => sum + (row.custom_build_id ? 0 : Math.max(0, Number(row.subtotal ?? 0) - Number(row.discount ?? 0))), 0,
-      );
-      let customBuildSales = ordersInRange.reduce(
-        (sum, row) => sum + (row.custom_build_id ? Math.max(0, Number(row.subtotal ?? 0) - Number(row.discount ?? 0)) : 0), 0,
-      );
-      for (const refund of refundsInRange) {
-        const order = Array.isArray(refund.order) ? refund.order[0] : refund.order;
-        if (order?.custom_build_id) customBuildSales -= Number(refund.refunded_amount ?? 0);
-        else productSales -= Number(refund.refunded_amount ?? 0);
-      }
+      const productRefunds = refundsInRange.reduce((sum, row) => sum + Number(row.product_refunded_amount ?? 0), 0);
+      const customBuildRefunds = refundsInRange.reduce((sum, row) => sum + Number(row.custom_build_refunded_amount ?? 0), 0);
+      const laborRefunds = refundsInRange.reduce((sum, row) => sum + Number(row.labor_refunded_amount ?? 0), 0);
+      const ticketRefunds = refundsInRange.reduce((sum, row) => sum + Number(row.ticket_refunded_amount ?? 0), 0);
       const laborRevenue = ordersInRange.reduce(
         (sum, row) => sum + Number(row.labor_cost ?? 0),
         0,
@@ -480,11 +523,11 @@ export async function getRevenueComparisons(): Promise<
         0,
       );
       return {
-        productSales,
-        customBuildSales,
-        laborRevenue,
-        ticketSales,
-        totalSales: productSales + customBuildSales + laborRevenue + ticketSales,
+        productSales: productSales - productRefunds,
+        customBuildSales: customBuildSales - customBuildRefunds,
+        laborRevenue: laborRevenue - laborRefunds,
+        ticketSales: ticketSales - ticketRefunds,
+        totalSales: productSales - productRefunds + customBuildSales - customBuildRefunds + laborRevenue - laborRefunds + ticketSales - ticketRefunds,
       };
     };
 
