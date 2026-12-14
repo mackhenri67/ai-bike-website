@@ -48,6 +48,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               </h2>
               {location ? (
                 <div className={styles.location}>
+                  <p className={styles.locationLabel}>Recipient name</p>
+                  <p className={styles.locationAddress}>
+                    {customer.delivery_recipient_name?.trim() || customer.full_name}
+                  </p>
                   {location.label ? (
                     <p className={styles.locationLabel}>{location.label}</p>
                   ) : null}
