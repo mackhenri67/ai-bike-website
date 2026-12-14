@@ -12,6 +12,7 @@ import {
 
 export type CreateCustomerOrderInput = {
   expectedShippingFee: number;
+  recipientName: string;
   items: CheckoutLineInput[];
   paymentMethod: "gcash" | "cod";
   fulfillmentMethod: "delivery" | "pickup";
@@ -106,12 +107,18 @@ export async function createCustomerOrder(
   if (input.fulfillmentMethod === "pickup" && input.paymentMethod !== "gcash") {
     return { data: null, error: "Store pickup currently requires GCash payment." };
   }
-  const { data, error } = await admin.rpc("lnr_place_order_with_fulfillment", {
+  const recipientName = input.recipientName.trim();
+  if (input.fulfillmentMethod === "delivery" &&
+      (recipientName.length < 2 || recipientName.length > 150 || !/\\p{L}/u.test(recipientName))) {
+    return { data: null, error: "Enter a valid recipient name." };
+  }
+  const { data, error } = await admin.rpc("lnr_place_order_with_recipient", {
     p_user: user.id,
     p_items: lines,
     p_method: input.paymentMethod,
     p_expected_shipping: input.expectedShippingFee,
     p_fulfillment: input.fulfillmentMethod,
+    p_recipient_name: recipientName,
   });
   return {
     data: error ? null : (data as CreateCustomerOrderResult),

@@ -49,7 +49,6 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
 
           <header className={styles.hero}>
             <div className={styles.heroCopy}>
-              <p className={styles.eyebrow}>YOUR ORDERS, DELIVERED TO THE RIGHT PLACE</p>
               <h1 className={styles.heading}>Delivery details</h1>
               <p className={styles.subheading}>
                 {hasSavedLocation

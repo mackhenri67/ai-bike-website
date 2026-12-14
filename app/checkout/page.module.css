@@ -569,3 +569,52 @@
   }
 }
 
+
+
+.recipientField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.recipientLabel {
+  color: #424b57;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 650;
+}
+
+.recipientLabel strong {
+  color: #b42318;
+}
+
+.recipientInput {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #d7dce2;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #202833;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.recipientInput::placeholder {
+  color: #9aa2ad;
+}
+
+.recipientInput:focus {
+  outline: none;
+  border-color: #b18c22;
+  box-shadow: 0 0 0 3px rgba(177, 140, 34, 0.14);
+}
+
+.recipientHint {
+  color: #7b8490;
+  font-size: 11px;
+  line-height: 16px;
+}

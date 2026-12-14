@@ -37,6 +37,7 @@ export default function CheckoutView({
   const directItems = useDirectCheckout();
   const [fulfillmentMethod, setFulfillmentMethod] = useState<"delivery" | "pickup" | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"gcash" | "cod">("gcash");
+  const [recipientName, setRecipientName] = useState(customerName);
   const [state, formAction, isPlacing] = useActionState(placeOrder, {
     error: null,
   });
@@ -56,7 +57,8 @@ export default function CheckoutView({
     [subtotal, shippingCharge],
   );
   const hasDeliveryPhone = Boolean(customerPhone.trim());
-  const needsDeliveryDetails = fulfillmentMethod === "delivery" && (!location || !hasDeliveryPhone);
+  const hasRecipientName = recipientName.trim().length >= 2 && recipientName.trim().length <= 150;
+  const needsDeliveryDetails = fulfillmentMethod === "delivery" && (!location || !hasDeliveryPhone || !hasRecipientName);
   const canPlaceOrder = fulfillmentMethod !== null && !needsDeliveryDetails;
 
   function chooseFulfillment(method: "delivery" | "pickup") {
@@ -133,7 +135,23 @@ export default function CheckoutView({
             {fulfillmentMethod === "delivery" ? (
               <div className={styles.fulfillmentDetails}>
                 <h3 className={styles.detailsTitle}>Delivery Address</h3>
-                <p className={styles.deliveryName}>{customerName}</p>
+                <label className={styles.recipientField} htmlFor="recipient-name">
+                  <span className={styles.recipientLabel}>Recipient name <strong>*</strong></span>
+                  <input
+                    id="recipient-name"
+                    name="recipient_name"
+                    type="text"
+                    className={styles.recipientInput}
+                    value={recipientName}
+                    onChange={(event) => setRecipientName(event.target.value)}
+                    placeholder="Enter recipient's full name"
+                    autoComplete="name"
+                    maxLength={150}
+                    required
+                  />
+                  <span className={styles.recipientHint}>You can enter a different name if someone else will receive this order.</span>
+                </label>
+                {!hasRecipientName ? <p className={styles.error}>Enter the recipient&apos;s name (2–150 characters).</p> : null}
                 {hasDeliveryPhone ? <p className={styles.deliveryLabel}>Contact number: {customerPhone}</p> : null}
                 {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
                 {location ? (

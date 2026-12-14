@@ -57,6 +57,11 @@ export async function placeOrder(
     return { error: "Store pickup currently requires GCash payment." };
   }
 
+  const recipientName = String(formData.get("recipient_name") ?? "").trim();
+  if (fulfillmentMethod === "delivery" && (recipientName.length < 2 || recipientName.length > 150 || !/\p{L}/u.test(recipientName))) {
+    return { error: "Please enter a valid recipient name (2–150 characters)." };
+  }
+
   if (fulfillmentMethod === "delivery") {
     const location = await getCustomerDefaultLocation(customer.id);
     if (!location) {
@@ -117,6 +122,7 @@ export async function placeOrder(
   const result = await createCustomerOrder({
     expectedShippingFee,
     items,
+    recipientName: fulfillmentMethod === "delivery" ? recipientName : customer.full_name,
     paymentMethod,
     fulfillmentMethod,
   });
