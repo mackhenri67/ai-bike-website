@@ -142,7 +142,7 @@ export default function CheckoutView({
                     name="recipient_name"
                     type="text"
                     className={styles.recipientInput}
-                    value={recipientName}
+                    defaultValue={customerName}
                     onChange={(event) => setRecipientName(event.target.value)}
                     placeholder="Enter recipient's full name"
                     autoComplete="name"

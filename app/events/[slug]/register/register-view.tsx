@@ -8,7 +8,6 @@ export default function RegisterView({ event, email, fullName }: { event: EventR
   const [state, formAction, pending] = useActionState(registerForEventAction, { error: null });
   const categories = event.registration_categories?.length ? event.registration_categories : [{ name: "General Admission", price: Number(event.price) || 0 }];
   const [selectedCategory, setSelectedCategory] = useState(categories[0].name);
-  const [riderName, setRiderName] = useState(fullName ?? "");
   const [emergencyName, setEmergencyName] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const earlyBirdActive = Boolean(event.early_bird_enabled)
@@ -24,7 +23,7 @@ export default function RegisterView({ event, email, fullName }: { event: EventR
     <div className={styles.layout}>
       <section className={styles.card}>
         <h2 className={styles.heading}>Rider details</h2>
-        <label className={styles.field}><span className={styles.label}>Rider / participant name *</span><input name="rider_name" className={styles.input} placeholder="Enter rider’s full name" value={riderName} onChange={(event) => setRiderName(event.target.value)} autoComplete="off" maxLength={150} aria-describedby="rider-name-note" required /><small id="rider-name-note" className={styles.note}>Editable separately from your account name. Enter the person who will join the event.</small></label>
+        <label className={styles.field}><span className={styles.label}>Rider / participant name *</span><input name="rider_name" className={styles.input} placeholder="Enter rider’s full name" defaultValue={fullName ?? ""} autoComplete="off" maxLength={150} aria-describedby="rider-name-note" required /><small id="rider-name-note" className={styles.note}>Editable separately from your account name. Enter the person who will join the event.</small></label>
         <label className={styles.field}><span className={styles.label}>Account email</span><input className={styles.input} value={email ?? ""} readOnly aria-describedby="account-email-note" /><small id="account-email-note" className={styles.note}>This registration uses your signed-in account contact details.</small></label>
         <label className={styles.field}><span className={styles.label}>Registration category *</span><select name="category" className={styles.input} value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} required>{categories.map((item) => { const regular=Number(item.price)||0; const early=item.early_bird_price==null?null:Number(item.early_bird_price); const discount=earlyBirdActive&&early!==null&&Number.isFinite(early)&&early<regular; return <option key={item.name} value={item.name}>{item.name} — {money(discount?early:regular)}{discount?` (Early bird; regular ${money(regular)})`:""}</option>; })}</select></label>
         <label className={styles.field}><span className={styles.label}>Emergency contact name *</span><input name="emergency_contact_name" className={styles.input} placeholder="Contact person's full name" value={emergencyName} onChange={(event) => setEmergencyName(event.target.value)} maxLength={120} autoComplete="off" required /></label>
