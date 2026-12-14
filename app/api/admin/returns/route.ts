@@ -30,14 +30,15 @@ export function POST(request:Request){return returnHttp(async()=>{
   return {ok:true};
  }
  if(typeof b.status!=="string"||!["approved","rejected","received","refunded"].includes(b.status)||b.note!=null&&typeof b.note!=="string")throw new ReturnError("Invalid return review.");
- if(b.status==="refunded"&&(typeof b.refundedAmount!=="number"||!Number.isFinite(b.refundedAmount)||b.refundedAmount<=0))throw new ReturnError("Enter the actual amount refunded.");
  const requestId=returnUuid(b.id);
  if(b.status==="refunded"){
   const {data:record,error}=await returnClient().from("return_requests").select("status,refund_receipt_path").eq("id",requestId).maybeSingle();
   if(error||!record)throw new ReturnError("Return request not found.",404);
   if(record.status!=="received")throw new ReturnError("The returned item must be marked received before recording a refund.");
  }
- const result=await returnRpc("lnr_review_return",{p_user:user.id,p_request:requestId,p_status:b.status,p_note:b.note??null,p_refunded_amount:b.status==="refunded"?Number(b.refundedAmount):null});
+ const refundedAmount = b.status === "refunded" ? Number(b.refundedAmount) : null;
+ if(b.status==="refunded" && (refundedAmount === null || !Number.isFinite(refundedAmount) || refundedAmount <= 0))throw new ReturnError("Enter the actual amount refunded.");
+ const result=await returnRpc("lnr_review_return",{p_user:user.id,p_request:requestId,p_status:b.status,p_note:b.note??null,p_refunded_amount:refundedAmount});
  await recordStaffActivity(user,{action:"return_reviewed",description:`Changed return request status to ${b.status}`,entityType:"return_request",entityId:requestId,entityLabel:`Return ${requestId.slice(0,8)}`,metadata:{status:b.status}});
  return result;
 });}
