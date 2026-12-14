@@ -56,16 +56,6 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
                   : "Set your drop-off point and the best number to reach you. Your details will be ready at checkout."}
               </p>
             </div>
-            <div className={styles.heroMeta}>
-              <p className={styles.heroMetaLabel}>PROFILE STATUS</p>
-              <span className={hasSavedLocation ? styles.savedBadge : styles.requiredBadge}>
-                <span className={styles.statusDot} aria-hidden="true" />
-                {hasSavedLocation ? "Location saved" : "Setup required"}
-              </span>
-              <p className={styles.heroHint}>
-                Saved securely to your customer profile.
-              </p>
-            </div>
           </header>
 
           <LocationForm
