@@ -15,14 +15,14 @@ type LocationFormProps = {
   } | null;
   /** Sanitized in-app path to continue to after saving. */
   next: string;
-  customerName: string;
+  deliveryRecipientName: string;
   customerPhone: string;
 };
 
 export default function LocationForm({
   initial,
   next,
-  customerName,
+  deliveryRecipientName,
   customerPhone,
 }: LocationFormProps) {
   const [state, formAction, isSaving] = useActionState(saveCustomerLocation, {
@@ -36,7 +36,7 @@ export default function LocationForm({
 
       <LocationPicker
         initial={initial}
-        customerName={customerName}
+        deliveryRecipientName={deliveryRecipientName}
         customerPhone={customerPhone}
         onPendingChange={setLocationPending}
       />

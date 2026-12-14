@@ -53,6 +53,7 @@ export async function getOrCreateCustomer(
     .insert({
       auth_user_id: user.id,
       full_name: fullName,
+      delivery_recipient_name: fullName,
       email: user.email ?? null,
       phone,
     })
@@ -65,7 +66,7 @@ export async function getOrCreateCustomer(
 
 export async function updateCustomerProfile(
   customerId: string,
-  input: { full_name: string; phone: string | null },
+  input: { full_name: string; phone: string | null; delivery_recipient_name?: string | null },
 ): Promise<QueryResult<null>> {
   const admin = getAdminClient();
   if (!admin) return { data: null, error: missingServiceRoleMessage() };
@@ -75,6 +76,9 @@ export async function updateCustomerProfile(
     .update({
       full_name: input.full_name.trim(),
       phone: input.phone?.trim() || null,
+      ...(input.delivery_recipient_name !== undefined
+        ? { delivery_recipient_name: input.delivery_recipient_name?.trim() || null }
+        : {}),
     })
     .eq("id", customerId);
 

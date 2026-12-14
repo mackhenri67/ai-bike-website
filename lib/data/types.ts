@@ -18,7 +18,7 @@ export type ProductRow = {
   category?: Pick<CategoryRow, "id" | "name" | "slug"> | null; product_images?: ProductImageRow[]; product_variants?: ProductVariantRow[];
 };
 export type CustomerRow = {
-  id: string; full_name: string; email: string | null; phone: string | null; address: string | null; notes: string | null;
+  id: string; full_name: string; delivery_recipient_name?: string | null; email: string | null; phone: string | null; address: string | null; notes: string | null;
   status: "active" | "inactive"; auth_user_id: string | null; created_at: string; updated_at: string;
 };
 export type OrderStatus = "pending" | "shipping" | "completed" | "cancelled";

@@ -46,7 +46,7 @@ export default async function CheckoutScreen({ direct }: { direct: boolean }) {
           <CheckoutView key={direct ? "buy-now" : "cart"}
             direct={direct}
             shippingFee={shipping.data}
-            customerName={customer.full_name}
+            deliveryRecipientName={customer.delivery_recipient_name ?? customer.full_name}
             customerPhone={customer.phone ?? ""}
             location={location ? {
               label: location.label,

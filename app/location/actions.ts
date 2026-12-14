@@ -42,6 +42,7 @@ export async function saveCustomerLocation(
   const landmark = String(formData.get("landmark") ?? "").trim() || null;
   const address = String(formData.get("address") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
+  const recipientName = String(formData.get("recipient_name") ?? "").trim();
   const phoneDigits = phone.replace(/\D/g, "");
 
   const latitude = Number(formData.get("latitude") ?? NaN);
@@ -52,6 +53,10 @@ export async function saveCustomerLocation(
   ).trim();
 
   const locationAccuracy = rawAccuracy ? Number(rawAccuracy) : null;
+
+  if (!recipientName || recipientName.length < 2 || recipientName.length > 150 || !/\p{L}/u.test(recipientName)) {
+    return { error: "Please enter a valid recipient name (2–150 characters)." };
+  }
 
   if (!phone || !/^[0-9+().\-\s]+$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
     return { error: "Please enter a valid phone number for your delivery details." };
@@ -103,10 +108,11 @@ export async function saveCustomerLocation(
   const phoneResult = await updateCustomerProfile(customer.id, {
     full_name: customer.full_name,
     phone,
+    delivery_recipient_name: recipientName,
   });
   if (phoneResult.error) {
     return {
-      error: "Your delivery address was saved, but we couldn't save the phone number. Please try again.",
+      error: "Your delivery address was saved, but we couldn't save your delivery contact details. Please try again.",
     };
   }
 

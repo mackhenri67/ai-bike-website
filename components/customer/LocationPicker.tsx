@@ -18,7 +18,7 @@ export type LocationPickerProps = {
   /** Reports whether the picker is busy (locating / searching / resolving the
       address) so the parent form can disable its submit button. */
   onPendingChange?: (pending: boolean) => void;
-  customerName?: string;
+  deliveryRecipientName?: string;
   customerPhone?: string;
 };
 
@@ -48,7 +48,7 @@ type LeafletMarker = InstanceType<LeafletNamespace["Marker"]>;
 export default function LocationPicker({
   initial,
   onPendingChange,
-  customerName = "",
+  deliveryRecipientName = "",
   customerPhone = "",
 }: LocationPickerProps) {
   const [latitude, setLatitude] = useState<number | null>(
@@ -61,6 +61,7 @@ export default function LocationPicker({
   const [label, setLabel] = useState(initial?.label ?? "");
   const [landmark, setLandmark] = useState(initial?.landmark ?? "");
   const [phone, setPhone] = useState(customerPhone);
+  const [recipientName, setRecipientName] = useState(deliveryRecipientName);
   const [searchQuery, setSearchQuery] = useState("");
   const [locating, setLocating] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -555,16 +556,20 @@ export default function LocationPicker({
 
           <div className={styles.fields}>
             <div className={styles.field}>
-              <label htmlFor="delivery-full-name" className={styles.label}>Recipient name</label>
+              <label htmlFor="delivery-recipient-name" className={styles.label}>Recipient name <span className={styles.required}>Required</span></label>
               <input
-                id="delivery-full-name"
+                id="delivery-recipient-name"
+                name="recipient_name"
                 type="text"
-                className={styles.readOnlyInput}
-                value={customerName}
-                readOnly
-                aria-describedby="recipient-hint"
+                autoComplete="off"
+                maxLength={150}
+                placeholder="Enter the name the rider should look for"
+                className={styles.input}
+                value={recipientName}
+                onChange={(event) => setRecipientName(event.target.value)}
+                required
               />
-              <p className={styles.fieldHint} id="recipient-hint">Your name comes from your customer profile.</p>
+              <p className={styles.fieldHint} id="recipient-hint">This delivery name is saved separately from your account name.</p>
             </div>
 
             <div className={styles.field}>

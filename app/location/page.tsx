@@ -70,7 +70,7 @@ export default async function LocationPage({ searchParams }: LocationPageProps) 
                   }
                 : null
             }
-            customerName={profile?.customer.full_name ?? ""}
+            deliveryRecipientName={profile?.customer.delivery_recipient_name ?? profile?.customer.full_name ?? ""}
             customerPhone={profile?.customer.phone ?? ""}
             next={nextPath}
           />

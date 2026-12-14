@@ -17,7 +17,7 @@ import styles from "./page.module.css";
 type CheckoutViewProps = {
   direct?: boolean;
   shippingFee: number;
-  customerName: string;
+  deliveryRecipientName: string;
   customerPhone: string;
   location: {
     label: string | null;
@@ -27,7 +27,7 @@ type CheckoutViewProps = {
 };
 
 export default function CheckoutView({
-  customerName,
+  deliveryRecipientName,
   customerPhone,
   location,
   direct = false,
@@ -37,7 +37,6 @@ export default function CheckoutView({
   const directItems = useDirectCheckout();
   const [fulfillmentMethod, setFulfillmentMethod] = useState<"delivery" | "pickup" | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"gcash" | "cod">("gcash");
-  const [recipientName, setRecipientName] = useState(customerName);
   const [state, formAction, isPlacing] = useActionState(placeOrder, {
     error: null,
   });
@@ -57,9 +56,12 @@ export default function CheckoutView({
     [subtotal, shippingCharge],
   );
   const hasDeliveryPhone = Boolean(customerPhone.trim());
-  const hasSavedDeliveryDetails = Boolean(location && hasDeliveryPhone);
-  const hasRecipientName = recipientName.trim().length >= 2 && recipientName.trim().length <= 150;
-  const needsDeliveryDetails = fulfillmentMethod === "delivery" && (!hasSavedDeliveryDetails || !hasRecipientName);
+  const hasRecipientName =
+    deliveryRecipientName.trim().length >= 2 &&
+    deliveryRecipientName.trim().length <= 150 &&
+    /\p{L}/u.test(deliveryRecipientName);
+  const hasSavedDeliveryDetails = Boolean(location && hasDeliveryPhone && hasRecipientName);
+  const needsDeliveryDetails = fulfillmentMethod === "delivery" && !hasSavedDeliveryDetails;
   const canPlaceOrder = fulfillmentMethod !== null && !needsDeliveryDetails;
 
   function chooseFulfillment(method: "delivery" | "pickup") {
@@ -140,7 +142,9 @@ export default function CheckoutView({
                     <p className={styles.error}>
                       {!location
                         ? "Add your delivery address before placing your order."
-                        : "Add your contact number before placing your order."}
+                        : !hasDeliveryPhone
+                          ? "Add your contact number before placing your order."
+                          : "Add your recipient name before placing your order."}
                     </p>
                     <Link href={"/location?next=" + encodeURIComponent(direct ? "/checkout/buy-now" : "/checkout")} className={styles.editLink}>
                       Add delivery details
@@ -149,23 +153,7 @@ export default function CheckoutView({
                 ) : (
                   <>
                     <h3 className={styles.detailsTitle}>Delivery Address</h3>
-                    <label className={styles.recipientField} htmlFor="recipient-name">
-                      <span className={styles.recipientLabel}>Recipient name <strong>*</strong></span>
-                      <input
-                        id="recipient-name"
-                        name="recipient_name"
-                        type="text"
-                        className={styles.recipientInput}
-                        defaultValue={customerName}
-                        onChange={(event) => setRecipientName(event.target.value)}
-                        placeholder="Enter recipient's full name"
-                        autoComplete="name"
-                        maxLength={150}
-                        required
-                      />
-                      <span className={styles.recipientHint}>You can enter a different name if someone else will receive this order.</span>
-                    </label>
-                    {!hasRecipientName ? <p className={styles.error}>Enter the recipient&apos;s name (2–150 characters).</p> : null}
+                    <p className={styles.deliveryLabel}>Recipient: {deliveryRecipientName}</p>
                     <p className={styles.deliveryLabel}>Contact number: {customerPhone}</p>
                     {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
                     <p className={styles.deliveryAddress}>{location?.address}</p>
