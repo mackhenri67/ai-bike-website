@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Create account | LnR Cycle Center",
   description:
-    "Create your LnR Cycle Center account — one account for faster checkout, order tracking and saved delivery locations.",
+    "Create your LnR Cycle Center account for product browsing, checkout and order tracking.",
 };
 
 type SignUpPageProps = {
@@ -40,8 +40,8 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
             Create Your Account
           </h1>
           <p className={styles.subheading}>
-            One account for faster checkout, order tracking and a saved
-            delivery location.
+            Create an account now. Add your delivery address only when you are
+            ready to check out a product.
           </p>
           <SignUpForm next={nextPath} />
           <p className={styles.switch}>

@@ -60,6 +60,7 @@ export default function LocationPicker({
   const [address, setAddress] = useState(initial?.address ?? "");
   const [label, setLabel] = useState(initial?.label ?? "");
   const [landmark, setLandmark] = useState(initial?.landmark ?? "");
+  const [phone, setPhone] = useState(customerPhone);
   const [searchQuery, setSearchQuery] = useState("");
   const [locating, setLocating] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -537,7 +538,19 @@ export default function LocationPicker({
         </div>
         <div className={styles.field}>
           <label htmlFor="delivery-phone" className={styles.label}>Phone Number:</label>
-          <input id="delivery-phone" type="tel" className={styles.input} value={customerPhone} readOnly />
+          <input
+            id="delivery-phone"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={20}
+            placeholder="0917 000 0000"
+            className={styles.input}
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            required
+          />
         </div>
       </div>
 

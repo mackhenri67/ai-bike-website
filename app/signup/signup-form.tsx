@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { customerSignUp, type SignUpState } from "./actions";
-import LocationPicker from "@/components/customer/LocationPicker";
 import styles from "@/app/customer-auth.module.css";
 
 const INITIAL: SignUpState = {
@@ -13,62 +12,25 @@ const INITIAL: SignUpState = {
   message: null,
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 type SignUpFormProps = {
   /** Sanitized in-app path to continue to after signing up. */
   next: string;
 };
 
-/**
- * Two-step signup:
- *   1. Account details (name, email, password, phone).
- *   2. Delivery location — one-tap geolocation, map preview and address
- *      confirmation (shared LocationPicker).
- * Both steps stay mounted (CSS visibility toggles) so the location state is
- * preserved if the customer goes back to step 1.
- */
+/** Account creation collects account details only. Delivery addresses are added at checkout. */
 export default function SignUpForm({ next }: SignUpFormProps) {
   const [state, formAction, isSubmitting] = useActionState(customerSignUp, INITIAL);
-  const [step, setStep] = useState<1 | 2>(1);
-  const [localError, setLocalError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
-  const [locationPending, setLocationPending] = useState(false);
   const [accountNoticeDismissed, setAccountNoticeDismissed] = useState(false);
 
   useEffect(() => {
     if (state.accountType) setAccountNoticeDismissed(false);
   }, [state]);
 
-  const handleContinue = (event: FormEvent) => {
-    event.preventDefault();
-    const name = fullName.trim();
-    const normalizedEmail = email.trim().toLowerCase();
-
-    if (!name) {
-      setLocalError("Please enter your full name.");
-      return;
-    }
-    if (!EMAIL_PATTERN.test(normalizedEmail)) {
-      setLocalError("Please enter a valid email address.");
-      return;
-    }
-    if (password.length < 8) {
-      setLocalError("Password must be at least 8 characters long.");
-      return;
-    }
-
-    if (!agreed) {
-      setLocalError("Please agree to the Terms and Conditions and acknowledge the Privacy Policy.");
-      return;
-    }
-    setLocalError(null);
-    setStep(2);
-  };
 
   if (state.needsEmailConfirmation) {
     return (
@@ -92,27 +54,8 @@ export default function SignUpForm({ next }: SignUpFormProps) {
     <form action={formAction} noValidate className={styles.form}>
       <input type="hidden" name="next" value={next} />
 
-      {/* Step indicator */}
-      <div className={styles.steps} aria-hidden="true">
-        <span
-          className={
-            step === 1 ? styles.stepDotActive : step === 2 ? styles.stepDotDone : styles.stepDot
-          }
-        />
-        <span className={step === 1 ? styles.stepLabelActive : styles.stepLabel}>
-          Account
-        </span>
-        <span className={styles.stepLine} />
-        <span
-          className={step === 2 ? styles.stepDotActive : styles.stepDot}
-        />
-        <span className={step === 2 ? styles.stepLabelActive : styles.stepLabel}>
-          Delivery location
-        </span>
-      </div>
-
       {/* Step 1 — account details */}
-      <div className={step === 1 ? styles.stepPanel : styles.stepHidden}>
+      <div className={styles.stepPanel}>
         <div className={styles.field}>
           <label htmlFor="full_name" className={styles.label}>
             Full Name:
@@ -188,56 +131,21 @@ export default function SignUpForm({ next }: SignUpFormProps) {
           <span>I agree to the <Link href="/terms" target="_blank" rel="noopener noreferrer">Terms and Conditions</Link> and acknowledge the <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</span>
         </label>
 
-        {localError ? (
-          <p role="alert" className={styles.error}>
-            {localError}
-          </p>
-        ) : null}
-
-        <button
-          type="button"
-          className={styles.button}
-          onClick={handleContinue}
-        >
-          Continue
-        </button>
-      </div>
-
-      {/* Step 2 — delivery location */}
-      <div className={step === 2 ? styles.stepPanel : styles.stepHidden}>
-        <p className={styles.note}>
-          We deliver to your saved location. Set it once here — you can change
-          it later from your profile.
-        </p>
-        <LocationPicker onPendingChange={setLocationPending} />
-
         {state.error ? (
           <p role="alert" className={styles.error}>
             {state.error}
           </p>
         ) : null}
 
-        <div className={styles.stepActions}>
-          <button
-            type="button"
-            className={styles.backButton}
-            onClick={() => setStep(1)}
-          >
-            Back
-          </button>
-          <button
-            type="submit"
-            className={styles.button}
-            disabled={isSubmitting || locationPending || !agreed}
-          >
-            {isSubmitting
-              ? "Creating account…"
-              : locationPending
-                ? "Confirming location…"
-                : "Create Account"}
-          </button>
-        </div>
+        <button
+          type="submit"
+          className={styles.button}
+          disabled={isSubmitting || !agreed}
+        >
+          {isSubmitting ? "Creating account…" : "Create Account"}
+        </button>
       </div>
+
     </form>
     {state.accountType && !accountNoticeDismissed ? (
       <div className={styles.accountModalBackdrop} role="presentation">
@@ -275,7 +183,6 @@ export default function SignUpForm({ next }: SignUpFormProps) {
               className={styles.accountModalSecondary}
               onClick={() => {
                 setAccountNoticeDismissed(true);
-                setStep(1);
                 const emailInput = document.getElementById("email") as HTMLInputElement | null;
                 emailInput?.focus();
               }}

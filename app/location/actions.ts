@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeNext } from "@/lib/navigation";
-import { getOrCreateCustomer } from "@/lib/data/customer/customers";
+import { getOrCreateCustomer, updateCustomerProfile } from "@/lib/data/customer/customers";
 import { upsertCustomerLocation } from "@/lib/data/customer/locations";
 
 export type LocationState = {
@@ -41,6 +41,8 @@ export async function saveCustomerLocation(
   const label = String(formData.get("label") ?? "").trim() || null;
   const landmark = String(formData.get("landmark") ?? "").trim() || null;
   const address = String(formData.get("address") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const phoneDigits = phone.replace(/\D/g, "");
 
   const latitude = Number(formData.get("latitude") ?? NaN);
   const longitude = Number(formData.get("longitude") ?? NaN);
@@ -50,6 +52,10 @@ export async function saveCustomerLocation(
   ).trim();
 
   const locationAccuracy = rawAccuracy ? Number(rawAccuracy) : null;
+
+  if (!phone || !/^[0-9+().\-\s]+$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+    return { error: "Please enter a valid phone number for your delivery details." };
+  }
 
   if (!address) {
     return { error: "Please enter your delivery address." };
@@ -92,6 +98,16 @@ export async function saveCustomerLocation(
 
   if (result.error) {
     return { error: result.error };
+  }
+
+  const phoneResult = await updateCustomerProfile(customer.id, {
+    full_name: customer.full_name,
+    phone,
+  });
+  if (phoneResult.error) {
+    return {
+      error: "Your delivery address was saved, but we couldn't save the phone number. Please try again.",
+    };
   }
 
   const next = sanitizeNext(

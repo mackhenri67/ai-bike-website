@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { sanitizeNext } from "@/lib/navigation";
-import { upsertCustomerLocation } from "@/lib/data/customer/locations";
 import { findPrivilegedAccountByEmail } from "@/lib/auth/privileged-account";
 
 export type SignUpState = {
@@ -17,7 +16,6 @@ export type SignUpState = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_ACCEPTED_GPS_ACCURACY_METERS = 150;
 
 async function existingEmailState(email: string): Promise<SignUpState> {
   const privileged = await findPrivilegedAccountByEmail(email);
@@ -39,11 +37,9 @@ async function existingEmailState(email: string): Promise<SignUpState> {
 }
 
 /**
- * Server Action: creates a customer account. A delivery location is saved
- * only when the customer chooses to provide one during signup.
- *
- * When email confirmation is enabled Supabase returns a user without a
- * session; the customer row and any supplied location are still created.
+ * Server Action: creates a customer account without requiring or saving
+ * delivery information. Delivery details are collected when the customer
+ * proceeds to checkout.
  */
 export async function customerSignUp(
   prevState: SignUpState | undefined,
@@ -61,17 +57,6 @@ export async function customerSignUp(
   // Direct /signup visits default to the profile; the cart/checkout flow
   // always passes ?next=/checkout explicitly.
   const next = sanitizeNext(String(formData.get("next") ?? ""), "/profile");
-
-  const label = String(formData.get("label") ?? "").trim() || null;
-  const landmark = String(formData.get("landmark") ?? "").trim() || null;
-  const address = String(formData.get("address") ?? "").trim();
-  const rawLatitude = String(formData.get("latitude") ?? "").trim();
-  const rawLongitude = String(formData.get("longitude") ?? "").trim();
-  const latitude = rawLatitude ? Number(rawLatitude) : NaN;
-  const longitude = rawLongitude ? Number(rawLongitude) : NaN;
-  const hasLocation = Boolean(address || rawLatitude || rawLongitude || landmark);
-  const rawLocationAccuracy = String(formData.get("locationAccuracy") ?? "").trim();
-  const locationAccuracy = rawLocationAccuracy ? Number(rawLocationAccuracy) : null;
 
   if (!fullName)
     return {
@@ -93,36 +78,6 @@ export async function customerSignUp(
       message: null,
     };
   }
-  // Delivery details are optional at account creation. If the customer starts
-  // entering them here, require a complete, pinned address before saving it.
-  if (hasLocation && (!address || !rawLatitude || !rawLongitude ||
-      !Number.isFinite(latitude) || !Number.isFinite(longitude))) {
-    return {
-      error: "Please set and confirm your delivery location, or leave it blank and add it when you check out.",
-      needsEmailConfirmation: false,
-      message: null,
-    };
-  }
-
-  // A coarse browser/IP location must not be silently saved as the customer's
-  // exact delivery address. Manually placed pins have an empty accuracy value.
-  if (hasLocation && locationAccuracy !== null &&
-      (!Number.isFinite(locationAccuracy) || locationAccuracy < 0)) {
-    return {
-      error: "The detected location accuracy is invalid. Please try locating again or place the pin manually.",
-      needsEmailConfirmation: false,
-      message: null,
-    };
-  }
-  if (hasLocation && locationAccuracy !== null &&
-      locationAccuracy > MAX_ACCEPTED_GPS_ACCURACY_METERS) {
-    return {
-      error: `Your device only found an approximate location (±${Math.round(locationAccuracy)} m). Please enable device Location Services and try again outdoors, or search for your address and place the pin on your exact delivery spot.`,
-      needsEmailConfirmation: false,
-      message: null,
-    };
-  }
-
   const supabase = await createClient();
   if (!supabase) {
     return {
@@ -185,7 +140,7 @@ export async function customerSignUp(
     };
   }
 
-  // Create the customer directory row + saved location (service-role, idempotent).
+  // Create the customer directory row (service-role, idempotent).
   const admin = getAdminClient();
   if (!admin) {
     return {
@@ -216,23 +171,6 @@ export async function customerSignUp(
     };
   }
 
-  if (hasLocation) {
-    const locationResult = await upsertCustomerLocation(customer.data.id, {
-      label,
-      landmark,
-      address,
-      latitude,
-      longitude,
-    });
-    if (locationResult.error) {
-      return {
-        error: locationResult.error,
-        needsEmailConfirmation: false,
-        message: null,
-      };
-    }
-  }
-
   if (data.session) {
     redirect(next);
   }
@@ -240,8 +178,6 @@ export async function customerSignUp(
   return {
     error: null,
     needsEmailConfirmation: true,
-    message: hasLocation
-      ? "Almost done! We've saved your account details and delivery location. Confirm your email address, then sign in to continue to checkout."
-      : "Almost done! We've saved your account details. Confirm your email address, then sign in. You can add your delivery location at checkout or from your profile.",
+    message: "Almost done! We've saved your account details. Confirm your email address, then sign in. You can add your delivery address when you check out a product or from your profile.",
   };
 }
