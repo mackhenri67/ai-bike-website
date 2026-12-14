@@ -57,8 +57,9 @@ export default function CheckoutView({
     [subtotal, shippingCharge],
   );
   const hasDeliveryPhone = Boolean(customerPhone.trim());
+  const hasSavedDeliveryDetails = Boolean(location && hasDeliveryPhone);
   const hasRecipientName = recipientName.trim().length >= 2 && recipientName.trim().length <= 150;
-  const needsDeliveryDetails = fulfillmentMethod === "delivery" && (!location || !hasDeliveryPhone || !hasRecipientName);
+  const needsDeliveryDetails = fulfillmentMethod === "delivery" && (!hasSavedDeliveryDetails || !hasRecipientName);
   const canPlaceOrder = fulfillmentMethod !== null && !needsDeliveryDetails;
 
   function chooseFulfillment(method: "delivery" | "pickup") {
@@ -134,46 +135,48 @@ export default function CheckoutView({
 
             {fulfillmentMethod === "delivery" ? (
               <div className={styles.fulfillmentDetails}>
-                <h3 className={styles.detailsTitle}>Delivery Address</h3>
-                <label className={styles.recipientField} htmlFor="recipient-name">
-                  <span className={styles.recipientLabel}>Recipient name <strong>*</strong></span>
-                  <input
-                    id="recipient-name"
-                    name="recipient_name"
-                    type="text"
-                    className={styles.recipientInput}
-                    defaultValue={customerName}
-                    onChange={(event) => setRecipientName(event.target.value)}
-                    placeholder="Enter recipient's full name"
-                    autoComplete="name"
-                    maxLength={150}
-                    required
-                  />
-                  <span className={styles.recipientHint}>You can enter a different name if someone else will receive this order.</span>
-                </label>
-                {!hasRecipientName ? <p className={styles.error}>Enter the recipient&apos;s name (2–150 characters).</p> : null}
-                {hasDeliveryPhone ? <p className={styles.deliveryLabel}>Contact number: {customerPhone}</p> : null}
-                {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
-                {location ? (
+                {!hasSavedDeliveryDetails ? (
                   <>
-                    <p className={styles.deliveryAddress}>{location.address}</p>
-                    {location.landmark ? (
+                    <p className={styles.error}>
+                      {!location
+                        ? "Add your delivery address before placing your order."
+                        : "Add your contact number before placing your order."}
+                    </p>
+                    <Link href={"/location?next=" + encodeURIComponent(direct ? "/checkout/buy-now" : "/checkout")} className={styles.editLink}>
+                      Add delivery details
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <h3 className={styles.detailsTitle}>Delivery Address</h3>
+                    <label className={styles.recipientField} htmlFor="recipient-name">
+                      <span className={styles.recipientLabel}>Recipient name <strong>*</strong></span>
+                      <input
+                        id="recipient-name"
+                        name="recipient_name"
+                        type="text"
+                        className={styles.recipientInput}
+                        defaultValue={customerName}
+                        onChange={(event) => setRecipientName(event.target.value)}
+                        placeholder="Enter recipient's full name"
+                        autoComplete="name"
+                        maxLength={150}
+                        required
+                      />
+                      <span className={styles.recipientHint}>You can enter a different name if someone else will receive this order.</span>
+                    </label>
+                    {!hasRecipientName ? <p className={styles.error}>Enter the recipient&apos;s name (2–150 characters).</p> : null}
+                    <p className={styles.deliveryLabel}>Contact number: {customerPhone}</p>
+                    {location?.label ? <p className={styles.deliveryLabel}>{location.label}</p> : null}
+                    <p className={styles.deliveryAddress}>{location?.address}</p>
+                    {location?.landmark ? (
                       <p className={styles.deliveryLabel}>Landmark: {location.landmark}</p>
                     ) : null}
+                    <Link href={"/location?next=" + encodeURIComponent(direct ? "/checkout/buy-now" : "/checkout")} className={styles.editLink}>
+                      Change delivery details
+                    </Link>
                   </>
-                ) : null}
-                {!location || !hasDeliveryPhone ? (
-                  <p className={styles.error}>
-                    {!location && !hasDeliveryPhone
-                      ? "Add your delivery address and contact number before placing your order."
-                      : !location
-                        ? "Add your delivery address before placing your order."
-                        : "Add a contact number before placing your order."}
-                  </p>
-                ) : null}
-                <Link href={"/location?next=" + encodeURIComponent(direct ? "/checkout/buy-now" : "/checkout")} className={styles.editLink}>
-                  {!location ? "Add delivery details" : !hasDeliveryPhone ? "Add contact number" : "Change delivery details"}
-                </Link>
+                )}
               </div>
             ) : null}
 
