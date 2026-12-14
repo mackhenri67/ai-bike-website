@@ -27,10 +27,16 @@ function netOrderAmount(order: { subtotal: number; discount: number | null }): n
 function summarizeSales(
   orders: { subtotal: number; discount: number | null; custom_build_id: string | null; labor_cost: number | null }[],
   registrations: { amount_paid: number }[],
+  refunds: { refunded_amount: number; order: { custom_build_id: string | null } | { custom_build_id: string | null }[] }[],
 ): SalesPerformanceTotals {
-  const productSales = orders.reduce((sum, order) => sum + (order.custom_build_id ? 0 : netOrderAmount(order)), 0);
+  let productSales = orders.reduce((sum, order) => sum + (order.custom_build_id ? 0 : netOrderAmount(order)), 0);
   const customBuildOrders = orders.filter((order) => Boolean(order.custom_build_id));
-  const customBuildSales = customBuildOrders.reduce((sum, order) => sum + netOrderAmount(order), 0);
+  let customBuildSales = customBuildOrders.reduce((sum, order) => sum + netOrderAmount(order), 0);
+  for (const refund of refunds) {
+    const order = Array.isArray(refund.order) ? refund.order[0] : refund.order;
+    if (order?.custom_build_id) customBuildSales -= Number(refund.refunded_amount ?? 0);
+    else productSales -= Number(refund.refunded_amount ?? 0);
+  }
   const laborRevenue = orders.reduce((sum, order) => sum + Number(order.labor_cost ?? 0), 0);
   const ticketSales = registrations.reduce((sum, row) => sum + Number(row.amount_paid ?? 0), 0);
   return { orders: orders.length, productSales, customBuildOrders: customBuildOrders.length, customBuildSales, laborRevenue, ticketSales, totalSales: productSales + customBuildSales + laborRevenue + ticketSales };
@@ -55,31 +61,39 @@ export async function getBusinessInsights(): Promise<BusinessInsightsData> {
     const previousSince = new Date(since);
     previousSince.setUTCDate(previousSince.getUTCDate() - 30);
     const now = nowDate.toISOString();
-    const [productsResult, itemsResult, registrationsResult, upcomingResult, eventQuestionsResult, adminAnswersResult] = await Promise.all([
+    const [productsResult, itemsResult, registrationsResult, refundsResult, upcomingResult, eventQuestionsResult, adminAnswersResult] = await Promise.all([
       admin.from("products").select("id,name,stock,status").neq("status", "archived"),
-      admin.from("orders").select("id,created_at,subtotal,discount,custom_build_id,labor_cost,order_items(product_id,product_name,quantity,line_total)").gte("created_at", previousSince.toISOString()).neq("status", "cancelled"),
-      admin.from("event_registrations").select("created_at,event_id,category,amount_paid,event:events(title)").gte("created_at", previousSince.toISOString()).eq("payment_status", "paid").eq("status", "registered"),
+      admin.from("orders").select("id,payment_confirmed_at,subtotal,discount,custom_build_id,labor_cost,order_items(product_id,product_name,quantity,line_total)").gte("payment_confirmed_at", previousSince.toISOString()).eq("payment_status", "paid"),
+      admin.from("event_registrations").select("created_at,reviewed_at,event_id,category,amount_paid,event:events(title)").eq("payment_status", "paid").eq("status", "registered"),
+      admin.from("return_requests").select("refunded_at,refunded_amount,order:orders!inner(custom_build_id)").eq("status", "refunded").gte("refunded_at", previousSince.toISOString()),
       admin.from("events").select("id,title,capacity,slots_booked,event_date").eq("status", "published").gte("event_date", now).order("event_date", { ascending: true }).limit(6),
       // Optional Q&A tables may not exist yet on older deployments. Keep this
       // operational signal independent so the rest of Business Insights still loads.
       admin.from("event_questions").select("id", { count: "exact", head: true }),
       admin.from("event_question_answers").select("question_id").eq("author_role", "admin"),
     ]);
-    const failure = productsResult.error ?? itemsResult.error ?? registrationsResult.error ?? upcomingResult.error;
+    const failure = productsResult.error ?? itemsResult.error ?? registrationsResult.error ?? refundsResult.error ?? upcomingResult.error;
     if (failure) return { ...empty, error: "Some business insights could not be loaded. Please try again later." };
 
     type ProductRow = { id: string; name: string; stock: number; status: string };
     type ItemRow = { product_id: string | null; product_name: string; quantity: number; line_total: number };
-    type OrderRow = { created_at: string; subtotal: number; discount: number | null; custom_build_id: string | null; labor_cost: number | null; order_items: ItemRow[] | null };
-    type RegistrationRow = { created_at: string; event_id: string; category: string | null; amount_paid: number; event: { title: string } | { title: string }[] | null };
+    type OrderRow = { payment_confirmed_at: string; subtotal: number; discount: number | null; custom_build_id: string | null; labor_cost: number | null; order_items: ItemRow[] | null };
+    type RegistrationRow = { created_at: string; reviewed_at: string | null; event_id: string; category: string | null; amount_paid: number; event: { title: string } | { title: string }[] | null };
+    type RefundRow = { refunded_at: string; refunded_amount: number; order: { custom_build_id: string | null } | { custom_build_id: string | null }[] };
     const productRows = (productsResult.data ?? []) as ProductRow[];
     const allOrderRows = (itemsResult.data ?? []) as OrderRow[];
-    const orderRows = allOrderRows.filter((row) => new Date(row.created_at) >= since);
-    const previousOrderRows = allOrderRows.filter((row) => { const created = new Date(row.created_at); return created >= previousSince && created < since; });
+    const orderRows = allOrderRows.filter((row) => new Date(row.payment_confirmed_at) >= since);
+    const previousOrderRows = allOrderRows.filter((row) => { const paidAt = new Date(row.payment_confirmed_at); return paidAt >= previousSince && paidAt < since; });
     const allRegistrationRows = (registrationsResult.data ?? []) as RegistrationRow[];
-    const registrationRows = allRegistrationRows.filter((row) => new Date(row.created_at) >= since);
-    const previousRegistrationRows = allRegistrationRows.filter((row) => { const created = new Date(row.created_at); return created >= previousSince && created < since; });
-    const salesPerformance = { current: summarizeSales(orderRows, registrationRows), previous: summarizeSales(previousOrderRows, previousRegistrationRows) };
+    const registrationRows = allRegistrationRows.filter((row) => new Date(row.reviewed_at ?? row.created_at) >= since);
+    const previousRegistrationRows = allRegistrationRows.filter((row) => { const paidAt = new Date(row.reviewed_at ?? row.created_at); return paidAt >= previousSince && paidAt < since; });
+    const allRefundRows = (refundsResult.data ?? []) as RefundRow[];
+    const refundRows = allRefundRows.filter((row) => new Date(row.refunded_at) >= since);
+    const previousRefundRows = allRefundRows.filter((row) => { const date = new Date(row.refunded_at); return date >= previousSince && date < since; });
+    const salesPerformance = {
+      current: summarizeSales(orderRows, registrationRows, refundRows),
+      previous: summarizeSales(previousOrderRows, previousRegistrationRows, previousRefundRows),
+    };
 
     const productSales = new Map<string, { quantitySold: number; retailQuantitySold: number; customBuildQuantitySold: number; revenue: number }>();
     for (const order of orderRows) {
