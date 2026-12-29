@@ -6,6 +6,10 @@ import { missingServiceRoleMessage, toFriendlyDbError } from "./errors";
 type CustomerLocationAddress = {
   customer_id: string;
   address: string;
+  latitude: number;
+  longitude: number;
+  label: string | null;
+  landmark: string | null;
   is_default: boolean;
   created_at: string;
 };
@@ -29,7 +33,7 @@ export async function listCustomers(): Promise<QueryResult<CustomerRow[]>> {
   // the legacy customers.address value as a fallback for older accounts.
   const { data: locationRows, error: locationError } = await admin
     .from("customer_locations")
-    .select("customer_id, address, is_default, created_at")
+    .select("customer_id, address, latitude, longitude, label, landmark, is_default, created_at")
     .in("customer_id", customers.map((customer) => customer.id))
     .order("is_default", { ascending: false })
     .order("created_at", { ascending: false });
@@ -38,20 +42,31 @@ export async function listCustomers(): Promise<QueryResult<CustomerRow[]>> {
     return { data: null, error: toFriendlyDbError(locationError) };
   }
 
-  const addressByCustomer = new Map<string, string>();
+  const locationByCustomer = new Map<string, CustomerLocationAddress>();
   for (const location of (locationRows ?? []) as CustomerLocationAddress[]) {
     const address = location.address?.trim();
-    if (address && !addressByCustomer.has(location.customer_id)) {
-      addressByCustomer.set(location.customer_id, address);
+    if (address && !locationByCustomer.has(location.customer_id)) {
+      locationByCustomer.set(location.customer_id, location);
     }
   }
 
   return {
-    data: customers.map((customer) => ({
-      ...customer,
-      address:
-        addressByCustomer.get(customer.id) ?? customer.address?.trim() ?? null,
-    })),
+    data: customers.map((customer) => {
+      const location = locationByCustomer.get(customer.id) ?? null;
+      return {
+        ...customer,
+        address: location?.address?.trim() ?? customer.address?.trim() ?? null,
+        delivery_location: location
+          ? {
+              address: location.address,
+              latitude: location.latitude,
+              longitude: location.longitude,
+              label: location.label,
+              landmark: location.landmark,
+            }
+          : null,
+      };
+    }),
     error: null,
   };
 }
