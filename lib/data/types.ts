@@ -19,6 +19,7 @@ export type ProductRow = {
 };
 export type CustomerRow = {
   id: string; full_name: string; delivery_recipient_name?: string | null; email: string | null; phone: string | null; address: string | null; notes: string | null;
+  delivery_location?: { address: string; latitude: number | null; longitude: number | null; label: string | null; landmark: string | null } | null;
   status: "active" | "inactive"; auth_user_id: string | null; created_at: string; updated_at: string;
 };
 export type OrderStatus = "pending" | "shipping" | "completed" | "cancelled";
