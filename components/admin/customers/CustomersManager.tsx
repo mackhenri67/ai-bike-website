@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import type { CustomerRow } from "@/lib/data/types";
 import { deleteCustomerAction } from "@/app/admin/(shell)/customers/actions";
 import styles from "./CustomersManager.module.css";
+import OrderLocationMap from "@/components/admin/orders/OrderLocationMap";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -19,6 +20,7 @@ type DisplayCustomer = {
   joinDate: string;
   phone: string;
   address: string;
+  deliveryLocation: NonNullable<CustomerRow["delivery_location"]> | null;
   status: "active" | "inactive";
 };
 
@@ -41,6 +43,7 @@ function toDisplayCustomer(customer: CustomerRow): DisplayCustomer {
     joinDate: formatDate(customer.created_at),
     phone: customer.phone ?? "—",
     address: customer.address ?? "—",
+    deliveryLocation: customer.delivery_location ?? null,
     status: customer.status,
   };
 }
@@ -202,6 +205,31 @@ export default function CustomersManager({
                                   : "Inactive"}
                               </span>
                             </div>
+                            <section className={styles.customerLocationSection} aria-label={`Saved delivery pin for ${customer.name}`}>
+                              <div className={styles.customerLocationHeading}>
+                                <div>
+                                  <h3 className={styles.customerLocationTitle}>Saved Delivery Pin</h3>
+                                  <p className={styles.customerLocationHint}>
+                                    The customer&apos;s currently saved delivery location.
+                                  </p>
+                                </div>
+                              </div>
+                              {customer.deliveryLocation?.label || customer.deliveryLocation?.landmark ? (
+                                <div className={styles.customerLocationMeta}>
+                                  {customer.deliveryLocation.label ? (
+                                    <span><strong>Label:</strong> {customer.deliveryLocation.label}</span>
+                                  ) : null}
+                                  {customer.deliveryLocation.landmark ? (
+                                    <span><strong>Landmark:</strong> {customer.deliveryLocation.landmark}</span>
+                                  ) : null}
+                                </div>
+                              ) : null}
+                              <OrderLocationMap
+                                latitude={customer.deliveryLocation?.latitude ?? null}
+                                longitude={customer.deliveryLocation?.longitude ?? null}
+                                address={customer.deliveryLocation?.address ?? (customer.address !== "—" ? customer.address : null)}
+                              />
+                            </section>
                           </div>
                         </td>
                       </tr>
