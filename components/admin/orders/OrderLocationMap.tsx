@@ -56,11 +56,35 @@ export default function OrderLocationMap({
         scrollWheelZoom: false,
       });
 
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
-      }).addTo(map);
+      // Keep the standard OSM layer as the primary source, but fall back to
+      // CARTO if tile requests fail (for example, when the OSM tile host is
+      // unavailable or blocked on the customer's network).
+      const primaryTiles = L.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          maxZoom: 19,
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
+          crossOrigin: true,
+        },
+      ).addTo(map);
+
+      let fallbackAdded = false;
+      primaryTiles.on("tileerror", () => {
+        if (cancelled || fallbackAdded || !map) return;
+        fallbackAdded = true;
+        map.removeLayer(primaryTiles);
+        L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+          {
+            maxZoom: 20,
+            subdomains: "abcd",
+            crossOrigin: true,
+            attribution:
+              '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
+          },
+        ).addTo(map);
+      });
 
       map.setView([latitude, longitude], 17);
 
