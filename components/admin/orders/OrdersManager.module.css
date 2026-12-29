@@ -2382,3 +2382,11 @@
   .confirmButton,.modalCancelButton,.approvePaymentButton,.rejectPaymentButton,
   .closeButton,.labelPrintButton{transition:none}
 }
+
+/* Keep embedded customer-location maps inside narrow account/order panels. */
+.locationMap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
