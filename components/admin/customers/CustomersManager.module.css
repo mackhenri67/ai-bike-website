@@ -467,3 +467,12 @@
   color: #344130;
   font-weight: 700;
 }
+
+/* Prevent the saved-pin panel from widening the account details on mobile. */
+.customerLocationSection {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
