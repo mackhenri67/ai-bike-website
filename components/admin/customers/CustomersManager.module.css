@@ -425,3 +425,45 @@
 .detailValue { color:#344130; font-size:11px; line-height:1.55; }
 .eyeButton { border-radius:8px; }
 @media(max-width:760px) { .details{grid-template-columns:1fr;padding:12px}.tableWrap{overflow-x:auto} }
+
+/* Customer's saved delivery pin shown in the expanded account details. */
+.customerLocationSection {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e8ede4;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.customerLocationHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.customerLocationTitle {
+  margin: 0;
+  color: #344130;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 18px;
+}
+.customerLocationHint {
+  margin: 3px 0 0;
+  color: #85907e;
+  font-size: 11px;
+  line-height: 16px;
+}
+.customerLocationMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 10px;
+  color: #52604d;
+  font-size: 11px;
+  line-height: 16px;
+}
+.customerLocationMeta strong {
+  color: #344130;
+  font-weight: 700;
+}
